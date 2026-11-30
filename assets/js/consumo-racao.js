@@ -160,7 +160,7 @@
       label:{show:true,position:'top',distance:10,color:color('--primary'),fontFamily:font,fontSize:11,lineHeight:14,fontWeight:700,formatter:p=>`${phaseName}:\n${num(periods[p.dataIndex].total)}\n${numUnit}`},
       data:periods.map(item=>item.height)});
     phaseChart.setOption({animation:false,textStyle:{fontFamily:font},
-      grid:{left:20,right:20,top:55,bottom:85},
+      grid:{left:20,right:20,top:55,bottom:matchMedia('(max-width:767px)').matches?110:85},
       legend:{bottom:34,data:[...D.phases.map(phase=>phase.label),'Total'],selected:Object.fromEntries([...D.phases.map(phase=>[phase.label,isTotal||phase.key===selectedPhase]),['Total',true]]),textStyle:{color:color('--foreground'),fontSize:11}},
       tooltip:{trigger:'axis',confine:true,renderMode:'richText',backgroundColor:color('--card'),borderColor:color('--border'),textStyle:{color:color('--foreground'),fontFamily:font},
         formatter:items=>{const item=periods[items[0].dataIndex];return `${labels[items[0].dataIndex]}${grouping==='semana'?' (início da semana)':''}\n${D.phases.map((phase,i)=>isTotal||phase.key===selectedPhase?`${phase.label}: ${num(item.values[i])} ${numUnit}`:null).filter(Boolean).join('\n')}\n${phaseName}: ${num(item.total)} ${numUnit}\nRegistros: ${num(item.records,0)}\nAves: ${num(item.birds,0)}`;}},

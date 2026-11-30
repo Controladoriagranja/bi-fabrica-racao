@@ -125,6 +125,8 @@
  .feed-report .page-header h1 { font-size:21px; }
  .feed-report .feed-kpis { gap:8px; }
  .feed-report .feed-kpi>strong { font-size:21px; }
+ .feed-report .feed-kpi-top [data-formula-mount] { position:static; flex-shrink:0; }
+ .feed-report .feed-kpi h2 { padding-right:0; }
  .feed-report .feed-heading { padding:10px 12px; }
 }
 
