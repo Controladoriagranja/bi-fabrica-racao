@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Produção Fórmula X Realizado — Fábrica de Ração</title>
+  <link rel="icon" href="assets/img/favicon-granja.png">
+  <script>try{const t=localStorage.getItem('bi-fabrica-racao-theme');if(t)document.documentElement.dataset.theme=t;}catch(_){}</script>
+  <link rel="stylesheet" href="assets/vendor/geist/index.css">
+  <link rel="stylesheet" href="assets/css/app.css?v=20261118-filtros-indicador">
+  <link rel="stylesheet" href="assets/css/mobile-filters.css?v=20261118-cabecalhos">
+  <link rel="stylesheet" href="assets/css/indicator-formulas.css?v=20261106-fx">
+  <link rel="stylesheet" href="assets/css/producao-formula.css?v=20261130-1">
+</head>
+<body data-page="producao-formula" class="formula-report">
+<main class="app-shell">
+  <header class="page-header">
+    <div><div class="eyebrow">Fábrica de Ração</div><h1>Produção Fórmula X Realizado</h1></div>
+    <div class="header-toolbar"><div class="update-meta"><span>Última importação</span><strong id="pfUpdated">—</strong></div><button class="icon-button" type="button" data-theme-toggle aria-label="Alternar tema"><span data-theme-icon>☾</span></button></div>
+  </header>
+  <section class="card filter-card">
+    <div class="filter-card-top"><h2>Filtros</h2><div class="pf-actions"><button class="button" id="pfReload" type="button">Atualizar</button><button class="button button-ghost-danger" id="limparFormulaFiltros" type="button" disabled>Limpar filtros</button></div></div>
+    <div class="filters-grid" id="pfFilters">
+      <label class="filter-field"><span>Data inicial</span><input id="pfStart" type="date" disabled></label>
+      <label class="filter-field"><span>Data final</span><input id="pfEnd" type="date" disabled></label>
+    </div>
+  </section>
+  <div class="pf-context"><span id="pfContext">Empresa 1 · Unidade 53 · Data da produção</span><span id="pfPeriod">Aguardando dados.</span></div>
+  <div id="pfState" class="pf-state" role="status">Carregando dados reais pela API…</div>
+  <section class="pf-kpis" aria-label="Indicadores de produção e ingredientes">
+    <article class="card"><div><h2>Produção líquida (kg)</h2><span data-formula-mount="pf.orders"></span></div><strong id="pfNet">—</strong></article>
+    <article class="card"><div><h2>Peso bruto (kg)</h2><span data-formula-mount="pf.orders"></span></div><strong id="pfGross">—</strong></article>
+    <article class="card"><div><h2>Ordens de produção</h2><span data-formula-mount="pf.orders"></span></div><strong id="pfOrders">—</strong></article>
+    <article class="card"><div><h2>Batches</h2><span data-formula-mount="pf.orders"></span></div><strong id="pfBatches">—</strong></article>
+    <article class="card"><div><h2>Realizado dos ingredientes (kg)</h2><span data-formula-mount="pf.items"></span></div><strong id="pfUsed">—</strong></article>
+    <article class="card"><div><h2>Diferença dos ingredientes (kg)</h2><span data-formula-mount="pf.items"></span></div><strong id="pfDifference">—</strong></article>
+  </section>
+  <div class="pf-charts">
+    <section class="card pf-section"><header><h2>Produção e uso dos ingredientes</h2><span data-formula-mount="pf.evolution"></span></header><div id="pfEvolution" class="pf-chart" role="img" aria-label="Produção líquida e uso dos ingredientes por dia"></div></section>
+    <section class="card pf-section"><header><h2>Diferença por ingrediente</h2><span data-formula-mount="pf.items"></span></header><div id="pfDifferences" class="pf-chart" role="img" aria-label="Doze maiores diferenças absolutas em kg, conforme a origem"></div></section>
+  </div>
+  <section class="card pf-section">
+    <header><h2>Fórmula, cálculo e realizado por ingrediente</h2><span data-formula-mount="pf.items"></span></header>
+    <div class="pf-table-tools"><label>Pesquisar ingrediente <input id="pfIngredientSearch" type="search" placeholder="Código ou descrição" disabled></label><span id="pfIngredientCount" role="status"></span></div>
+    <div class="pf-scroll" tabindex="0" role="region" aria-label="Totais por ingrediente"><table class="pf-table"><thead><tr><th>Código</th><th>Ingrediente</th><th>Fórmula (origem)</th><th>Cálculo (origem)</th><th>Realizado (kg)</th><th>Diferença (kg, origem)</th><th>Ordens</th><th>Linhas</th></tr></thead><tbody id="pfIngredients"><tr><td colspan="8">Aguardando dados.</td></tr></tbody><tfoot id="pfIngredientTotals"></tfoot></table></div>
+    <p class="pf-note">Fórmula, cálculo e diferença são campos distintos da origem. A pesquisa altera somente os ingredientes exibidos nesta tabela.</p>
+  </section>
+  <section class="card pf-section">
+    <header><h2>Ordens de produção</h2><span data-formula-mount="pf.orders"></span></header>
+    <div class="pf-table-tools"><label>Pesquisar ordem <input id="pfOrderSearch" type="search" placeholder="Ordem, fórmula ou produto" disabled></label><span id="pfOrderCount" role="status"></span></div>
+    <div class="pf-scroll" tabindex="0" role="region" aria-label="Ordens detalhadas"><table class="pf-table"><thead><tr><th>Data</th><th>Ordem</th><th>Fórmula</th><th>Sequência</th><th>Produto</th><th>Batches</th><th>Bruto (kg)</th><th>Líquido (kg)</th><th>Quebra (%)</th><th>Quebra real (%)</th><th>Diferença da ordem</th><th>Ingredientes</th></tr></thead><tbody id="pfOrderRows"><tr><td colspan="12">Aguardando dados.</td></tr></tbody></table></div>
+    <footer class="pf-pagination"><button id="pfPrev" class="button" type="button" disabled>Anterior</button><span id="pfPage">—</span><button id="pfNext" class="button" type="button" disabled>Próxima</button></footer>
+  </section>
+</main>
+<dialog id="pfOrderDialog" class="pf-dialog" aria-labelledby="pfDialogTitle">
+  <header><h2 id="pfDialogTitle">Ingredientes da ordem</h2><button id="pfDialogClose" type="button" class="button" aria-label="Fechar ingredientes da ordem">Fechar</button></header>
+  <p id="pfDialogContext"></p>
+  <div class="pf-scroll" tabindex="0" role="region" aria-label="Ingredientes da ordem selecionada"><table class="pf-table"><thead><tr><th>Posição</th><th>Fórmula item</th><th>Seq. item</th><th>Código</th><th>Ingrediente</th><th>Fórmula (origem)</th><th>Cálculo (origem)</th><th>Uso (kg)</th><th>Uso (%)</th><th>Diferença (kg)</th><th>Diferença (%)</th></tr></thead><tbody id="pfDialogRows"></tbody></table></div>
+  <p class="pf-note">Percentuais exibidos como informados: 28,38 corresponde a 28,38%. Posições repetidas de um ingrediente permanecem como linhas distintas.</p>
+</dialog>
+<script src="assets/js/config.js"></script><script src="assets/js/api.js"></script>
+<script src="assets/js/date-time.js"></script><script src="assets/js/theme.js"></script>
+<script src="assets/js/consumo-racao-activity.js?v=20261127-filtros-1"></script>
+<script src="assets/js/mobile-filters.js?v=fabrica-mobile-20261127-2"></script><script src="assets/js/filters.js"></script>
+<script src="assets/vendor/echarts/echarts.min.js"></script>
+<script src="assets/js/producao-formula-data.js?v=20261130-1"></script>
+<script src="assets/js/producao-formula-formulas.js?v=20261130-1"></script><script src="assets/js/indicator-formulas.js"></script>
+<script src="assets/js/producao-formula.js?v=20261130-1"></script><script src="assets/js/sidebar.js?v=formula-20261130-1"></script>
+</body></html>

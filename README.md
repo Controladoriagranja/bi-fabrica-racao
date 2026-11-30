@@ -30,3 +30,7 @@ python -m http.server 8080
 Abra `http://localhost:8080/?demo=1` para demonstração. O endereço `consumo-medio-racao.html` encaminha para a p?gina principal, preservando parâmetros e fragmento.
 
 Publicação e cadastro na Central não foram realizados nesta importação.
+
+## Produção Fórmula X Realizado
+
+Nova tela em `producao-formula-realizado.html`, com cards de ordens/ingredientes, filtros, gráficos e ingredientes por ordem. A integração usa views de leitura e a API existente. Consulte [instalação, regras e conferência](PRODUCAO_FORMULA_REALIZADO.md). As views e os totais foram conferidos no servidor em 30/11/2026, em modo somente leitura. Falta validar o acesso pela Central/Worker e a publicação da tela.

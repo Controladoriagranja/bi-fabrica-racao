@@ -1,0 +1,38 @@
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict'),path=require('node:path');
+const ctx={};ctx.window=ctx;vm.createContext(ctx);
+vm.runInContext(fs.readFileSync(path.join(__dirname,'../assets/js/producao-formula-data.js'),'utf8'),ctx);
+const D=ctx.ProducaoFormulaData;
+const item=(id,position=1)=>({id:String(id),posicao_item:position,codigo_formula_item:'F1',sequencia_item:'1',codigo_item:'MP1',ingrediente:'Ingrediente teste',quantidade_formula:'45.25',quantidade_calculo:'46.5',uso_kg:'49',percentual_uso:'28.38',diferenca_kg:'-7.25',diferenca_percentual:'-2.15'});
+const order=(id,items=[])=>({ordem_id:String(id),empresa_codigo:'1',unidade_codigo:'53',data_producao:'2026-11-02',ordem_producao:'OP'+id,codigo_formula_ordem:'F1',sequencia_ordem:'1',produto_produzido:'Produto teste',batches:'1',peso_bruto:'100',peso_liquido:'98',percentual_quebra:'100',percentual_quebra_real:'0.07',diferenca_ordem:'-3',ingredientes:items});
+const input=[order(1,[item(1),item(2,2)]),order(2,[item(3)])];
+const rows=D.normalize(input),summary=D.summary(rows);
+assert.equal(summary.ordens,2);assert.equal(summary.ingredientes,3);assert.equal(summary.peso_bruto,200);assert.equal(summary.peso_liquido,196);
+assert.equal(summary.uso_kg,147);assert.equal(summary.diferenca_kg,-21.75);assert.equal(rows[0].ingredientes[0].percentual_uso,28.38);
+assert.equal(rows[0].percentual_quebra,100);assert.equal(summary.quantidade_formula,135.75);
+assert.equal(summary.diferenca_kg,-21.75);assert.notEqual(summary.diferenca_kg,summary.uso_kg-summary.quantidade_calculo); // source discrepancy stays intact
+const grouped=D.ingredients(rows);assert.equal(grouped.length,1);assert.equal(grouped[0].ordens,2);assert.equal(grouped[0].linhas,3);
+assert.equal(D.evolution(rows)[0].peso_bruto,200);
+const context={...summary,contrato:'producao-formula-v1',empresa_codigo:'1',unidade_codigo:'53',inicio:'2026-11-02',fim:'2026-11-02',versao_dados:'v1'};
+assert.doesNotThrow(()=>D.reconcile(rows,context));assert.throws(()=>D.reconcile(rows,{...context,ingredientes:4}),/Contagem/);
+assert.throws(()=>D.normalize([input[0],input[0]]),/duplicada/);
+assert.throws(()=>D.normalize([order(1,[item(1),item(2,1)])]),/posição/);
+assert.throws(()=>D.normalize([{...input[0],unidade_codigo:'99'}]),/unidade/);
+assert.throws(()=>D.normalize([{...input[0],peso_bruto:null}]),/numérico/);
+assert.equal(D.matches(rows[0],{codigo_formula_ordem:['F2']}),false);
+assert.equal(D.matches(rows[0],{fim:'2026-11-01'}),false);
+const pagination=(table,data,page,total)=>({esquema:'fabrica_racao',tabela:table,dados:data,pagina:page,tamanho:500,total,total_paginas:Math.ceil(total/500)});
+(async()=>{
+  const calls=[];let session='test-session';
+  const get=async(endpoint,params)=>{calls.push(endpoint);const table=endpoint.split('/').at(-1);return table==='producao_formula_contexto_bi'?pagination(table,[context],1,1):pagination(table,input,params.pagina,2);};
+  const snapshot=await D.load({get,token:()=>session});assert.equal(snapshot.rows.length,2);assert.equal(calls.length,3);
+  session='other-session';assert.throws(()=>snapshot.assertSession(),/sessão/);
+  await assert.rejects(D.load({get,token:()=>''}),/Central/);
+  let contexts=0;
+  await assert.rejects(D.load({get:async(endpoint,params)=>{const payload=await get(endpoint,params);if(endpoint.includes('contexto')&&++contexts===2)payload.dados=[{...context,versao_dados:'v2'}];return payload;},token:()=>session}),/importação/);
+  await assert.rejects(D.load({get:async(endpoint,params)=>{const payload=await get(endpoint,params);if(endpoint.includes('realizado_bi'))payload.dados=input.slice(0,1);return payload;},token:()=>session}),/paginada/);
+  const many=Array.from({length:501},(_,i)=>order(i+1,[item(i+1)])),manySummary=D.summary(D.normalize(many));let pages=0;
+  await D.load({get:async(endpoint,params)=>{const table=endpoint.split('/').at(-1);if(table.includes('contexto'))return pagination(table,[{...context,...manySummary}],1,1);pages++;return pagination(table,many.slice((params.pagina-1)*500,params.pagina*500),params.pagina,501);},token:()=>session});assert.equal(pages,2);
+  const emptyContext={...context,...D.summary([]),inicio:null,fim:null};
+  const empty=await D.load({get:async(endpoint,params)=>{const table=endpoint.split('/').at(-1);return table.includes('contexto')?pagination(table,[emptyContext],1,1):pagination(table,[],params.pagina,0);},token:()=>session});assert.equal(empty.rows.length,0);
+  console.log('PASS: separate order/item sums, source percentages/differences, repeated ingredient positions, filters, paging, completeness, version changes, session changes and empty data.');
+})().catch(error=>{console.error(error);process.exitCode=1;});

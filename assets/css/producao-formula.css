@@ -1,0 +1,39 @@
+.formula-report .app-shell{width:calc(100% - 32px);max-width:none;padding:16px 0}
+.formula-report .page-header{margin-bottom:14px;align-items:center}
+.formula-report .page-header h1{font-size:24px;line-height:1.2;margin:4px 0}
+.formula-report .page-header .eyebrow{font-size:10px;color:var(--accent)}
+.formula-report .filter-card{padding:14px}.formula-report .filter-card h2{font-size:14px}
+.formula-report .filters-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+.formula-report .filter-field>span{display:block;font-size:13px;margin-bottom:5px;color:var(--muted-foreground)}
+.formula-report input{min-width:0;max-width:100%;min-height:38px;padding:8px 10px;border:1px solid var(--border);border-radius:7px;background:var(--background);color:var(--foreground);font:inherit;font-size:14px}
+.formula-report input[type=date]{width:100%}
+.formula-report [hidden]{display:none!important}
+.pf-actions,.pf-context,.pf-pagination{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.pf-context{justify-content:space-between;margin:12px 0;font-size:13px;color:var(--muted-foreground)}
+.pf-state{margin:12px 0;padding:12px 14px;border:1px solid var(--border);border-radius:8px;background:var(--card);font-size:14px}
+.pf-state[data-state=error]{border-color:var(--destructive);color:var(--destructive)}
+.pf-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:14px 0}
+.pf-kpis article{padding:14px;border-top:2px solid var(--primary);min-width:0}
+.pf-kpis article>div{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.pf-kpis h2{font-size:13px;margin:0;font-weight:600}.pf-kpis strong{display:block;font-size:25px;line-height:1.3;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.pf-charts{display:grid;grid-template-columns:1.15fr 1fr;gap:14px}
+.pf-section{min-width:0;overflow:hidden;margin:14px 0;padding:0}.pf-charts>.pf-section{margin:0}
+.pf-section>header,.pf-dialog>header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px}
+.pf-section h2,.pf-dialog h2{font-size:16px;margin:0}.pf-chart{height:340px;padding:0 10px}
+.pf-table-tools{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;padding:0 16px 12px;font-size:13px;color:var(--muted-foreground)}
+.pf-table-tools label{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.pf-scroll{overflow:auto;max-height:540px;overscroll-behavior:contain}
+.pf-table{width:100%;border-collapse:separate;border-spacing:0;font-size:13px;font-variant-numeric:tabular-nums}
+.pf-table th,.pf-table td{padding:11px 12px;border-bottom:1px solid var(--border);white-space:nowrap;text-align:right}
+.pf-table th{position:sticky;top:0;z-index:1;background:var(--secondary);font-weight:650}
+.pf-table th:nth-child(1),.pf-table td:nth-child(1),.pf-table th:nth-child(2),.pf-table td:nth-child(2){text-align:left}
+.pf-table tbody tr:nth-child(even){background:var(--background)}.pf-table tfoot{font-weight:700;background:var(--secondary)}
+.pf-table button{font:inherit;min-height:34px}
+.pf-note{font-size:12px;color:var(--muted-foreground);line-height:1.6;padding:10px 16px;margin:0}
+.pf-pagination{justify-content:flex-end;padding:12px 16px;font-size:13px}
+.pf-dialog{width:min(1300px,95vw);max-height:90dvh;padding:0 0 10px;border:1px solid var(--border);border-radius:12px;background:var(--card);color:var(--foreground)}
+.pf-dialog::backdrop{background:#0007}.pf-dialog>p{margin:0;padding:0 16px 12px;font-size:13px}
+.pf-dialog .pf-scroll{max-height:65dvh}
+@media(min-width:1500px){.pf-kpis{grid-template-columns:repeat(6,minmax(0,1fr))}}
+@media(max-width:900px){.pf-charts{grid-template-columns:1fr}.formula-report .filters-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:767px){.formula-report .page-header h1{font-size:20px}.pf-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.pf-kpis strong{font-size:22px}.pf-chart{height:350px}.formula-report .pf-table-tools input{width:100%}.pf-dialog{width:96vw}.formula-report .mobile-filter-shell .filters-grid{grid-template-columns:1fr}}

@@ -7,7 +7,8 @@
 
     const items = [
         { id: "consumo-racao", label: "Consumo Médio de Ração", href: "index.html" },
-        { id: "custo-producao", label: "Custo Produção", href: "custo-producao.html" }
+        { id: "custo-producao", label: "Custo Produção", href: "custo-producao.html" },
+        { id: "producao-formula", label: "Produção Fórmula X Realizado", href: "producao-formula-realizado.html" }
     ];
 
     const root = document.createElement("div");

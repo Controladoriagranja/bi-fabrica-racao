@@ -1,0 +1,55 @@
+// DOM integration tests; no browser, network, robot or PostgreSQL server is used.
+const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),assert=require('node:assert/strict');
+if(!process.argv[2])throw Error('Informe o caminho do pacote jsdom usado nos testes.');
+const {JSDOM}=require(path.resolve(process.argv[2]));
+const root=path.resolve(__dirname,'..');
+const wait=async predicate=>{for(let i=0;i<200;i++){if(predicate())return;await new Promise(r=>setTimeout(r,10));}throw Error('Timed out waiting for DOM update.');};
+async function scenario(mobile){
+  const html=fs.readFileSync(path.join(root,'producao-formula-realizado.html'),'utf8');
+  const dom=new JSDOM(html,{url:'http://localhost/producao-formula-realizado.html',runScripts:'outside-only',pretendToBeVisual:true});
+  const w=dom.window,ctx=dom.getInternalVMContext();
+  w.matchMedia=()=>({matches:mobile,addEventListener(){},removeEventListener(){}});
+  w.ResizeObserver=class{observe(){}};w.HTMLElement.prototype.scrollIntoView=function(){};
+  w.HTMLDialogElement.prototype.showModal=function(){this.setAttribute('open','');};
+  w.HTMLDialogElement.prototype.close=function(){this.removeAttribute('open');this.dispatchEvent(new w.Event('close'));};
+  const charts=[];w.echarts={init(){const chart={setOption(value){this.option=value;},clear(){this.option=null;},resize(){}};charts.push(chart);return chart;}};
+  const files=['config.js','api.js','date-time.js','theme.js','consumo-racao-activity.js','mobile-filters.js','filters.js','producao-formula-data.js','producao-formula-formulas.js','indicator-formulas.js'];
+  for(const file of files)vm.runInContext(fs.readFileSync(path.join(root,'assets/js',file),'utf8'),ctx);
+  const raw=Array.from({length:51},(_,i)=>({ordem_id:String(i+1),empresa_codigo:'1',unidade_codigo:'53',data_producao:'2026-11-02',ordem_producao:'OP'+(i+1),codigo_formula_ordem:i===0?'F2':'F1',sequencia_ordem:'1',produto_produzido:i===0?'Produto B':'Produto A',batches:1,peso_bruto:100,peso_liquido:98,percentual_quebra:100,percentual_quebra_real:.07,diferenca_ordem:-3,
+    ingredientes:[{id:String(i+1),posicao_item:1,codigo_formula_item:'F1',sequencia_item:'1',codigo_item:'MP1',ingrediente:'Teste <sem HTML>',quantidade_formula:45.25,quantidade_calculo:46.5,uso_kg:49,percentual_uso:28.38,diferenca_kg:-7.25,diferenca_percentual:-2.15}]}));
+  const context={...w.ProducaoFormulaData.summary(w.ProducaoFormulaData.normalize(raw)),contrato:'producao-formula-v1',empresa_codigo:'1',unidade_codigo:'53',versao_dados:'test-v1',inicio:'2026-11-02',fim:'2026-11-02',relatorio_inicio:'2026-11-01',relatorio_fim:'2026-11-30',importado_em:'2026-11-30T12:00:00-03:00'};
+  w.getPortalToken=()=> 'test-session';
+  let failure=false;
+  w.apiGet=async(endpoint,params)=>{if(failure)throw Error('Sem permissão de leitura');const table=endpoint.split('/').at(-1),rows=table.includes('contexto')?[context]:raw;return {esquema:'fabrica_racao',tabela:table,total:rows.length,total_paginas:1,pagina:params.pagina,tamanho:500,dados:rows};};
+  vm.runInContext(fs.readFileSync(path.join(root,'assets/js/producao-formula.js'),'utf8'),ctx);
+  const el=id=>w.document.getElementById(id);
+  await wait(()=>el('pfOrders').textContent==='51');
+  if(mobile)await wait(()=>!w.document.querySelector('.mobile-filter-apply').disabled);
+  assert.equal(el('pfNet').textContent,'4.998,000');assert.equal(el('pfOrderRows').children.length,50);assert.equal(charts.length,2);
+  el('pfNext').click();assert.equal(el('pfOrderRows').children.length,1);
+  el('pfOrderRows').querySelector('button').click();assert.equal(el('pfOrderDialog').open,true);
+  assert.match(el('pfDialogRows').textContent,/28,380 %/);assert.equal(el('pfDialogRows').querySelector('sem'),null);
+  el('pfDialogClose').click();assert.equal(el('pfOrderDialog').open,false);
+  el('pfIngredientSearch').value='not-found';el('pfIngredientSearch').dispatchEvent(new w.Event('input'));
+  assert.match(el('pfIngredients').textContent,/Nenhum ingrediente/);assert.equal(el('pfOrders').textContent,'51');
+  const choice=w.document.querySelector('#pf_codigo_formula_ordem input[value="F2"]');choice.click();
+  if(mobile){
+    await new Promise(r=>setTimeout(r,100));assert.equal(el('pfOrders').textContent,'51');
+    w.document.querySelector('.mobile-filter-apply').click();
+  }
+  await wait(()=>el('pfOrders').textContent==='1');assert.equal(el('pfGross').textContent,'100,000');
+  assert.equal(el('pfNext').disabled,true);
+  el('limparFormulaFiltros').click();
+  if(mobile){await new Promise(r=>setTimeout(r,100));w.document.querySelector('.mobile-filter-apply').click();}
+  await wait(()=>el('pfOrders').textContent==='51');
+  // Exercise date Apply: the feed mobile panel must replay dates and invoke the original render.
+  if(mobile)await wait(()=>!w.document.querySelector('.mobile-filter-apply').disabled);
+  el('pfStart').value='2026-11-03';el('pfStart').dispatchEvent(new w.Event('change',{bubbles:true}));
+  if(mobile){w.document.querySelector('.mobile-filter-apply').click();}
+  try{await wait(()=>el('pfOrders').textContent==='0');}catch(error){error.message+=` mobile=${mobile} cards=${el('pfOrders').textContent} state=${el('pfState').textContent} dates=${el('pfStart').value}/${el('pfEnd').value}`;throw error;}assert.equal(el('pfNet').textContent,'—');
+  failure=true;el('pfReload').click();await wait(()=>el('pfState').dataset.state==='error');
+  assert.equal(el('pfOrders').textContent,'—');assert.equal(el('pfStart').disabled,true);assert.equal(el('pfReload').disabled,false);
+  assert.match(el('pfState').textContent,/permissão/);
+  dom.window.close();
+}
+(async()=>{await scenario(false);await scenario(true);console.log('PASS: desktop/mobile initialization, filters, deferred Apply, date Apply, clear, cards, charts, pagination, order ingredients, percent scale, text escaping and API error state.');})().catch(error=>{console.error(error);process.exitCode=1;});
