@@ -3,6 +3,8 @@
   const D=ProducaoFormulaData,E=id=>document.getElementById(id);
   const fields=[['produto_produzido','Produto'],['codigo_formula_ordem','Fórmula']].map(([apiKey,label])=>({id:'pf_'+apiKey,apiKey,label,multi:true,search:true}));
   let snapshot=null,selected=[],request=null,loadId=0,mixIngredientAxis=null,differenceChart=null,mixEvolutionChart=null,mixIngredientsChart=null;
+  let analytics={items:[],days:[]},diagnostics={};
+  window.ProducaoFormulaPerformance=Object.freeze({read:()=>JSON.parse(JSON.stringify(diagnostics))});
   const num=(value,digits=2)=>value===null||value===undefined?'—':value.toLocaleString('pt-BR',{minimumFractionDigits:(digits===3?2:digits),maximumFractionDigits:(digits===3?2:digits)});
   const date=value=>value?value.split('-').reverse().join('/'):'—';
   const normalize=value=>String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('pt-BR').trim();
@@ -17,7 +19,7 @@
     const mix=result?.coeficiente_mistura||D.mixing(null,null);
     E('pfMixHero').dataset.mixStatus=mix.status;E('pfMixValue').textContent=percent(mix.value);E('pfMixStatus').textContent=mix.label;
     E('pfMixReal').textContent=result?.uso_kg==null?'—':num(result.uso_kg)+' kg';E('pfMixCalculated').textContent=result?.quantidade_calculo==null?'—':num(result.quantidade_calculo)+' kg';
-    const items=result?D.ingredients(selected):[],counts={within:0,outside:0,unavailable:0};
+    const items=result?analytics.items:[],counts={within:0,outside:0,unavailable:0};
     items.forEach(item=>counts[item.coeficiente_mistura.status]++);
     E('pfWithin').textContent=result?num(counts.within,0):'—';E('pfOutside').textContent=result?num(counts.outside,0):'—';
     E('pfMixCounts').textContent=items.length?`${counts.within} ingredientes dentro · ${counts.outside} fora · ${counts.unavailable} sem base de cálculo`:'Sem ingredientes no recorte.';
@@ -34,11 +36,11 @@
     clearMobileFilters(){this.clear();resetDates();E('pfIngredientSearch').value='';}
   }
   const filters=new FormulaFilters({fields,contextProvider:()=>({inicio:E('pfStart').value,fim:E('pfEnd').value}),
-    optionsProvider:async current=>snapshot?D.options(snapshot.rows,current):{},onChange:()=>FeedActivity.run(render)});
+    optionsProvider:async current=>snapshot?D.options(snapshot.rows,current,fields.map(field=>field.apiKey)):{},onChange:()=>FeedActivity.run(render)});
   function state(value,error=false){E('pfState').hidden=!value;E('pfState').textContent=value||'';E('pfState').dataset.state=error?'error':'info';E('pfState').setAttribute('role',error?'alert':'status');}
   function enabled(value){for(const id of ['pfStart','pfEnd','pfIngredientSearch','pfIngredientSort','limparFormulaFiltros'])E(id).disabled=!value;for(const field of fields)filters.getState(field).button.disabled=!value;}
   function clear(){
-    selected=[];for(const id of ['pfNet','pfGross','pfBatches','pfWithin','pfOutside','pfDifference','pfUpdated'])E(id).textContent='—';
+    selected=[];analytics={items:[],days:[]};for(const id of ['pfNet','pfGross','pfBatches','pfWithin','pfOutside','pfDifference','pfUpdated'])E(id).textContent='—';
     renderMix(null);
     for(const [id,columns]of [['pfIngredients',9]])message(id,'Aguardando dados válidos.',columns);
     E('pfIngredientTotals').replaceChildren();E('pfIngredientCount').textContent='';
@@ -48,11 +50,14 @@
   function resetDates(){if(!snapshot)return;const c=snapshot.context;E('pfStart').value=c.relatorio_inicio||c.inicio||'';E('pfEnd').value=c.relatorio_fim||c.fim||'';}
   function render(){
     if(!snapshot)return;
+    const started=performance.now();
     try{
       snapshot.assertSession();
       const inicio=E('pfStart').value,fim=E('pfEnd').value;
       if(!inicio||!fim||inicio>fim){clear();state('Informe um período válido.',true);return;}
-      selected=snapshot.rows.filter(row=>D.matches(row,{...filters.values(),inicio,fim}));
+      const currentFilters={...filters.values(),inicio,fim};
+      selected=snapshot.rows.filter(row=>D.matches(row,currentFilters));
+      analytics={items:D.ingredients(selected),days:D.evolution(selected)};
       const result=D.summary(selected),context=snapshot.context;
       renderMix(result);
       E('pfNet').textContent=num(result.peso_liquido);E('pfGross').textContent=num(result.peso_bruto);E('pfBatches').textContent=num(result.batches);
@@ -62,11 +67,12 @@
       E('pfPeriod').textContent=`${date(inicio)} a ${date(fim)} · Data da produção`;
       state(selected.length?'':'Nenhuma ordem nos filtros selecionados.');
       renderIngredients();drawCharts();
+      diagnostics.renderMs=Math.round(performance.now()-started);
     }catch(error){fail(error);}
   }
   function renderIngredients(){
     const query=normalize(E('pfIngredientSearch').value);
-    const rows=D.ingredients(selected).filter(row=>!query||normalize(row.codigo_item+' '+row.ingrediente).includes(query));
+    const rows=analytics.items.filter(row=>!query||normalize(row.codigo_item+' '+row.ingrediente).includes(query));
     const ordering=E('pfIngredientSort').value;
     if(ordering!=='usage')rows.sort((a,b)=>{
       const x=a.coeficiente_mistura.value,y=b.coeficiente_mistura.value;
@@ -87,7 +93,7 @@
   function drawCharts(){
     if(!selected.length){mixIngredientAxis?.clear();differenceChart?.clear();mixEvolutionChart?.clear();mixIngredientsChart?.clear();return;}
     const style=getComputedStyle(document.body),color=name=>style.getPropertyValue(name).trim(),font=style.fontFamily;
-    const days=D.evolution(selected),items=D.ingredients(selected).sort((a,b)=>Math.abs(b.desvio_calculo_kg)-Math.abs(a.desvio_calculo_kg)).slice(0,12);
+    const days=analytics.days,items=[...analytics.items].sort((a,b)=>Math.abs(b.desvio_calculo_kg)-Math.abs(a.desvio_calculo_kg)).slice(0,12);
     const tooltip={trigger:'axis',confine:true,renderMode:'richText',backgroundColor:color('--card'),borderColor:color('--border'),textStyle:{color:color('--foreground'),fontFamily:font}};
     const axis={axisLabel:{color:color('--foreground'),fontSize:12,hideOverlap:true},axisLine:{lineStyle:{color:color('--border')}},axisTick:{show:false},splitLine:{lineStyle:{color:color('--border')}}};
     differenceChart??=echarts.init(E('pfDifferences'),null,{renderer:'svg'});
@@ -96,7 +102,7 @@
       xAxis:{...axis,type:'value',name:'kg',axisLabel:{...axis.axisLabel,formatter:value=>num(value)}},yAxis:{...axis,type:'category',inverse:true,data:items.map(row=>row.codigo_item+' · '+row.ingrediente),axisLabel:{...axis.axisLabel,width:150,overflow:'truncate'}},
       series:[{type:'bar',barMaxWidth:18,markLine:{silent:true,symbol:['none','none'],data:[{xAxis:0}],label:{show:false}},data:items.map(row=>({value:row.desvio_calculo_kg,itemStyle:{color:row.desvio_calculo_kg<0?color('--accent'):color('--primary')}}))}]},true);
     const band=D.mixingBand,green=color('--pf-mix-green'),red=color('--pf-mix-red'),mixColor=item=>item.status==='within'?green:item.status==='outside'?red:color('--muted-foreground');
-    const allIngredients=D.ingredients(selected),ranked=allIngredients.filter(item=>item.coeficiente_mistura.value!==null).sort((a,b)=>Math.abs(b.coeficiente_mistura.deviation)-Math.abs(a.coeficiente_mistura.deviation)||a.codigo_item.localeCompare(b.codigo_item));
+    const allIngredients=analytics.items,ranked=allIngredients.filter(item=>item.coeficiente_mistura.value!==null).sort((a,b)=>Math.abs(b.coeficiente_mistura.deviation)-Math.abs(a.coeficiente_mistura.deviation)||a.codigo_item.localeCompare(b.codigo_item));
     mixEvolutionChart??=echarts.init(E('pfMixEvolution'),null,{renderer:'svg'});mixIngredientsChart??=echarts.init(E('pfMixIngredients'),null,{renderer:'svg'});
     const values=days.map(row=>row.coeficiente_mistura.value).filter(value=>value!==null),lo=Math.min(band.min,...values),hi=Math.max(band.max,...values),padding=Math.max(2,(hi-lo)*.08);
     const referenceArea={silent:true,itemStyle:{color:color('--pf-mix-band')},data:[[{yAxis:band.min},{yAxis:band.max}]]};
@@ -126,6 +132,7 @@
         data:ranked.map(row=>({value:row.coeficiente_mistura.value,itemStyle:{color:mixColor(row.coeficiente_mistura)}}))}]},true);
   }
   async function load(){
+    const started=performance.now();
     const previous=snapshot?{values:filters.values(),inicio:E('pfStart').value,fim:E('pfEnd').value}:null;
     const id=++loadId;request?.abort();request=new AbortController();snapshot=null;enabled(false);clear();state('Consultando ordens e ingredientes…');E('pfReload').disabled=true;
     const finish=ApiActivity.begin();
@@ -138,6 +145,8 @@
       await filters.loadOptions({preserve:!!previous});if(id!==loadId)return;enabled(true);
       if(!result.rows.length){clear();state('Nenhuma ordem importada para empresa 1 e unidade 53.');return;}
       render();
+      diagnostics={...diagnostics,...result.timings,readyMs:Math.round(performance.now()-started),orders:result.rows.length};
+      console.info('[Produção Fórmula] tempos em ms',window.ProducaoFormulaPerformance.read());
     }catch(error){if(id===loadId&&error.name!=='AbortError')fail(error);}
     finally{finish();if(id===loadId)E('pfReload').disabled=false;}
   }

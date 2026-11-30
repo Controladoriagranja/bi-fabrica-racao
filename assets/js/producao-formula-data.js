@@ -75,10 +75,11 @@ window.ProducaoFormulaData = (() => {
     if(filters.inicio&&row.data_producao<filters.inicio||filters.fim&&row.data_producao>filters.fim)return false;
     return ['produto_produzido','codigo_formula_ordem','ordem_producao'].every(key=>!filters[key]?.length||filters[key].includes(row[key]));
   }
-  function options(rows,filters){
-    return Object.fromEntries(['produto_produzido','codigo_formula_ordem','ordem_producao'].map(key=>{
+  const optionCollator=new Intl.Collator('pt-BR',{numeric:true});
+  function options(rows,filters,keys=['produto_produzido','codigo_formula_ordem','ordem_producao']){
+    return Object.fromEntries(keys.map(key=>{
       const current={...filters};delete current[key];
-      return [key,[...new Set(rows.filter(row=>matches(row,current)).map(row=>row[key]))].sort((a,b)=>a.localeCompare(b,'pt-BR',{numeric:true})).map(value=>({value,label:value}))];
+      return [key,[...new Set(rows.filter(row=>matches(row,current)).map(row=>row[key]))].sort(optionCollator.compare).map(value=>({value,label:value}))];
     }));
   }
   function ingredients(rows){
@@ -102,28 +103,38 @@ window.ProducaoFormulaData = (() => {
     return [...groups].sort(([a],[b])=>a.localeCompare(b)).map(([data,orders])=>({data,...summary(orders)}));
   }
   async function load({signal,onProgress=()=>{},get=apiGet,token=getPortalToken}={}){
+    const now=()=>typeof performance==='undefined'?Date.now():performance.now(),started=now(),requests=[];
+    const read=async(table,page)=>{const start=now();try{return await get(base+table,{pagina:page,tamanho:size},{signal});}finally{requests.push({table,page,ms:Math.round(now()-start)});}};
     const session=token();if(!session)throw Error('Abra o relatório pela Central para carregar a produção.');
     const assertSession=()=>{if(token()!==session)throw Error('A sessão foi alterada. Abra novamente pela Central.');};
     function check(payload,table,page,total){
       if(payload?.esquema!=='fabrica_racao'||payload.tabela!==table||!Array.isArray(payload.dados)||payload.pagina!==page||payload.tamanho!==size||!Number.isSafeInteger(payload.total)||payload.total<0||payload.total>100000||payload.total_paginas!==Math.ceil(payload.total/size)||payload.dados.length!==Math.max(0,Math.min(size,payload.total-(page-1)*size))||total!==undefined&&payload.total!==total)throw Error('Resposta paginada incompleta ou incompatível.');
     }
     async function context(){
-      const table='producao_formula_contexto_bi',payload=await get(base+table,{pagina:1,tamanho:size},{signal});assertSession();check(payload,table,1);
+      const table='producao_formula_contexto_bi',payload=await read(table,1);assertSession();check(payload,table,1);
       const value=payload.dados[0];
       if(payload.total!==1||value?.contrato!=='producao-formula-v1'||!value.versao_dados||value.empresa_codigo!=='1'||value.unidade_codigo!=='53')throw Error('Contexto de produção incompatível. Confira as views de integração.');
       if(number(value.ordens)>0){day(value.inicio);day(value.fim);}
       return value;
     }
-    const before=await context(),table='producao_formula_realizado_bi',raw=[];let total,pages=1;
-    for(let page=1;page<=pages;page++){
-      const payload=await get(base+table,{pagina:page,tamanho:size},{signal});assertSession();check(payload,table,page,total);
-      if(page===1){total=payload.total;pages=payload.total_paginas;if(total!==number(before.ordens))throw Error('A base mudou durante a consulta. Atualize novamente.');}
-      raw.push(...payload.dados);onProgress(raw.length,total);
+    const before=await context(),table='producao_formula_realizado_bi',raw=[];
+    const first=await read(table,1);assertSession();check(first,table,1);
+    const total=first.total,pages=first.total_paginas;
+    if(total!==number(before.ordens))throw Error('A base mudou durante a consulta. Atualize novamente.');
+    raw.push(...first.dados);onProgress(raw.length,total);
+    // Bounded batches overlap network latency without flooding the existing API.
+    for(let start=2;start<=pages;start+=3){
+      const batch=await Promise.allSettled(Array.from({length:Math.min(3,pages-start+1)},async(_,index)=>{
+        const page=start+index,payload=await read(table,page);assertSession();check(payload,table,page,total);return payload.dados;
+      }));
+      const failure=batch.find(result=>result.status==='rejected');if(failure)throw failure.reason;
+      for(const result of batch)raw.push(...result.value);
+      onProgress(raw.length,total);
     }
     const after=await context();
     if(before.versao_dados!==after.versao_dados)throw Error('Uma importação ocorreu durante a consulta. Atualize para carregar uma versão única.');
-    const rows=normalize(raw);reconcile(rows,after);assertSession();
-    return {rows,context:after,assertSession};
+    const apiDone=now(),rows=normalize(raw);reconcile(rows,after);assertSession();
+    return {rows,context:after,assertSession,timings:{apiMs:Math.round(apiDone-started),validationMs:Math.round(now()-apiDone),totalMs:Math.round(now()-started),requests}};
   }
   return Object.freeze({mixing,mixingBand,frequency,normalize,summary,reconcile,matches,options,ingredients,evolution,load});
 })();

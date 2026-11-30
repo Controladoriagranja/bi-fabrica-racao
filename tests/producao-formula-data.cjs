@@ -57,6 +57,21 @@ const pagination=(table,data,page,total)=>({esquema:'fabrica_racao',tabela:table
   const many=Array.from({length:501},(_,i)=>order(i+1,[item(i+1)])),manySummary=D.summary(D.normalize(many));let pages=0;
   await D.load({get:async(endpoint,params)=>{const table=endpoint.split('/').at(-1);if(table.includes('contexto'))return pagination(table,[{...context,...manySummary}],1,1);pages++;return pagination(table,many.slice((params.pagina-1)*500,params.pagina*500),params.pagina,501);},token:()=>session});assert.equal(pages,2);
   const emptyContext={...context,...D.summary([]),inicio:null,fim:null};
+  const parallel=Array.from({length:2001},(_,i)=>order(i+1,[item(i+1)])),parallelContext={...context,...D.summary(D.normalize(parallel))};
+  let active=0,peak=0;
+  const concurrentGet=async(endpoint,params)=>{
+    const table=endpoint.split('/').at(-1);
+    if(table.includes('contexto')){assert.equal(active,0);return pagination(table,[parallelContext],1,1);}
+    active++;peak=Math.max(peak,active);
+    await new Promise(resolve=>setTimeout(resolve,params.pagina===2?15:1));active--;
+    return pagination(table,parallel.slice((params.pagina-1)*500,params.pagina*500),params.pagina,2001);
+  };
+  const concurrent=await D.load({get:concurrentGet,token:()=>session});
+  assert.equal(peak,3);assert.equal(concurrent.rows.length,2001);
+  assert.equal(concurrent.rows[500].ordem_id,'501');assert.equal(concurrent.rows[2000].ordem_id,'2001');
+  await assert.rejects(D.load({get:async(endpoint,params)=>{
+    const payload=await concurrentGet(endpoint,params);if(endpoint.includes('realizado_bi')&&params.pagina===2)payload.dados=[];return payload;
+  },token:()=>session}),/paginada/);assert.equal(active,0);
   const empty=await D.load({get:async(endpoint,params)=>{const table=endpoint.split('/').at(-1);return table.includes('contexto')?pagination(table,[emptyContext],1,1):pagination(table,[],params.pagina,0);},token:()=>session});assert.equal(empty.rows.length,0);
   console.log('PASS: separate order/item sums, source percentages/differences, repeated ingredient positions, filters, paging, completeness, version changes, session changes and empty data.');
 })().catch(error=>{console.error(error);process.exitCode=1;});

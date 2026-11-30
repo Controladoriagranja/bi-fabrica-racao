@@ -111,6 +111,16 @@ Validação local no Chrome headless com o snapshot real: 35 ingredientes, três
 
 O impacto é um campo derivado separado. A tabela inferior mantém SUM(diferenca_kg) como “Diferença (kg, origem)”, sem substituição. Classificação usa valores sem arredondar; apresentação usa duas casas decimais.
 
+## Diagnóstico de desempenho
+
+A carga mantém contexto antes/depois, reconciliação, sessão, identificação e validação de todas as páginas. Após a primeira página, busca lotes de até três páginas em paralelo, mantendo a ordem original e aguardando todas as respostas do lote antes de avançar. Uma falha impede o uso de dados parciais.
+
+Cada recorte calcula ingredientes e evolução uma vez e reutiliza nos cards, gráficos e tabela. A seleção dos filtros é lida uma vez por renderização. As opções geradas incluem somente os dois campos usados na tela, com um Intl.Collator reutilizado.
+
+O console informa tempos da API, validação e renderização. `ProducaoFormulaPerformance.read()` retorna o último diagnóstico, incluindo duração de cada página, sem tokens, credenciais ou conteúdo dos registros. `readyMs` mede desde Atualizar/inicialização da carga até a montagem da interface; não inclui download dos scripts anterior à inicialização nem o próximo paint do navegador.
+
+Benchmark local com snapshot de 6.839 ordens e 81.650 ingredientes e latência artificial de 80 ms por requisição: carga 1.712 → 1.127 ms; opções e agregações 579 → 92 ms. Não representa o tempo da API em produção. Testes cobrem limite de três requisições simultâneas, respostas fora de ordem, página inválida, totais, filtros e sessão. Sem mudanças de backend ou banco.
+
 Data, produto e fórmula afetam todos os indicadores e gráficos. Atualizar preserva os filtros. A tabela permite pesquisa e ordenação por maior/menor coeficiente ou maior distância de 100%. O bloco de origem usa o modal ƒx existente.
 
 Testes numéricos e DOM desktop/mobile passaram para frequência, compensação entre ocorrências, limites inclusivos, cálculo zero, filtros, atualização e modal compartilhado. A inspeção visual em navegador permanece pendente. Sem publicação ou alterações de backend.
