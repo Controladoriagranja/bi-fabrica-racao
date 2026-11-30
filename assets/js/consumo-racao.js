@@ -144,6 +144,8 @@
     E('feedPhasesEmpty').textContent='Sem consumo completo válido para os filtros selecionados.';
     if(!periods.length){phaseChart?.clear();return;}
     const style=getComputedStyle(document.body),color=name=>style.getPropertyValue(name).trim(),font=style.fontFamily;
+    const dark=document.documentElement.dataset.theme==='dark';
+    const zoomTheme=dark?{backgroundColor:color('--feed-zoom-background'),fillerColor:color('--feed-zoom-fill'),handleStyle:{color:color('--feed-zoom-handle'),borderColor:color('--feed-zoom-handle')},moveHandleStyle:{color:color('--feed-zoom-line')},dataBackground:{lineStyle:{color:color('--muted-foreground')},areaStyle:{color:color('--border')}},selectedDataBackground:{lineStyle:{color:color('--feed-zoom-line')},areaStyle:{color:color('--feed-zoom-fill')}}}:{};
     const numUnit=metric==='total'?'kg':'kg/ave',chartDigits=metric==='total'?0:3;
     const colors=[color('--feed-phase-0'),color('--feed-phase-3'),color('--feed-phase-2'),color('--feed-phase-1')];
     const labels=periods.map(item=>grouping==='semana'?ConsumoRacaoStacked.weekLabel(item.name):grouping==='mes'?item.name.slice(0,7).split('-').reverse().join('/'):date(item.name));
@@ -153,11 +155,12 @@
     const phaseName=isTotal?'Total':D.phases.find(phase=>phase.key===selectedPhase).label;
     const series=D.phases.map((phase,index)=>({name:phase.label,type:'bar',stack:'consumo',barMaxWidth:130,
       itemStyle:{color:colors[index]},label:{show:true,position:'inside',fontFamily:font,fontSize:11,fontWeight:600,
-        color:index===2?'#211b1d':'#ffffff',formatter:p=>num(periods[p.dataIndex].values[index],chartDigits)},labelLayout:{hideOverlap:true},
+        color:color(index===2?'--feed-bar-yellow-text':'--feed-bar-text'),formatter:p=>num(periods[p.dataIndex].values[index],chartDigits)},labelLayout:{hideOverlap:true},
       data:periods.map(item=>isTotal?item.blocks[index]:D.phases[index].key===selectedPhase?item.height:null)}));
     // The total is a label at the top of the existing stack, never an extra segment.
     series.push({name:'Total',type:'scatter',symbolSize:0,silent:true,tooltip:{show:false},
-      label:{show:true,position:'top',distance:10,color:color('--primary'),fontFamily:font,fontSize:11,lineHeight:14,fontWeight:700,formatter:p=>`${phaseName}:\n${num(periods[p.dataIndex].total,chartDigits)}\n${numUnit}`},
+      ...(dark?{itemStyle:{color:color('--feed-chart-total'),opacity:1}}:{}),
+      label:{show:true,position:'top',distance:10,color:color('--feed-chart-total'),fontFamily:font,fontSize:11,lineHeight:14,fontWeight:700,formatter:p=>`${phaseName}:\n${num(periods[p.dataIndex].total,chartDigits)}\n${numUnit}`},
       data:periods.map(item=>item.height)});
     phaseChart.setOption({animation:false,textStyle:{fontFamily:font},
       grid:{left:20,right:20,top:55,bottom:matchMedia('(max-width:767px)').matches?110:85},
@@ -166,7 +169,7 @@
         formatter:items=>{const item=periods[items[0].dataIndex];return `${labels[items[0].dataIndex]}${grouping==='semana'?' (início da semana)':''}\n${D.phases.map((phase,i)=>isTotal||phase.key===selectedPhase?`${phase.label}: ${num(item.values[i],chartDigits)} ${numUnit}`:null).filter(Boolean).join('\n')}\n${phaseName}: ${num(item.total,chartDigits)} ${numUnit}\nRegistros: ${num(item.records,0)}\nAves: ${num(item.birds,0)}`;}},
       xAxis:{type:'category',data:labels,axisTick:{show:false},axisLabel:{color:color('--foreground'),fontSize:11,hideOverlap:true},axisLine:{lineStyle:{color:color('--border')}}},
       yAxis:{type:'value',min:0,max:1.12,show:false},
-      dataZoom:[{type:'slider',height:18,bottom:8,startValue:0,endValue:visible-1,maxValueSpan:visible-1,minValueSpan:0,borderColor:color('--border'),textStyle:{color:color('--foreground')},labelFormatter:(_,label)=>label},{type:'inside',maxValueSpan:visible-1,minValueSpan:0,zoomOnMouseWheel:false,moveOnMouseWheel:false}],series
+      dataZoom:[{type:'slider',...zoomTheme,height:18,bottom:8,startValue:0,endValue:visible-1,maxValueSpan:visible-1,minValueSpan:0,borderColor:color('--border'),textStyle:{color:color('--foreground')},labelFormatter:(_,label)=>label},{type:'inside',maxValueSpan:visible-1,minValueSpan:0,zoomOnMouseWheel:false,moveOnMouseWheel:false}],series
     },true);
     phaseChart.off('click');phaseChart.on('click',event=>{
       if(event.componentType==='series')FeedPhase.set(event.seriesName==='Total'?'consumo_total':D.phases.find(phase=>phase.label===event.seriesName)?.key);

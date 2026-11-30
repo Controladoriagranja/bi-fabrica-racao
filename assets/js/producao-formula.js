@@ -99,7 +99,7 @@
     differenceChart??=echarts.init(E('pfDifferences'),null,{renderer:'svg'});
     differenceChart.setOption({animation:false,textStyle:{fontFamily:font},grid:{left:10,right:65,top:18,bottom:30,containLabel:true},
       tooltip:{...tooltip,formatter:params=>{const row=items[params[0].dataIndex];return `${row.codigo_item} · ${row.ingrediente}\nRealizado − cálculo: ${num(row.desvio_calculo_kg)} kg\nDiferença original: ${num(row.diferenca_kg)} kg\nRealizado: ${num(row.uso_kg)} kg`;}},
-      xAxis:{...axis,type:'value',name:'kg',axisLabel:{...axis.axisLabel,formatter:value=>num(value)}},yAxis:{...axis,type:'category',inverse:true,data:items.map(row=>row.codigo_item+' · '+row.ingrediente),axisLabel:{...axis.axisLabel,width:150,overflow:'truncate'}},
+      xAxis:{...axis,type:'value',name:'kg',axisLabel:{...axis.axisLabel,formatter:value=>num(value,0)}},yAxis:{...axis,type:'category',inverse:true,data:items.map(row=>row.codigo_item+' · '+row.ingrediente),axisLabel:{...axis.axisLabel,width:150,overflow:'truncate'}},
       series:[{type:'bar',barMaxWidth:18,markLine:{silent:true,symbol:['none','none'],data:[{xAxis:0}],label:{show:false}},data:items.map(row=>({value:row.desvio_calculo_kg,itemStyle:{color:row.desvio_calculo_kg<0?color('--accent'):color('--primary')}}))}]},true);
     const band=D.mixingBand,green=color('--pf-mix-green'),red=color('--pf-mix-red'),mixColor=item=>item.status==='within'?green:item.status==='outside'?red:color('--muted-foreground');
     const allIngredients=analytics.items,ranked=allIngredients.filter(item=>item.coeficiente_mistura.value!==null).sort((a,b)=>Math.abs(b.coeficiente_mistura.deviation)-Math.abs(a.coeficiente_mistura.deviation)||a.codigo_item.localeCompare(b.codigo_item));
