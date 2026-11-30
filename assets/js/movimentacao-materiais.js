@@ -2,7 +2,7 @@
  'use strict';
  const E=id=>document.getElementById(id),query=new URLSearchParams(location.search),months=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
  const fields=[['ano','Ano'],['mes','Mês'],['planta_codigo','Fábrica']].map(([apiKey,label])=>({id:'material_'+apiKey,apiKey,label,multi:true,search:true}));
- const columns=[['codigo','Material',0],['descricao','Descrição',0],['uso_kg','Uso (kg)',2],['uso_real_kg','Uso real (kg)',2],['percentual_uso','Uso (%)',2],['custo_medio','Custo médio (R$/kg)',4],['valor','Valor (R$)',2],['percentual_valor','Valor (%)',2],['custo_reposicao_unitario','Reposição (R$/kg)',4],['custo_reposicao','Custo reposição (R$)',2],['variacao_percentual','Variação (%)',2]];
+ const columns=[['codigo','Material',0],['descricao','Descrição',0],['uso_kg','Uso (kg)',2],['uso_real_kg','Uso real (kg)',2],['percentual_uso','Uso (%)',2],['custo_medio','Custo médio (R$/kg)',4],['valor','Valor (R$)',2],['percentual_valor','Valor (%)',2]];
  let rows=[],sort='valor',direction=-1,request;
  const text=(tag,value,cls)=>{const e=document.createElement(tag);e.textContent=value;if(cls)e.className=cls;return e;};
  const num=(v,d=2)=>v==null?'—':Number(v).toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d});
@@ -34,7 +34,7 @@
   if(!details.length){const td=text('td','Nenhum material disponível para os filtros selecionados.');td.colSpan=columns.length;const tr=text('tr','');tr.append(td);body.append(tr);}
   const plants=[...new Set(data.map(r=>r.planta))],periods=[...new Set(data.map(r=>String(r.mes).padStart(2,'0')+'/'+r.ano))];
   E('materialTitle').textContent='Materiais utilizados'+(plants.length===1?' · '+plants[0]:'')+(periods.length===1?' · '+periods[0]:'');
-  E('materialCount').textContent=details.length+' material(is) · Totalizadores oficiais do período, incluindo custo médio, reposição e variação.'+(search?' A pesquisa altera os itens exibidos; os totais do sistema permanecem referentes ao período completo.':'');
+  E('materialCount').textContent=details.length+' material(is) · Totalizadores oficiais do período.'+(search?' A pesquisa altera os itens exibidos; os totais do sistema permanecem referentes ao período completo.':'');
   E('costStatus').textContent='MP Utilizada · Baixa MP · Inclui Núcleos: Não · '+periods.length+' período(s) no recorte.';
  }
  async function load(initial=false){request?.abort();request=new AbortController();E('costReload').disabled=true;E('costStatus').textContent='Consultando materiais…';try{
