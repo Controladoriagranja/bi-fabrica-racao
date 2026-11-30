@@ -25,10 +25,23 @@ async function scenario(mobile){
   const el=id=>w.document.getElementById(id);
   await wait(()=>el('pfOrders').textContent==='51');
   if(mobile)await wait(()=>!w.document.querySelector('.mobile-filter-apply').disabled);
-  assert.equal(el('pfNet').textContent,'4.998,000');assert.equal(el('pfOrderRows').children.length,50);assert.equal(charts.length,2);
+  assert.equal(el('pfNet').textContent,'4.998,000');assert.equal(el('pfOrderRows').children.length,50);assert.equal(charts.length,4);
+  assert.equal(el('pfMixValue').textContent,'105,38%');assert.equal(el('pfMixHero').dataset.mixStatus,'outside');
+  assert.equal(el('pfIngredients').querySelector('.pf-mix-chip').dataset.mixStatus,'outside');
+  assert.equal(el('pfIngredients').querySelector('tr').children.length,9);
+  assert.equal(charts[2].option.series[0].markArea.data[0][0].yAxis,95);assert.equal(charts[2].option.series[0].markArea.data[0][1].yAxis,105);
+  const formulaButton=el('pfMixHero').querySelector('button[data-formula-id="pf.mixing"]');
+  assert.ok(formulaButton);assert.equal(el('pfMixDialog'),null);assert.equal(el('pfMixExplain'),null);
+  formulaButton.click();assert.equal(el('indicatorFormulaDialog').open,true);
+  const mixingSection=el('indicatorFormulaDialog').querySelector('[data-formula-section="pf.mixing"]');
+  assert.ok(mixingSection.classList.contains('if-selected'));assert.match(mixingSection.textContent,/2\.371,500/);
+  assert.match(mixingSection.textContent,/quantidade_calculo/);assert.match(mixingSection.textContent,/producao_formula_realizado_bi/);
+  assert.equal(mixingSection.querySelector('details').open,false);
+  el('indicatorFormulaDialog').querySelector('.if-close').click();assert.equal(el('indicatorFormulaDialog').open,false);
   el('pfNext').click();assert.equal(el('pfOrderRows').children.length,1);
   el('pfOrderRows').querySelector('button').click();assert.equal(el('pfOrderDialog').open,true);
-  assert.match(el('pfDialogRows').textContent,/28,380 %/);assert.equal(el('pfDialogRows').querySelector('sem'),null);
+  assert.match(el('pfDialogRows').textContent,/28,38 %/);assert.equal(el('pfDialogRows').querySelector('sem'),null);
+  assert.equal(el('pfDialogRows').querySelector('tr').children.length,12);
   el('pfDialogClose').click();assert.equal(el('pfOrderDialog').open,false);
   el('pfIngredientSearch').value='not-found';el('pfIngredientSearch').dispatchEvent(new w.Event('input'));
   assert.match(el('pfIngredients').textContent,/Nenhum ingrediente/);assert.equal(el('pfOrders').textContent,'51');
@@ -38,6 +51,10 @@ async function scenario(mobile){
     w.document.querySelector('.mobile-filter-apply').click();
   }
   await wait(()=>el('pfOrders').textContent==='1');assert.equal(el('pfGross').textContent,'100,000');
+  if(mobile)await wait(()=>!w.document.querySelector('.mobile-filter-apply').disabled);
+  el('pfReload').click();await wait(()=>el('pfOrders').textContent==='1'&&!el('pfReload').disabled);
+  assert.equal(w.document.querySelector('#pf_codigo_formula_ordem input[value="F2"]').checked,true);
+  assert.equal(el('pfMixValue').textContent,'105,38%');
   assert.equal(el('pfNext').disabled,true);
   el('limparFormulaFiltros').click();
   if(mobile){await new Promise(r=>setTimeout(r,100));w.document.querySelector('.mobile-filter-apply').click();}
@@ -47,6 +64,7 @@ async function scenario(mobile){
   el('pfStart').value='2026-11-03';el('pfStart').dispatchEvent(new w.Event('change',{bubbles:true}));
   if(mobile){w.document.querySelector('.mobile-filter-apply').click();}
   try{await wait(()=>el('pfOrders').textContent==='0');}catch(error){error.message+=` mobile=${mobile} cards=${el('pfOrders').textContent} state=${el('pfState').textContent} dates=${el('pfStart').value}/${el('pfEnd').value}`;throw error;}assert.equal(el('pfNet').textContent,'—');
+  assert.equal(el('pfMixValue').textContent,'—');assert.equal(el('pfMixHero').dataset.mixStatus,'unavailable');
   failure=true;el('pfReload').click();await wait(()=>el('pfState').dataset.state==='error');
   assert.equal(el('pfOrders').textContent,'—');assert.equal(el('pfStart').disabled,true);assert.equal(el('pfReload').disabled,false);
   assert.match(el('pfState').textContent,/permissão/);

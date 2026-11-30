@@ -2,6 +2,14 @@
 window.ProducaoFormulaData = (() => {
   'use strict';
   const base='/api/portal/fabrica_racao/dados/', size=500;
+  const mixingBand=Object.freeze({min:95,max:105,target:100});
+  function mixing(realizado,calculo){
+    if(!Number.isFinite(realizado)||!Number.isFinite(calculo)||calculo===0)return {value:null,deviation:null,status:'unavailable',label:'Sem base de cálculo'};
+    const value=realizado/calculo*100;
+    if(!Number.isFinite(value))return {value:null,deviation:null,status:'unavailable',label:'Sem base de cálculo'};
+    const status=value>=mixingBand.min&&value<=mixingBand.max?'within':'outside';
+    return {value,deviation:value-mixingBand.target,status,label:status==='within'?'Dentro do esperado':'Fora do esperado'};
+  }
   const orderNumbers=['batches','peso_bruto','peso_liquido','percentual_quebra','percentual_quebra_real','diferenca_ordem'];
   const itemNumbers=['quantidade_formula','quantidade_calculo','uso_kg','percentual_uso','diferenca_kg','diferenca_percentual'];
   const number=value=>{
@@ -35,6 +43,7 @@ window.ProducaoFormulaData = (() => {
         itemsSeen.add(item.id);positions.add(item.posicao_item);
         for(const key of ['codigo_formula_item','sequencia_item','codigo_item','ingrediente']){item[key]=text(source[key]);if(!item[key])throw Error('Ingrediente sem identificação completa.');}
         for(const key of itemNumbers)item[key]=number(source[key]);
+        item.coeficiente_mistura=mixing(item.uso_kg,item.quantidade_calculo);
         return item;
       });
       return row;
@@ -43,10 +52,11 @@ window.ProducaoFormulaData = (() => {
   const sum=(rows,key)=>rows.length?rows.reduce((total,row)=>total+row[key],0):null;
   function summary(rows){
     const items=rows.flatMap(row=>row.ingredientes);
+    const quantidade_calculo=sum(items,'quantidade_calculo'),uso_kg=sum(items,'uso_kg');
     return {ordens:rows.length,ingredientes:items.length,batches:sum(rows,'batches'),
       peso_bruto:sum(rows,'peso_bruto'),peso_liquido:sum(rows,'peso_liquido'),
       diferenca_ordem:sum(rows,'diferenca_ordem'),quantidade_formula:sum(items,'quantidade_formula'),
-      quantidade_calculo:sum(items,'quantidade_calculo'),uso_kg:sum(items,'uso_kg'),diferenca_kg:sum(items,'diferenca_kg')};
+      quantidade_calculo,uso_kg,diferenca_kg:sum(items,'diferenca_kg'),coeficiente_mistura:mixing(uso_kg,quantidade_calculo)};
   }
   function reconcile(rows,context){
     const actual=summary(rows);
@@ -75,7 +85,7 @@ window.ProducaoFormulaData = (() => {
       if(!groups.has(key))groups.set(key,{codigo_item:item.codigo_item,ingrediente:item.ingrediente,quantidade_formula:0,quantidade_calculo:0,uso_kg:0,diferenca_kg:0,linhas:0,ordens:new Set()});
       const group=groups.get(key);for(const field of ['quantidade_formula','quantidade_calculo','uso_kg','diferenca_kg'])group[field]+=item[field];group.linhas++;group.ordens.add(order.ordem_id);
     }
-    return [...groups.values()].map(item=>({...item,ordens:item.ordens.size})).sort((a,b)=>b.uso_kg-a.uso_kg||a.codigo_item.localeCompare(b.codigo_item));
+    return [...groups.values()].map(item=>({...item,ordens:item.ordens.size,coeficiente_mistura:mixing(item.uso_kg,item.quantidade_calculo)})).sort((a,b)=>b.uso_kg-a.uso_kg||a.codigo_item.localeCompare(b.codigo_item));
   }
   function evolution(rows){
     const groups=new Map();
@@ -106,5 +116,5 @@ window.ProducaoFormulaData = (() => {
     const rows=normalize(raw);reconcile(rows,after);assertSession();
     return {rows,context:after,assertSession};
   }
-  return Object.freeze({normalize,summary,reconcile,matches,options,ingredients,evolution,load});
+  return Object.freeze({mixing,mixingBand,normalize,summary,reconcile,matches,options,ingredients,evolution,load});
 })();

@@ -69,3 +69,24 @@ Também foram exercitados múltiplas páginas, resultado vazio, mudança de impo
 `tests/producao-formula-ui.cjs` usa jsdom de teste, informado por caminho como argumento, sem navegador ou rede. Exercita inicialização desktop/mobile, filtros, Aplicar, datas, limpar, cards, gráficos, paginação, detalhe da ordem, escala dos percentuais, escape de texto e falha de permissão da API. Esses testes DOM passaram, mas não substituem a conferência visual.
 
 Nenhum robô ou agendador foi executado ou alterado. Nenhum commit, push ou publicação foi feito nesta tarefa.
+
+
+## Coeficiente de Mistura (%)
+
+O indicador principal usa `ProducaoFormulaData.mixing(realizado, calculo)`:
+
+- Total do recorte: `SUM(uso_kg) / SUM(quantidade_calculo) * 100`.
+- Ingrediente agrupado: mesma razão entre as somas desse ingrediente.
+- Linha no detalhe da ordem: `uso_kg / quantidade_calculo * 100`.
+- Dia: razão entre as somas dos ingredientes das ordens desse dia.
+- Verde: de 95 a 105, inclusive. Vermelho: fora desse intervalo. Comparar sem arredondar; exibir com duas casas decimais.
+- Cálculo zero, ausente ou inválido: indisponível, sem classificação. Realizado zero com cálculo não zero é 0,00% e fica vermelho.
+- A razão global inclui os valores de todas as linhas do recorte, inclusive realizado de linhas cujo cálculo seja zero; não descartar silenciosamente essas linhas do numerador.
+
+Não usar peso bruto, peso líquido, quantidade_formula, diferenca_kg ou média de percentuais como denominador. Os percentuais de origem permanecem independentes e não recebem uma segunda multiplicação por 100.
+
+O card principal, seu modal compartilhado de fórmulas, os badges das tabelas, a evolução diária e o gráfico por ingrediente reutilizam o mesmo helper. Os filtros de data, produto e fórmula valem para todos esses componentes. Atualizar preserva o recorte selecionado. As pesquisas locais das tabelas continuam sem alterar o indicador global; o rodapé da tabela informa o total exibido e calcula sua razão a partir das somas exibidas.
+
+O botão **ƒx**, no padrão compartilhado de fórmulas do projeto, mostra os valores atuais, a última importação e uma seção expansível com a view, tabelas, campos e helper. Na referência real consultada em 30/11/2026, cálculo = 22.951.925,730 kg; realizado = 22.778.146,860 kg; coeficiente = **99,24%**. Entre os ingredientes agrupados, 34 estão dentro e 1 fora do intervalo.
+
+Essa mudança reaproveita a carga já existente, sem alterar SQL, API, permissões, robôs ou agendamentos. A validação de DOM desktop/mobile e os testes numéricos passaram; inspeção visual no navegador permanece pendente. Nenhuma publicação automática.

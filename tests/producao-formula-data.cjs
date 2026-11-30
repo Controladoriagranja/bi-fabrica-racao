@@ -2,6 +2,10 @@ const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/st
 const ctx={};ctx.window=ctx;vm.createContext(ctx);
 vm.runInContext(fs.readFileSync(path.join(__dirname,'../assets/js/producao-formula-data.js'),'utf8'),ctx);
 const D=ctx.ProducaoFormulaData;
+assert.equal(D.mixing(95,100).status,'within');assert.equal(D.mixing(105,100).status,'within');
+assert.equal(D.mixing(94.999,100).status,'outside');assert.equal(D.mixing(105.001,100).status,'outside');
+assert.equal(D.mixing(100,100).value,100);assert.equal(D.mixing(0,100).value,0);assert.equal(D.mixing(0,100).status,'outside');
+assert.equal(D.mixing(1,0).value,null);assert.equal(D.mixing(0,0).status,'unavailable');assert.equal(D.mixing(null,100).value,null);
 const item=(id,position=1)=>({id:String(id),posicao_item:position,codigo_formula_item:'F1',sequencia_item:'1',codigo_item:'MP1',ingrediente:'Ingrediente teste',quantidade_formula:'45.25',quantidade_calculo:'46.5',uso_kg:'49',percentual_uso:'28.38',diferenca_kg:'-7.25',diferenca_percentual:'-2.15'});
 const order=(id,items=[])=>({ordem_id:String(id),empresa_codigo:'1',unidade_codigo:'53',data_producao:'2026-11-02',ordem_producao:'OP'+id,codigo_formula_ordem:'F1',sequencia_ordem:'1',produto_produzido:'Produto teste',batches:'1',peso_bruto:'100',peso_liquido:'98',percentual_quebra:'100',percentual_quebra_real:'0.07',diferenca_ordem:'-3',ingredientes:items});
 const input=[order(1,[item(1),item(2,2)]),order(2,[item(3)])];
@@ -12,6 +16,15 @@ assert.equal(rows[0].percentual_quebra,100);assert.equal(summary.quantidade_form
 assert.equal(summary.diferenca_kg,-21.75);assert.notEqual(summary.diferenca_kg,summary.uso_kg-summary.quantidade_calculo); // source discrepancy stays intact
 const grouped=D.ingredients(rows);assert.equal(grouped.length,1);assert.equal(grouped[0].ordens,2);assert.equal(grouped[0].linhas,3);
 assert.equal(D.evolution(rows)[0].peso_bruto,200);
+assert.equal(summary.coeficiente_mistura.value,147/139.5*100);
+assert.equal(grouped[0].coeficiente_mistura.value,147/139.5*100);
+assert.equal(rows[0].ingredientes[0].coeficiente_mistura.value,49/46.5*100);
+const uneven=D.normalize([order(10,[{...item(10),quantidade_calculo:10,uso_kg:9}]),order(11,[{...item(11),quantidade_calculo:90,uso_kg:99}])]);
+assert.equal(D.summary(uneven).coeficiente_mistura.value,108);assert.notEqual(D.summary(uneven).coeficiente_mistura.value,(90+110)/2);
+assert.equal(D.ingredients(uneven)[0].coeficiente_mistura.value,108);
+const zeros=D.normalize([order(12,[{...item(12),quantidade_calculo:0,uso_kg:5}]),order(13,[{...item(13),quantidade_calculo:100,uso_kg:100}])]);
+assert.equal(D.summary(zeros).coeficiente_mistura.value,105); // Do not drop the zero-base row from the global numerator.
+assert.equal(D.summary([]).coeficiente_mistura.value,null);
 const context={...summary,contrato:'producao-formula-v1',empresa_codigo:'1',unidade_codigo:'53',inicio:'2026-11-02',fim:'2026-11-02',versao_dados:'v1'};
 assert.doesNotThrow(()=>D.reconcile(rows,context));assert.throws(()=>D.reconcile(rows,{...context,ingredientes:4}),/Contagem/);
 assert.throws(()=>D.normalize([input[0],input[0]]),/duplicada/);
