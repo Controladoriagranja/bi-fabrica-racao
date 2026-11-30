@@ -13,7 +13,7 @@ async function scenario(mobile){
   for(const [key,value] of Object.entries({'--pf-mix-green':'#00843d','--pf-mix-red':'#d12838','--pf-frequency-amber':'#B36B00'}))w.document.body.style.setProperty(key,value);w.HTMLElement.prototype.scrollIntoView=function(){};
   w.HTMLDialogElement.prototype.showModal=function(){this.setAttribute('open','');};
   w.HTMLDialogElement.prototype.close=function(){this.removeAttribute('open');this.dispatchEvent(new w.Event('close'));};
-  const charts=[];w.echarts={init(){const chart={setOption(value){this.option=value;},clear(){this.option=null;},resize(){}};charts.push(chart);return chart;}};
+  const charts=[];w.echarts={init(host,theme,options){assert.equal(options.renderer,'svg');const chart={setOption(value){this.option=value;},clear(){this.option=null;},resize(){}};charts.push(chart);return chart;}};
   const files=['config.js','api.js','date-time.js','theme.js','consumo-racao-activity.js','mobile-filters.js','filters.js','producao-formula-data.js','producao-formula-formulas.js','indicator-formulas.js'];
   for(const file of files)vm.runInContext(fs.readFileSync(path.join(root,'assets/js',file),'utf8'),ctx);
   const raw=Array.from({length:51},(_,i)=>({ordem_id:String(i+1),empresa_codigo:'1',unidade_codigo:'53',data_producao:'2026-11-02',ordem_producao:'OP'+(i+1),codigo_formula_ordem:i===0?'F2':'F1',sequencia_ordem:'1',produto_produzido:i===0?'Produto B':'Produto A',batches:1,peso_bruto:100,peso_liquido:98,percentual_quebra:100,percentual_quebra_real:.07,diferenca_ordem:-3,
@@ -41,8 +41,8 @@ async function scenario(mobile){
   el('indicatorFormulaDialog').querySelector('.if-close').click();assert.equal(el('indicatorFormulaDialog').open,false);
   assert.equal(el('pfDifference').textContent,'127,50');assert.equal(el('pfOutside').textContent,'1');assert.equal(el('pfWithin').textContent,'0');
   assert.equal(charts[0].option.series[0].data[0].value,127.5);
-  assert.equal(charts[3].option.series[0].data[0].value,100);
-  assert.match(charts[3].option.tooltip.formatter([{dataIndex:0}]),/51 de 51/);
+  assert.equal(el('pfFrequency'),null);assert.equal(charts[2].option.series[0].data.length,1);
+  assert.equal(charts[3].option.xAxis.max,charts[2].option.xAxis.max);
   assert.match(el('pfIngredients').textContent,/-369,75/); // Original difference remains, despite +127.50 in impact.
   assert.equal(el('pfIngredients').querySelector('sem'),null);
   el('pfIngredientSearch').value='not-found';el('pfIngredientSearch').dispatchEvent(new w.Event('input'));
@@ -71,4 +71,4 @@ async function scenario(mobile){
   assert.match(el('pfState').textContent,/permissão/);
   dom.window.close();
 }
-(async()=>{await scenario(false);await scenario(true);console.log('PASS: desktop/mobile analytical view, removed order UI, frequency chart, calculated vs original difference, filters, preserved reload, coefficient bands, shared formula modal and API error state.');})().catch(error=>{console.error(error);process.exitCode=1;});
+(async()=>{await scenario(false);await scenario(true);console.log('PASS: desktop/mobile analytical view, removed order UI, SVG configuration, scrolling ingredient chart, calculated vs original difference, filters, preserved reload, coefficient bands, shared formula modal and API error state.');})().catch(error=>{console.error(error);process.exitCode=1;});

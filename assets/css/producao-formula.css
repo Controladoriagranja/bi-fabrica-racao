@@ -30,7 +30,7 @@
 .pf-table tbody tr:nth-child(even){background:var(--background)}.pf-table tfoot{font-weight:700;background:var(--secondary)}
 .pf-table button{font:inherit;min-height:34px}
 .pf-note{font-size:12px;color:var(--muted-foreground);line-height:1.6;padding:10px 16px;margin:0}
-.formula-report{--pf-mix-green:#00843d;--pf-mix-red:#d12838;--pf-frequency-amber:#B36B00;--pf-mix-band:rgba(0,132,61,.09)}
+.formula-report{--pf-mix-green:#00843d;--pf-mix-red:#d12838;--pf-mix-band:rgba(0,132,61,.09)}
 :root[data-theme=dark] .formula-report{--pf-mix-green:#6add96;--pf-mix-red:#ff929e;--pf-mix-band:rgba(106,221,150,.10)}
 .pf-mix-hero{--pf-mix-current:var(--muted-foreground);display:grid;grid-template-columns:minmax(0,1.5fr) minmax(220px,1fr);gap:24px;padding:24px 28px;border-left:5px solid var(--pf-mix-current);margin:16px 0}
 .pf-mix-hero[data-mix-status=within],.pf-mix-chip[data-mix-status=within]{--pf-mix-current:var(--pf-mix-green)}
@@ -45,7 +45,11 @@
 .pf-mix-base>div{display:grid;gap:4px}.pf-mix-base span{font-size:13px;color:var(--muted-foreground)}.pf-mix-base strong{font-size:20px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .pf-mix-hero{position:relative}.pf-mix-formula{position:absolute;top:16px;right:16px}
 .pf-mixing-charts{margin:18px 0 14px}
-.pf-frequency-scroll{max-height:420px;overflow:auto;overscroll-behavior:contain}
+.pf-temporal-row{grid-template-columns:minmax(0,1fr)}
+.pf-ingredient-viewport{height:340px}
+.pf-ingredient-scroll{height:295px;overflow-y:scroll;overflow-x:hidden;overscroll-behavior:contain}
+.pf-ingredient-axis{height:45px;margin-right:var(--pf-scrollbar-width,0px)}
+.pf-ingredient-scroll .pf-chart{padding:0;min-height:295px}
 .pf-source-box code{overflow-wrap:anywhere}
 .formula-report .pf-table-tools select{min-height:38px;border:1px solid var(--border);border-radius:7px;background:var(--background);color:var(--foreground);font:inherit;padding:6px 10px;max-width:100%}
 @media(max-width:767px){.pf-mix-hero{grid-template-columns:1fr;padding:20px;gap:18px}.pf-mix-base{padding:16px 0 0;border-left:0;border-top:1px solid var(--border)}.pf-mix-hero h2{font-size:18px}.pf-mix-value-row{gap:12px}.pf-mix-chip{white-space:normal}}

@@ -2,7 +2,7 @@
   'use strict';
   const D=ProducaoFormulaData,E=id=>document.getElementById(id);
   const fields=[['produto_produzido','Produto'],['codigo_formula_ordem','Fórmula']].map(([apiKey,label])=>({id:'pf_'+apiKey,apiKey,label,multi:true,search:true}));
-  let snapshot=null,selected=[],request=null,loadId=0,frequencyChart=null,differenceChart=null,mixEvolutionChart=null,mixIngredientsChart=null;
+  let snapshot=null,selected=[],request=null,loadId=0,mixIngredientAxis=null,differenceChart=null,mixEvolutionChart=null,mixIngredientsChart=null;
   const num=(value,digits=2)=>value===null||value===undefined?'—':value.toLocaleString('pt-BR',{minimumFractionDigits:(digits===3?2:digits),maximumFractionDigits:(digits===3?2:digits)});
   const date=value=>value?value.split('-').reverse().join('/'):'—';
   const normalize=value=>String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('pt-BR').trim();
@@ -42,7 +42,7 @@
     renderMix(null);
     for(const [id,columns]of [['pfIngredients',9]])message(id,'Aguardando dados válidos.',columns);
     E('pfIngredientTotals').replaceChildren();E('pfIngredientCount').textContent='';
-    frequencyChart?.clear();differenceChart?.clear();mixEvolutionChart?.clear();mixIngredientsChart?.clear();
+    mixIngredientAxis?.clear();differenceChart?.clear();mixEvolutionChart?.clear();mixIngredientsChart?.clear();
   }
   function fail(error){snapshot=null;enabled(false);clear();state(error.message||'Não foi possível consultar a produção.',true);}
   function resetDates(){if(!snapshot)return;const c=snapshot.context;E('pfStart').value=c.relatorio_inicio||c.inicio||'';E('pfEnd').value=c.relatorio_fim||c.fim||'';}
@@ -84,25 +84,20 @@
       row.append(text('td','—'),text('td',num(rows.reduce((total,item)=>total+item.linhas,0),0)));footer.append(row);}
     E('pfIngredientCount').textContent=`${num(rows.length,0)} ingredientes${query?' · pesquisa apenas nesta tabela':''}`;
   }
-  function frequencyColor(value,green,amber,red){
-    const progress=Math.max(0,Math.min(100,value))/100,start=progress<=.5?green:amber,end=progress<=.5?amber:red,t=progress<=.5?progress*2:(progress-.5)*2;
-    const rgb=hex=>hex.replace('#','').match(/../g).map(value=>parseInt(value,16)),a=rgb(start),b=rgb(end);
-    return '#'+a.map((value,i)=>Math.round(value+(b[i]-value)*t).toString(16).padStart(2,'0')).join('');
-  }
   function drawCharts(){
-    if(!selected.length){frequencyChart?.clear();differenceChart?.clear();mixEvolutionChart?.clear();mixIngredientsChart?.clear();return;}
+    if(!selected.length){mixIngredientAxis?.clear();differenceChart?.clear();mixEvolutionChart?.clear();mixIngredientsChart?.clear();return;}
     const style=getComputedStyle(document.body),color=name=>style.getPropertyValue(name).trim(),font=style.fontFamily;
     const days=D.evolution(selected),items=D.ingredients(selected).sort((a,b)=>Math.abs(b.desvio_calculo_kg)-Math.abs(a.desvio_calculo_kg)).slice(0,12);
     const tooltip={trigger:'axis',confine:true,renderMode:'richText',backgroundColor:color('--card'),borderColor:color('--border'),textStyle:{color:color('--foreground'),fontFamily:font}};
-    const axis={axisLabel:{color:color('--foreground'),fontSize:12},axisLine:{lineStyle:{color:color('--border')}},axisTick:{show:false},splitLine:{lineStyle:{color:color('--border')}}};
-    differenceChart??=echarts.init(E('pfDifferences'));
+    const axis={axisLabel:{color:color('--foreground'),fontSize:12,hideOverlap:true},axisLine:{lineStyle:{color:color('--border')}},axisTick:{show:false},splitLine:{lineStyle:{color:color('--border')}}};
+    differenceChart??=echarts.init(E('pfDifferences'),null,{renderer:'svg'});
     differenceChart.setOption({animation:false,textStyle:{fontFamily:font},grid:{left:10,right:65,top:18,bottom:30,containLabel:true},
       tooltip:{...tooltip,formatter:params=>{const row=items[params[0].dataIndex];return `${row.codigo_item} · ${row.ingrediente}\nRealizado − cálculo: ${num(row.desvio_calculo_kg)} kg\nDiferença original: ${num(row.diferenca_kg)} kg\nRealizado: ${num(row.uso_kg)} kg`;}},
       xAxis:{...axis,type:'value',name:'kg',axisLabel:{...axis.axisLabel,formatter:value=>num(value)}},yAxis:{...axis,type:'category',inverse:true,data:items.map(row=>row.codigo_item+' · '+row.ingrediente),axisLabel:{...axis.axisLabel,width:150,overflow:'truncate'}},
       series:[{type:'bar',barMaxWidth:18,markLine:{silent:true,symbol:['none','none'],data:[{xAxis:0}],label:{show:false}},data:items.map(row=>({value:row.desvio_calculo_kg,itemStyle:{color:row.desvio_calculo_kg<0?color('--accent'):color('--primary')}}))}]},true);
     const band=D.mixingBand,green=color('--pf-mix-green'),red=color('--pf-mix-red'),mixColor=item=>item.status==='within'?green:item.status==='outside'?red:color('--muted-foreground');
-    const allIngredients=D.ingredients(selected),ranked=allIngredients.filter(item=>item.coeficiente_mistura.value!==null).sort((a,b)=>Math.abs(b.coeficiente_mistura.deviation)-Math.abs(a.coeficiente_mistura.deviation)||a.codigo_item.localeCompare(b.codigo_item)).slice(0,12);
-    mixEvolutionChart??=echarts.init(E('pfMixEvolution'));mixIngredientsChart??=echarts.init(E('pfMixIngredients'));
+    const allIngredients=D.ingredients(selected),ranked=allIngredients.filter(item=>item.coeficiente_mistura.value!==null).sort((a,b)=>Math.abs(b.coeficiente_mistura.deviation)-Math.abs(a.coeficiente_mistura.deviation)||a.codigo_item.localeCompare(b.codigo_item));
+    mixEvolutionChart??=echarts.init(E('pfMixEvolution'),null,{renderer:'svg'});mixIngredientsChart??=echarts.init(E('pfMixIngredients'),null,{renderer:'svg'});
     const values=days.map(row=>row.coeficiente_mistura.value).filter(value=>value!==null),lo=Math.min(band.min,...values),hi=Math.max(band.max,...values),padding=Math.max(2,(hi-lo)*.08);
     const referenceArea={silent:true,itemStyle:{color:color('--pf-mix-band')},data:[[{yAxis:band.min},{yAxis:band.max}]]};
     const lineReferences={silent:true,symbol:['none','none'],label:{show:false},lineStyle:{color:green,type:'dashed'},data:[{yAxis:band.min},{yAxis:band.max},{yAxis:band.target,lineStyle:{color:color('--muted-foreground'),type:'dotted'}}]};
@@ -110,23 +105,22 @@
       tooltip:{...tooltip,formatter:params=>{const row=days[params[0].dataIndex];return `${date(row.data)}\nCoeficiente: ${percent(row.coeficiente_mistura.value)}\n${row.coeficiente_mistura.label}\nRealizado: ${num(row.uso_kg)} kg\nCálculo: ${num(row.quantidade_calculo)} kg`;}},
       xAxis:{...axis,type:'category',data:days.map(row=>date(row.data)),axisLabel:{...axis.axisLabel,hideOverlap:true}},yAxis:{...axis,type:'value',name:'%',min:lo-padding,max:hi+padding,axisLabel:{...axis.axisLabel,formatter:value=>percent(value)}},
       dataZoom:[{type:'slider',height:16,bottom:10}],series:[{name:'Coeficiente de Mistura',type:'line',connectNulls:false,symbolSize:7,lineStyle:{color:color('--primary')},markArea:referenceArea,markLine:lineReferences,data:days.map(row=>({value:row.coeficiente_mistura.value,itemStyle:{color:mixColor(row.coeficiente_mistura)}}))}]},true);
-    E('pfMixChartNote').textContent=`${ranked.length} de ${allIngredients.length} ingredientes · Maiores desvios do alvo 100% · Verde: 95% a 105%; vermelho: fora. ${allIngredients.filter(item=>item.coeficiente_mistura.value===null).length} sem base de cálculo. Tabela completa abaixo.`;
-    const frequencyItems=allIngredients.filter(item=>item.frequencia_fora_faixa!==null).sort((a,b)=>b.frequencia_fora_faixa-a.frequencia_fora_faixa||b.ocorrencias_fora-a.ocorrencias_fora||a.codigo_item.localeCompare(b.codigo_item));
-    const noBase=allIngredients.reduce((sum,item)=>sum+item.ocorrencias_sem_base,0);
-    E('pfFrequencyNote').textContent=`${frequencyItems.length} ingredientes com base válida · ${noBase} linhas sem base, excluídas do denominador. Verde: 0%; âmbar: 50%; vermelho: 100%, com gradiente contínuo. Role para ver todos.`;
-    E('pfFrequency').style.height=`${Math.max(340,frequencyItems.length*32+60)}px`;
-    frequencyChart??=echarts.init(E('pfFrequency'));frequencyChart.clear();frequencyChart.resize();
-    if(frequencyItems.length)frequencyChart.setOption({animation:false,textStyle:{fontFamily:font},grid:{left:10,right:135,top:18,bottom:35,containLabel:true},
-      tooltip:{...tooltip,formatter:params=>{const row=frequencyItems[params[0].dataIndex];return `${row.codigo_item} · ${row.ingrediente}\nFora da faixa: ${percent(row.frequencia_fora_faixa)}\n${row.ocorrencias_fora} de ${row.ocorrencias_validas} ocorrências válidas\nSem base: ${row.ocorrencias_sem_base} linhas`;}},
-      xAxis:{...axis,type:'value',min:0,max:100,axisLabel:{...axis.axisLabel,formatter:value=>percent(value)}},
-      yAxis:{...axis,type:'category',inverse:true,data:frequencyItems.map(row=>row.codigo_item+' · '+row.ingrediente),axisLabel:{...axis.axisLabel,width:140,overflow:'truncate'}},
-      series:[{type:'bar',barMaxWidth:18,label:{show:true,position:'right',fontSize:11,color:color('--foreground'),formatter:p=>{const row=frequencyItems[p.dataIndex];return `${percent(p.value)} (${row.ocorrencias_fora}/${row.ocorrencias_validas})`;}},
-        data:frequencyItems.map(row=>({value:row.frequencia_fora_faixa,itemStyle:{color:frequencyColor(row.frequencia_fora_faixa,green,color('--pf-frequency-amber'),red)}}))}]},true);
+    const unavailable=allIngredients.filter(item=>item.coeficiente_mistura.value===null);
+    E('pfMixChartNote').textContent=`${ranked.length} ingredientes · Maiores desvios do alvo 100% · Verde: 95% a 105%; vermelho: fora. Role para ver todos. Sem base de cálculo (${unavailable.length}): ${unavailable.map(item=>item.codigo_item+' · '+item.ingrediente).join('; ')||'nenhum'}.`;
+    E('pfMixIngredients').style.height=`${Math.max(295,ranked.length*32+24)}px`;
+    const scroll=E('pfMixIngredients').parentElement;
+    E('pfMixIngredientAxis').style.marginRight=`${scroll.offsetWidth-scroll.clientWidth}px`;
+    mixIngredientsChart.resize();
+    mixIngredientAxis??=echarts.init(E('pfMixIngredientAxis'),null,{renderer:'svg'});
+    const range={min:Math.min(0,...ranked.map(row=>row.coeficiente_mistura.value)),max:Math.max(110,...ranked.map(row=>row.coeficiente_mistura.value*1.08))};
+    // Identical pixel margins and range keep this stationary SVG axis aligned with the scrolling bars.
+    const left=Math.min(170,Math.max(105,E('pfMixIngredients').clientWidth*.30)),right=70;
+    mixIngredientAxis.setOption({animation:false,textStyle:{fontFamily:font},grid:{left,right,top:1,bottom:30},xAxis:{...axis,...range,type:'value',axisLabel:{...axis.axisLabel,hideOverlap:true,formatter:value=>percent(value)},splitLine:{show:false}},yAxis:{type:'value',show:false},series:[]},true);
     if(!ranked.length){mixIngredientsChart.clear();return;}
-    mixIngredientsChart.setOption({animation:false,textStyle:{fontFamily:font},grid:{left:10,right:75,top:24,bottom:32,containLabel:true},
+    mixIngredientsChart.setOption({animation:false,textStyle:{fontFamily:font},grid:{left,right,top:12,bottom:12},
       tooltip:{...tooltip,formatter:params=>{const row=ranked[params[0].dataIndex];return `${row.codigo_item} · ${row.ingrediente}\nCoeficiente: ${percent(row.coeficiente_mistura.value)}\n${row.coeficiente_mistura.label}\nDesvio do alvo: ${num(row.coeficiente_mistura.deviation,2)} p.p.\nRealizado: ${num(row.uso_kg)} kg\nCálculo: ${num(row.quantidade_calculo)} kg`;}},
-      xAxis:{...axis,type:'value',name:'%',min:Math.min(0,...ranked.map(row=>row.coeficiente_mistura.value)),max:Math.max(110,...ranked.map(row=>row.coeficiente_mistura.value*1.08)),axisLabel:{...axis.axisLabel,formatter:value=>percent(value)}},
-      yAxis:{...axis,type:'category',inverse:true,data:ranked.map(row=>row.codigo_item+' · '+row.ingrediente),axisLabel:{...axis.axisLabel,width:140,overflow:'truncate'}},
+      xAxis:{...axis,...range,type:'value',axisLabel:{show:false},axisLine:{show:false}},
+      yAxis:{...axis,type:'category',inverse:true,data:ranked.map(row=>row.codigo_item+' · '+row.ingrediente),axisLabel:{...axis.axisLabel,width:left-15,overflow:'truncate'}},
       series:[{type:'bar',barMaxWidth:18,label:{show:true,position:'right',color:color('--foreground'),fontSize:11,formatter:p=>percent(p.value)},
         markArea:{silent:true,itemStyle:{color:color('--pf-mix-band')},data:[[{xAxis:band.min},{xAxis:band.max}]]},markLine:{silent:true,symbol:['none','none'],label:{show:false},lineStyle:{color:color('--muted-foreground'),type:'dotted'},data:[{xAxis:band.target}]},
         data:ranked.map(row=>({value:row.coeficiente_mistura.value,itemStyle:{color:mixColor(row.coeficiente_mistura)}}))}]},true);
@@ -153,8 +147,17 @@
   E('pfIngredientSearch').oninput=()=>{if(snapshot){try{snapshot.assertSession();renderIngredients();}catch(error){fail(error);}}};
   E('pfIngredientSort').onchange=()=>{if(snapshot){try{snapshot.assertSession();renderIngredients();}catch(error){fail(error);}}};
   document.addEventListener('dashboard:theme-changed',drawCharts);
-  const chartResize=new ResizeObserver(()=>{frequencyChart?.resize();differenceChart?.resize();mixEvolutionChart?.resize();mixIngredientsChart?.resize();});
-  document.querySelectorAll('.pf-charts').forEach(host=>chartResize.observe(host));
+  function resizeCharts(){
+    const host=E('pfMixIngredients'),scroll=host.parentElement,left=Math.min(170,Math.max(105,host.clientWidth*.30));
+    E('pfMixIngredientAxis').style.marginRight=`${scroll.offsetWidth-scroll.clientWidth}px`;
+    for(const chart of [mixIngredientsChart,mixIngredientAxis]){
+      chart?.resize();if(chart?.getOption().xAxis)chart.setOption({grid:{left,right:70}});
+    }
+    differenceChart?.resize();mixEvolutionChart?.resize();
+  }
+  const chartResize=new ResizeObserver(resizeCharts);
+  document.querySelectorAll('.pf-chart,.pf-ingredient-axis').forEach(host=>chartResize.observe(host));
+  window.addEventListener('resize',resizeCharts);
   window.addEventListener('focus',()=>{if(snapshot)try{snapshot.assertSession();}catch(error){fail(error);}});
   filters.register();enabled(false);load();
 })();

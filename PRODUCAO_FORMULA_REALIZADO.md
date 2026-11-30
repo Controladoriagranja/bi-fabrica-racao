@@ -99,8 +99,15 @@ Os gráficos aparecem nesta ordem:
 
 1. Coeficiente ao longo do tempo, com alvo 100%, faixa 95–105% e pontos classificados.
 2. Coeficiente acumulado por ingrediente, com o mesmo alvo e faixa.
-3. Frequência fora da faixa: ocorrências fora / ocorrências válidas × 100. Cada posição é uma ocorrência; cálculo zero, ausente ou inválido é excluído do denominador e contabilizado na nota. Gradiente verde (0%), âmbar (50%) e vermelho (100%), sem novas tolerâncias.
-4. Impacto por ingrediente: SUM(uso_kg) − SUM(quantidade_calculo), com os 12 maiores desvios absolutos e sinal preservado.
+3. Impacto por ingrediente: SUM(uso_kg) − SUM(quantidade_calculo), com os 12 maiores desvios absolutos e sinal preservado.
+
+O temporal ocupa toda a largura superior. Abaixo ficam coeficiente à esquerda e impacto à direita; em telas menores, os cards ficam empilhados. O gráfico de frequência e sua explicação foram removidos da interface. O helper de dados permanece intacto.
+
+Coeficiente por ingrediente exibe todas as bases válidas, por maior distância de 100%, com barras em área de rolagem interna e eixo horizontal SVG separado e fixo. Título e ƒx ficam fora da rolagem. A nota identifica os ingredientes sem base válida.
+
+Todas as instâncias ECharts usam explicitamente renderer SVG, inclusive o eixo fixo e o controle temporal. ResizeObserver observa os contêineres; resize da janela recalcula os alinhamentos sem redefinir o zoom temporal.
+
+Validação local no Chrome headless com o snapshot real: 35 ingredientes, três gráficos e eixo fixo em SVG, zero Canvas ou imagens nos contêineres. Conferidas escalas equivalentes ao zoom de 80%, 100%, 125%, 150% e 200% por viewport/DPR, mobile, tablet escuro e orientação horizontal; capturas e relatório em _tmp/formula-svg-qa fora do frontend. Isso não inclui interação manual com o menu de zoom do navegador nem acesso autenticado pela Central.
 
 O impacto é um campo derivado separado. A tabela inferior mantém SUM(diferenca_kg) como “Diferença (kg, origem)”, sem substituição. Classificação usa valores sem arredondar; apresentação usa duas casas decimais.
 

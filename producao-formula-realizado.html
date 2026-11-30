@@ -9,7 +9,7 @@
   <link rel="stylesheet" href="assets/css/app.css?v=20261118-filtros-indicador">
   <link rel="stylesheet" href="assets/css/mobile-filters.css?v=20261118-cabecalhos">
   <link rel="stylesheet" href="assets/css/indicator-formulas.css?v=20261106-fx">
-  <link rel="stylesheet" href="assets/css/producao-formula.css?v=206968fe2074">
+  <link rel="stylesheet" href="assets/css/producao-formula.css?v=7da2664f004f">
 </head>
 <body data-page="producao-formula" class="formula-report">
 <main class="app-shell">
@@ -42,12 +42,11 @@
     <article class="card"><div><h2>Ingredientes fora da faixa</h2><span data-formula-mount="pf.mixing"></span></div><strong id="pfOutside">—</strong></article>
     <article class="card"><div><h2>Desvio realizado − cálculo (kg)</h2><span data-formula-mount="pf.impact"></span></div><strong id="pfDifference">—</strong></article>
   </section>
-  <div class="pf-charts pf-mixing-charts">
+  <div class="pf-charts pf-mixing-charts pf-temporal-row">
     <section class="card pf-section"><header><h2>Coeficiente de Mistura ao longo do tempo</h2><span data-formula-mount="pf.mixing"></span></header><div id="pfMixEvolution" class="pf-chart" role="img" aria-label="Coeficiente diário em porcentagem, com faixa aceitável de 95 a 105"></div><p class="pf-note">Razão entre as somas de realizado e cálculo de cada dia. Faixa verde: 95% a 105%.</p></section>
-    <section class="card pf-section"><header><h2>Coeficiente por ingrediente</h2><span data-formula-mount="pf.mixing"></span></header><div id="pfMixIngredients" class="pf-chart" role="img" aria-label="Ingredientes ordenados pela distância do coeficiente em relação a 100 por cento"></div><p class="pf-note" id="pfMixChartNote">Verde: 95% a 105% · Vermelho: fora do intervalo.</p></section>
   </div>
   <div class="pf-charts">
-    <section class="card pf-section"><header><h2>Frequência de ingredientes fora da faixa (%)</h2><span data-formula-mount="pf.frequency"></span></header><div class="pf-frequency-scroll"><div id="pfFrequency" class="pf-chart" role="img" aria-label="Frequência fora da faixa por ingrediente, calculada sobre as linhas com base válida"></div></div><p class="pf-note" id="pfFrequencyNote">Ocorrências fora / ocorrências válidas × 100. Verde: menor frequência; âmbar: intermediária; vermelho: maior.</p></section>
+    <section class="card pf-section"><header><h2>Coeficiente por ingrediente</h2><span data-formula-mount="pf.mixing"></span></header><div class="pf-ingredient-viewport"><div class="pf-ingredient-scroll" tabindex="0" role="region" aria-label="Ingredientes"><div id="pfMixIngredients" class="pf-chart" role="img" aria-label="Ingredientes ordenados pela distância do coeficiente em relação a 100 por cento"></div></div><div id="pfMixIngredientAxis" class="pf-ingredient-axis" aria-hidden="true"></div></div><p class="pf-note" id="pfMixChartNote">Verde: 95% a 105% · Vermelho: fora do intervalo.</p></section>
     <section class="card pf-section"><header><h2>Diferença por ingrediente</h2><span data-formula-mount="pf.impact"></span></header><div id="pfDifferences" class="pf-chart" role="img" aria-label="Maiores desvios de realizado menos cálculo por ingrediente, em kg"></div><p class="pf-note">Realizado − cálculo: valores negativos à esquerda e positivos à direita. A diferença original permanece na tabela abaixo.</p></section>
   </div>
   <section class="card pf-section">
@@ -56,7 +55,7 @@
     <div class="pf-scroll" tabindex="0" role="region" aria-label="Totais por ingrediente"><table class="pf-table"><thead><tr><th>Código</th><th>Ingrediente</th><th>Fórmula (origem)</th><th>Cálculo (origem)</th><th>Realizado (kg)</th><th>Diferença (kg, origem)</th><th>Coef. Mistura (%)</th><th>Ordens</th><th>Linhas</th></tr></thead><tbody id="pfIngredients"><tr><td colspan="9">Aguardando dados.</td></tr></tbody><tfoot id="pfIngredientTotals"></tfoot></table></div>
     <p class="pf-note">Fórmula, cálculo e diferença são campos distintos da origem. A pesquisa altera somente os ingredientes exibidos nesta tabela.</p>
   </section>
-  <section class="card pf-section pf-source-box"><header><h2>Origem dos dados e regra da mistura</h2><span data-formula-mount="pf.mixing pf.frequency pf.impact"></span></header><p class="pf-note">Cálculo: <code>quantidade_calculo</code> · Realizado: <code>uso_kg</code>. Ingredientes das ordens filtradas, consultados pela API existente. O botão ƒx mostra as contas, os campos e a última importação.</p></section>
+  <section class="card pf-section pf-source-box"><header><h2>Origem dos dados e regra da mistura</h2><span data-formula-mount="pf.mixing pf.impact"></span></header><p class="pf-note">Cálculo: <code>quantidade_calculo</code> · Realizado: <code>uso_kg</code>. Ingredientes das ordens filtradas, consultados pela API existente. O botão ƒx mostra as contas, os campos e a última importação.</p></section>
 </main>
 <script src="assets/js/config.js"></script><script src="assets/js/api.js"></script>
 <script src="assets/js/date-time.js"></script><script src="assets/js/theme.js"></script>
@@ -64,6 +63,6 @@
 <script src="assets/js/mobile-filters.js?v=fabrica-mobile-20261127-2"></script><script src="assets/js/filters.js"></script>
 <script src="assets/vendor/echarts/echarts.min.js"></script>
 <script src="assets/js/producao-formula-data.js?v=e0d03f7420eb"></script>
-<script src="assets/js/producao-formula-formulas.js?v=8e156d449252"></script><script src="assets/js/indicator-formulas.js"></script>
-<script src="assets/js/producao-formula.js?v=a2b7c0eae7ed"></script><script src="assets/js/sidebar.js?v=formula-20261130-1"></script>
+<script src="assets/js/producao-formula-formulas.js?v=0a6115c4c7ae"></script><script src="assets/js/indicator-formulas.js"></script>
+<script src="assets/js/producao-formula.js?v=2d5f95ae9380"></script><script src="assets/js/sidebar.js?v=formula-20261130-1"></script>
 </body></html>
