@@ -5,7 +5,7 @@
  const columns=[['codigo','Material',0],['descricao','Descrição',0],['uso_kg','Uso (kg)',2],['uso_real_kg','Uso real (kg)',2],['percentual_uso','Uso (%)',2],['custo_medio','Custo médio (R$/kg)',4],['valor','Valor (R$)',2],['percentual_valor','Valor (%)',2]];
  let rows=[],sort='valor',direction=-1,request;
  const text=(tag,value,cls)=>{const e=document.createElement(tag);e.textContent=value;if(cls)e.className=cls;return e;};
- const num=(v,d=2)=>v==null?'—':Number(v).toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d});
+ const num=(v,d=2)=>v==null?'—':Number(v).toLocaleString('pt-BR',{minimumFractionDigits:(d===3?2:d),maximumFractionDigits:(d===3?2:d)});
  for(const f of fields){const host=text('div','','filter-field');host.append(text('span',f.label));const control=text('div','','checkbox-multiselect');control.id=f.id;host.append(control);E('costFilters').append(host);}
  class MaterialsFilters extends FilterController{
   normalizeOptions(field,items){return items;}

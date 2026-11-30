@@ -30,8 +30,8 @@ Não é necessário adicionar uma conexão, alterar autenticação, criar permis
 - Os ingredientes são agregados em JSON por ordem, preservando cada `posicao_item`, código e sequência. Somente o consumo e os valores dos ingredientes são somados nesse conjunto. Não somar pesos de uma ordem expandida por ingredientes.
 - `quantidade_formula`, `quantidade_calculo`, `uso_kg`, `diferenca_kg`, `diferenca_ordem` e percentuais de origem permanecem independentes. Não multiplicar novamente por batches nem substituir a diferença da origem por `uso − cálculo`.
 - Os rótulos de fórmula/cálculo identificam **valores da origem**; não foi inferida conversão de unidade desses dois campos. Uso e diferença de ingrediente usam kg, conforme seus campos.
-- **28,38 significa 28,38%.** A interface acrescenta o símbolo, sem multiplicar por 100. Percentuais de linhas diferentes não são somados nem promediados. Quebra e quebra real aparecem separadas no detalhe das ordens.
-- Cards e gráficos respeitam data de produção, produto e fórmula. As pesquisas de ordem/ingrediente afetam somente suas tabelas, conforme indicado na tela.
+- **28,38 significa 28,38%.** A interface acrescenta o símbolo, sem multiplicar por 100. Percentuais de linhas diferentes não são somados nem promediados. Quebra e quebra real permanecem independentes na fonte; a interface anal?tica n?o exibe o detalhe operacional das ordens.
+- Cards e gráficos respeitam data de produção, produto e fórmula. A pesquisa de ingrediente afeta somente a tabela inferior, conforme indicado na tela.
 - O detalhe da ordem mantém os ingredientes repetidos em posições diferentes. O resumo agrupa por código e descrição, contando as linhas e as ordens distintas.
 - A data de atualização vem de `producao_formula_cargas.criado_em`, sem mostrar a hora atual como se fosse importação. A view de contexto conta os dados atuais; não soma contagens das duas importações de teste.
 - O contexto é consultado antes e depois das páginas. Contagens, pesos e quantidades são reconciliados; mudança de versão, página incompleta, duplicidade ou troca de sessão interrompe a carga. Não existe fallback para dados sintéticos ou para o arquivo local.
@@ -77,7 +77,7 @@ O indicador principal usa `ProducaoFormulaData.mixing(realizado, calculo)`:
 
 - Total do recorte: `SUM(uso_kg) / SUM(quantidade_calculo) * 100`.
 - Ingrediente agrupado: mesma razão entre as somas desse ingrediente.
-- Linha no detalhe da ordem: `uso_kg / quantidade_calculo * 100`.
+- Ocorr?ncia de ingrediente na base: `uso_kg / quantidade_calculo * 100`.
 - Dia: razão entre as somas dos ingredientes das ordens desse dia.
 - Verde: de 95 a 105, inclusive. Vermelho: fora desse intervalo. Comparar sem arredondar; exibir com duas casas decimais.
 - Cálculo zero, ausente ou inválido: indisponível, sem classificação. Realizado zero com cálculo não zero é 0,00% e fica vermelho.
@@ -90,3 +90,20 @@ O card principal, seu modal compartilhado de fórmulas, os badges das tabelas, a
 O botão **ƒx**, no padrão compartilhado de fórmulas do projeto, mostra os valores atuais, a última importação e uma seção expansível com a view, tabelas, campos e helper. Na referência real consultada em 30/11/2026, cálculo = 22.951.925,730 kg; realizado = 22.778.146,860 kg; coeficiente = **99,24%**. Entre os ingredientes agrupados, 34 estão dentro e 1 fora do intervalo.
 
 Essa mudança reaproveita a carga já existente, sem alterar SQL, API, permissões, robôs ou agendamentos. A validação de DOM desktop/mobile e os testes numéricos passaram; inspeção visual no navegador permanece pendente. Nenhuma publicação automática.
+
+## Visão analítica de aderência
+
+A interface remove a tabela, pesquisa e detalhe de ordens e o gráfico operacional de produção e uso. Mantém o coeficiente como KPI principal, com status e explicação no botão ƒx compartilhado. Cards auxiliares: líquido, bruto, batches, ingredientes dentro/fora da faixa e desvio realizado − cálculo.
+
+Os gráficos aparecem nesta ordem:
+
+1. Coeficiente ao longo do tempo, com alvo 100%, faixa 95–105% e pontos classificados.
+2. Coeficiente acumulado por ingrediente, com o mesmo alvo e faixa.
+3. Frequência fora da faixa: ocorrências fora / ocorrências válidas × 100. Cada posição é uma ocorrência; cálculo zero, ausente ou inválido é excluído do denominador e contabilizado na nota. Gradiente verde (0%), âmbar (50%) e vermelho (100%), sem novas tolerâncias.
+4. Impacto por ingrediente: SUM(uso_kg) − SUM(quantidade_calculo), com os 12 maiores desvios absolutos e sinal preservado.
+
+O impacto é um campo derivado separado. A tabela inferior mantém SUM(diferenca_kg) como “Diferença (kg, origem)”, sem substituição. Classificação usa valores sem arredondar; apresentação usa duas casas decimais.
+
+Data, produto e fórmula afetam todos os indicadores e gráficos. Atualizar preserva os filtros. A tabela permite pesquisa e ordenação por maior/menor coeficiente ou maior distância de 100%. O bloco de origem usa o modal ƒx existente.
+
+Testes numéricos e DOM desktop/mobile passaram para frequência, compensação entre ocorrências, limites inclusivos, cálculo zero, filtros, atualização e modal compartilhado. A inspeção visual em navegador permanece pendente. Sem publicação ou alterações de backend.

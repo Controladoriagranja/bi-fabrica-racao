@@ -9,7 +9,8 @@ async function scenario(mobile){
   const dom=new JSDOM(html,{url:'http://localhost/producao-formula-realizado.html',runScripts:'outside-only',pretendToBeVisual:true});
   const w=dom.window,ctx=dom.getInternalVMContext();
   w.matchMedia=()=>({matches:mobile,addEventListener(){},removeEventListener(){}});
-  w.ResizeObserver=class{observe(){}};w.HTMLElement.prototype.scrollIntoView=function(){};
+  w.ResizeObserver=class{observe(){}};
+  for(const [key,value] of Object.entries({'--pf-mix-green':'#00843d','--pf-mix-red':'#d12838','--pf-frequency-amber':'#B36B00'}))w.document.body.style.setProperty(key,value);w.HTMLElement.prototype.scrollIntoView=function(){};
   w.HTMLDialogElement.prototype.showModal=function(){this.setAttribute('open','');};
   w.HTMLDialogElement.prototype.close=function(){this.removeAttribute('open');this.dispatchEvent(new w.Event('close'));};
   const charts=[];w.echarts={init(){const chart={setOption(value){this.option=value;},clear(){this.option=null;},resize(){}};charts.push(chart);return chart;}};
@@ -23,51 +24,51 @@ async function scenario(mobile){
   w.apiGet=async(endpoint,params)=>{if(failure)throw Error('Sem permissão de leitura');const table=endpoint.split('/').at(-1),rows=table.includes('contexto')?[context]:raw;return {esquema:'fabrica_racao',tabela:table,total:rows.length,total_paginas:1,pagina:params.pagina,tamanho:500,dados:rows};};
   vm.runInContext(fs.readFileSync(path.join(root,'assets/js/producao-formula.js'),'utf8'),ctx);
   const el=id=>w.document.getElementById(id);
-  await wait(()=>el('pfOrders').textContent==='51');
+  await wait(()=>el('pfNet').textContent==='4.998,00');
   if(mobile)await wait(()=>!w.document.querySelector('.mobile-filter-apply').disabled);
-  assert.equal(el('pfNet').textContent,'4.998,000');assert.equal(el('pfOrderRows').children.length,50);assert.equal(charts.length,4);
+  assert.equal(el('pfNet').textContent,'4.998,00');assert.equal(el('pfOrderRows'),null);assert.equal(el('pfOrderSearch'),null);assert.equal(el('pfOrderDialog'),null);assert.equal(el('pfEvolution'),null);assert.equal(charts.length,4);
   assert.equal(el('pfMixValue').textContent,'105,38%');assert.equal(el('pfMixHero').dataset.mixStatus,'outside');
   assert.equal(el('pfIngredients').querySelector('.pf-mix-chip').dataset.mixStatus,'outside');
   assert.equal(el('pfIngredients').querySelector('tr').children.length,9);
-  assert.equal(charts[2].option.series[0].markArea.data[0][0].yAxis,95);assert.equal(charts[2].option.series[0].markArea.data[0][1].yAxis,105);
+  assert.equal(charts[1].option.series[0].markArea.data[0][0].yAxis,95);assert.equal(charts[1].option.series[0].markArea.data[0][1].yAxis,105);
   const formulaButton=el('pfMixHero').querySelector('button[data-formula-id="pf.mixing"]');
   assert.ok(formulaButton);assert.equal(el('pfMixDialog'),null);assert.equal(el('pfMixExplain'),null);
   formulaButton.click();assert.equal(el('indicatorFormulaDialog').open,true);
   const mixingSection=el('indicatorFormulaDialog').querySelector('[data-formula-section="pf.mixing"]');
-  assert.ok(mixingSection.classList.contains('if-selected'));assert.match(mixingSection.textContent,/2\.371,500/);
+  assert.ok(mixingSection.classList.contains('if-selected'));assert.match(mixingSection.textContent,/2\.371,50/);
   assert.match(mixingSection.textContent,/quantidade_calculo/);assert.match(mixingSection.textContent,/producao_formula_realizado_bi/);
   assert.equal(mixingSection.querySelector('details').open,false);
   el('indicatorFormulaDialog').querySelector('.if-close').click();assert.equal(el('indicatorFormulaDialog').open,false);
-  el('pfNext').click();assert.equal(el('pfOrderRows').children.length,1);
-  el('pfOrderRows').querySelector('button').click();assert.equal(el('pfOrderDialog').open,true);
-  assert.match(el('pfDialogRows').textContent,/28,38 %/);assert.equal(el('pfDialogRows').querySelector('sem'),null);
-  assert.equal(el('pfDialogRows').querySelector('tr').children.length,12);
-  el('pfDialogClose').click();assert.equal(el('pfOrderDialog').open,false);
+  assert.equal(el('pfDifference').textContent,'127,50');assert.equal(el('pfOutside').textContent,'1');assert.equal(el('pfWithin').textContent,'0');
+  assert.equal(charts[0].option.series[0].data[0].value,127.5);
+  assert.equal(charts[3].option.series[0].data[0].value,100);
+  assert.match(charts[3].option.tooltip.formatter([{dataIndex:0}]),/51 de 51/);
+  assert.match(el('pfIngredients').textContent,/-369,75/); // Original difference remains, despite +127.50 in impact.
+  assert.equal(el('pfIngredients').querySelector('sem'),null);
   el('pfIngredientSearch').value='not-found';el('pfIngredientSearch').dispatchEvent(new w.Event('input'));
-  assert.match(el('pfIngredients').textContent,/Nenhum ingrediente/);assert.equal(el('pfOrders').textContent,'51');
+  assert.match(el('pfIngredients').textContent,/Nenhum ingrediente/);assert.equal(el('pfNet').textContent,'4.998,00');
   const choice=w.document.querySelector('#pf_codigo_formula_ordem input[value="F2"]');choice.click();
   if(mobile){
-    await new Promise(r=>setTimeout(r,100));assert.equal(el('pfOrders').textContent,'51');
+    await new Promise(r=>setTimeout(r,100));assert.equal(el('pfNet').textContent,'4.998,00');
     w.document.querySelector('.mobile-filter-apply').click();
   }
-  await wait(()=>el('pfOrders').textContent==='1');assert.equal(el('pfGross').textContent,'100,000');
+  await wait(()=>el('pfNet').textContent==='98,00');assert.equal(el('pfGross').textContent,'100,00');
   if(mobile)await wait(()=>!w.document.querySelector('.mobile-filter-apply').disabled);
-  el('pfReload').click();await wait(()=>el('pfOrders').textContent==='1'&&!el('pfReload').disabled);
+  el('pfReload').click();await wait(()=>el('pfNet').textContent==='98,00'&&!el('pfReload').disabled);
   assert.equal(w.document.querySelector('#pf_codigo_formula_ordem input[value="F2"]').checked,true);
   assert.equal(el('pfMixValue').textContent,'105,38%');
-  assert.equal(el('pfNext').disabled,true);
   el('limparFormulaFiltros').click();
   if(mobile){await new Promise(r=>setTimeout(r,100));w.document.querySelector('.mobile-filter-apply').click();}
-  await wait(()=>el('pfOrders').textContent==='51');
+  await wait(()=>el('pfNet').textContent==='4.998,00');
   // Exercise date Apply: the feed mobile panel must replay dates and invoke the original render.
   if(mobile)await wait(()=>!w.document.querySelector('.mobile-filter-apply').disabled);
   el('pfStart').value='2026-11-03';el('pfStart').dispatchEvent(new w.Event('change',{bubbles:true}));
   if(mobile){w.document.querySelector('.mobile-filter-apply').click();}
-  try{await wait(()=>el('pfOrders').textContent==='0');}catch(error){error.message+=` mobile=${mobile} cards=${el('pfOrders').textContent} state=${el('pfState').textContent} dates=${el('pfStart').value}/${el('pfEnd').value}`;throw error;}assert.equal(el('pfNet').textContent,'—');
+  try{await wait(()=>el('pfNet').textContent==='—');}catch(error){error.message+=` mobile=${mobile} cards=${el('pfNet').textContent} state=${el('pfState').textContent} dates=${el('pfStart').value}/${el('pfEnd').value}`;throw error;}assert.equal(el('pfNet').textContent,'—');
   assert.equal(el('pfMixValue').textContent,'—');assert.equal(el('pfMixHero').dataset.mixStatus,'unavailable');
   failure=true;el('pfReload').click();await wait(()=>el('pfState').dataset.state==='error');
-  assert.equal(el('pfOrders').textContent,'—');assert.equal(el('pfStart').disabled,true);assert.equal(el('pfReload').disabled,false);
+  assert.equal(el('pfNet').textContent,'—');assert.equal(el('pfStart').disabled,true);assert.equal(el('pfReload').disabled,false);
   assert.match(el('pfState').textContent,/permissão/);
   dom.window.close();
 }
-(async()=>{await scenario(false);await scenario(true);console.log('PASS: desktop/mobile initialization, filters, deferred Apply, date Apply, clear, cards, charts, pagination, order ingredients, percent scale, text escaping and API error state.');})().catch(error=>{console.error(error);process.exitCode=1;});
+(async()=>{await scenario(false);await scenario(true);console.log('PASS: desktop/mobile analytical view, removed order UI, frequency chart, calculated vs original difference, filters, preserved reload, coefficient bands, shared formula modal and API error state.');})().catch(error=>{console.error(error);process.exitCode=1;});

@@ -10,6 +10,7 @@ window.ProducaoFormulaData = (() => {
     const status=value>=mixingBand.min&&value<=mixingBand.max?'within':'outside';
     return {value,deviation:value-mixingBand.target,status,label:status==='within'?'Dentro do esperado':'Fora do esperado'};
   }
+  function frequency(outside,valid){return valid>0?outside/valid*100:null;}
   const orderNumbers=['batches','peso_bruto','peso_liquido','percentual_quebra','percentual_quebra_real','diferenca_ordem'];
   const itemNumbers=['quantidade_formula','quantidade_calculo','uso_kg','percentual_uso','diferenca_kg','diferenca_percentual'];
   const number=value=>{
@@ -56,7 +57,9 @@ window.ProducaoFormulaData = (() => {
     return {ordens:rows.length,ingredientes:items.length,batches:sum(rows,'batches'),
       peso_bruto:sum(rows,'peso_bruto'),peso_liquido:sum(rows,'peso_liquido'),
       diferenca_ordem:sum(rows,'diferenca_ordem'),quantidade_formula:sum(items,'quantidade_formula'),
-      quantidade_calculo,uso_kg,diferenca_kg:sum(items,'diferenca_kg'),coeficiente_mistura:mixing(uso_kg,quantidade_calculo)};
+      quantidade_calculo,uso_kg,diferenca_kg:sum(items,'diferenca_kg'),
+      desvio_calculo_kg:uso_kg===null||quantidade_calculo===null?null:uso_kg-quantidade_calculo,
+      coeficiente_mistura:mixing(uso_kg,quantidade_calculo)};
   }
   function reconcile(rows,context){
     const actual=summary(rows);
@@ -82,10 +85,16 @@ window.ProducaoFormulaData = (() => {
     const groups=new Map();
     for(const order of rows)for(const item of order.ingredientes){
       const key=JSON.stringify([item.codigo_item,item.ingrediente]);
-      if(!groups.has(key))groups.set(key,{codigo_item:item.codigo_item,ingrediente:item.ingrediente,quantidade_formula:0,quantidade_calculo:0,uso_kg:0,diferenca_kg:0,linhas:0,ordens:new Set()});
+      if(!groups.has(key))groups.set(key,{codigo_item:item.codigo_item,ingrediente:item.ingrediente,quantidade_formula:0,quantidade_calculo:0,uso_kg:0,diferenca_kg:0,linhas:0,ordens:new Set(),ocorrencias_validas:0,ocorrencias_fora:0,ocorrencias_sem_base:0});
       const group=groups.get(key);for(const field of ['quantidade_formula','quantidade_calculo','uso_kg','diferenca_kg'])group[field]+=item[field];group.linhas++;group.ordens.add(order.ordem_id);
+      const coefficient=item.coeficiente_mistura||mixing(item.uso_kg,item.quantidade_calculo);
+      if(coefficient.status==='unavailable')group.ocorrencias_sem_base++;
+      else{group.ocorrencias_validas++;if(coefficient.status==='outside')group.ocorrencias_fora++;}
     }
-    return [...groups.values()].map(item=>({...item,ordens:item.ordens.size,coeficiente_mistura:mixing(item.uso_kg,item.quantidade_calculo)})).sort((a,b)=>b.uso_kg-a.uso_kg||a.codigo_item.localeCompare(b.codigo_item));
+    return [...groups.values()].map(item=>({...item,ordens:item.ordens.size,
+      desvio_calculo_kg:item.uso_kg-item.quantidade_calculo,
+      frequencia_fora_faixa:frequency(item.ocorrencias_fora,item.ocorrencias_validas),
+      coeficiente_mistura:mixing(item.uso_kg,item.quantidade_calculo)})).sort((a,b)=>b.uso_kg-a.uso_kg||a.codigo_item.localeCompare(b.codigo_item));
   }
   function evolution(rows){
     const groups=new Map();
@@ -116,5 +125,5 @@ window.ProducaoFormulaData = (() => {
     const rows=normalize(raw);reconcile(rows,after);assertSession();
     return {rows,context:after,assertSession};
   }
-  return Object.freeze({mixing,mixingBand,normalize,summary,reconcile,matches,options,ingredients,evolution,load});
+  return Object.freeze({mixing,mixingBand,frequency,normalize,summary,reconcile,matches,options,ingredients,evolution,load});
 })();

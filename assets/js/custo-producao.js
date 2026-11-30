@@ -7,7 +7,7 @@
  let rows=[],request,version=0;
  const initialQuery=new URLSearchParams(location.search);
  const text=(tag,value,cls)=>{const e=document.createElement(tag);e.textContent=value;if(cls)e.className=cls;return e;};
- const num=(v,d=2)=>v==null?'—':Number(v).toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d});
+ const num=(v,d=2)=>v==null?'—':Number(v).toLocaleString('pt-BR',{minimumFractionDigits:(d===3?2:d),maximumFractionDigits:(d===3?2:d)});
  for(const field of fields){const host=text('div','','filter-field');host.append(text('span',field.label));const control=text('div','','checkbox-multiselect');control.id=field.id;host.append(control);E('costFilters').append(host);}
  class CostFilters extends FilterController{
   normalizeOptions(field,items){return items;}

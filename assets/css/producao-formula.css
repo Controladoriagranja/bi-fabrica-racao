@@ -8,7 +8,7 @@
 .formula-report input{min-width:0;max-width:100%;min-height:38px;padding:8px 10px;border:1px solid var(--border);border-radius:7px;background:var(--background);color:var(--foreground);font:inherit;font-size:14px}
 .formula-report input[type=date]{width:100%}
 .formula-report [hidden]{display:none!important}
-.pf-actions,.pf-context,.pf-pagination{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.pf-actions,.pf-context{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .pf-context{justify-content:space-between;margin:12px 0;font-size:13px;color:var(--muted-foreground)}
 .pf-state{margin:12px 0;padding:12px 14px;border:1px solid var(--border);border-radius:8px;background:var(--card);font-size:14px}
 .pf-state[data-state=error]{border-color:var(--destructive);color:var(--destructive)}
@@ -18,8 +18,8 @@
 .pf-kpis h2{font-size:13px;margin:0;font-weight:600}.pf-kpis strong{display:block;font-size:25px;line-height:1.3;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
 .pf-charts{display:grid;grid-template-columns:1.15fr 1fr;gap:14px}
 .pf-section{min-width:0;overflow:hidden;margin:14px 0;padding:0}.pf-charts>.pf-section{margin:0}
-.pf-section>header,.pf-dialog>header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px}
-.pf-section h2,.pf-dialog h2{font-size:16px;margin:0}.pf-chart{height:340px;padding:0 10px}
+.pf-section>header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px}
+.pf-section h2{font-size:16px;margin:0}.pf-chart{height:340px;padding:0 10px}
 .pf-table-tools{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;padding:0 16px 12px;font-size:13px;color:var(--muted-foreground)}
 .pf-table-tools label{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .pf-scroll{overflow:auto;max-height:540px;overscroll-behavior:contain}
@@ -30,11 +30,7 @@
 .pf-table tbody tr:nth-child(even){background:var(--background)}.pf-table tfoot{font-weight:700;background:var(--secondary)}
 .pf-table button{font:inherit;min-height:34px}
 .pf-note{font-size:12px;color:var(--muted-foreground);line-height:1.6;padding:10px 16px;margin:0}
-.pf-pagination{justify-content:flex-end;padding:12px 16px;font-size:13px}
-.pf-dialog{width:min(1300px,95vw);max-height:90dvh;padding:0 0 10px;border:1px solid var(--border);border-radius:12px;background:var(--card);color:var(--foreground)}
-.pf-dialog::backdrop{background:#0007}.pf-dialog>p{margin:0;padding:0 16px 12px;font-size:13px}
-.pf-dialog .pf-scroll{max-height:65dvh}
-.formula-report{--pf-mix-green:#00843d;--pf-mix-red:#d12838;--pf-mix-band:rgba(0,132,61,.09)}
+.formula-report{--pf-mix-green:#00843d;--pf-mix-red:#d12838;--pf-frequency-amber:#B36B00;--pf-mix-band:rgba(0,132,61,.09)}
 :root[data-theme=dark] .formula-report{--pf-mix-green:#6add96;--pf-mix-red:#ff929e;--pf-mix-band:rgba(106,221,150,.10)}
 .pf-mix-hero{--pf-mix-current:var(--muted-foreground);display:grid;grid-template-columns:minmax(0,1.5fr) minmax(220px,1fr);gap:24px;padding:24px 28px;border-left:5px solid var(--pf-mix-current);margin:16px 0}
 .pf-mix-hero[data-mix-status=within],.pf-mix-chip[data-mix-status=within]{--pf-mix-current:var(--pf-mix-green)}
@@ -49,6 +45,8 @@
 .pf-mix-base>div{display:grid;gap:4px}.pf-mix-base span{font-size:13px;color:var(--muted-foreground)}.pf-mix-base strong{font-size:20px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .pf-mix-hero{position:relative}.pf-mix-formula{position:absolute;top:16px;right:16px}
 .pf-mixing-charts{margin:18px 0 14px}
+.pf-frequency-scroll{max-height:420px;overflow:auto;overscroll-behavior:contain}
+.pf-source-box code{overflow-wrap:anywhere}
 .formula-report .pf-table-tools select{min-height:38px;border:1px solid var(--border);border-radius:7px;background:var(--background);color:var(--foreground);font:inherit;padding:6px 10px;max-width:100%}
 @media(max-width:767px){.pf-mix-hero{grid-template-columns:1fr;padding:20px;gap:18px}.pf-mix-base{padding:16px 0 0;border-left:0;border-top:1px solid var(--border)}.pf-mix-hero h2{font-size:18px}.pf-mix-value-row{gap:12px}.pf-mix-chip{white-space:normal}}
 @media(min-width:1500px){.pf-kpis{grid-template-columns:repeat(6,minmax(0,1fr))}}

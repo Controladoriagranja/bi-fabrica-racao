@@ -42,7 +42,7 @@ window.ConsumoRacaoRanking = (() => {
   const E=id=>document.getElementById(id), host=E('feedRanking'), chartHost=E('feedRankingChart');
   let rows=[], metas=[], integrated=null, phase=FeedPhase.get(), descending=true, chart=null;
   const phaseLabels={...Object.fromEntries(ConsumoRacaoData.phases.map(item=>[item.key,item.label])),consumo_total:'Total'};
-  const num=(v,d=3)=>v.toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d});
+  const num=(v,d=2)=>v.toLocaleString('pt-BR',{minimumFractionDigits:(d===3?2:d),maximumFractionDigits:(d===3?2:d)});
   let currentGoal=null;
   function positionMeta(){
     const marker=E('feedRankingMeta');

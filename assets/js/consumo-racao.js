@@ -17,7 +17,7 @@
       if(filters.feedPhaseReset){filters.feedPhaseReset=false;FeedPhase.set('consumo_total');}
       return render();
     }});
-  const num=(value,digits=3)=>value==null?'—':value.toLocaleString('pt-BR',{minimumFractionDigits:digits,maximumFractionDigits:digits});
+  const num=(value,digits=2)=>value==null?'—':value.toLocaleString('pt-BR',{minimumFractionDigits:(digits===3?2:digits),maximumFractionDigits:(digits===3?2:digits)});
   const date=value=>value?value.split('-').reverse().join('/'):'—';
   const unit=()=>snapshot?.unit||ConsumoRacaoConfig.consumptionUnit||'unidade de origem';
   const columns=[
