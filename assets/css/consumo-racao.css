@@ -79,34 +79,63 @@
 @media(max-width:1100px) { .feed-report .filters-grid { grid-template-columns:repeat(3,minmax(0,1fr)); } .feed-charts { grid-template-columns:minmax(0,1fr); } }
 @media(max-width:767px) { .feed-report .filters-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } .feed-kpis { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; } .feed-kpi { padding:8px 10px; } .feed-heading,.feed-state { padding:15px; } .feed-state { align-items:flex-start; flex-direction:column; } .feed-chart { height:280px; } .feed-footer nav { width:100%; justify-content:space-between; } .feed-context { display:grid; } .feed-inset { padding:10px 14px; } }
 
-/* Readable typography. Intermediate classification uses --feed-orange-text in both themes. */
-.feed-report { font-size:16px; --muted-foreground:#5c5356; }
+/* Mesmo tamanho e densidade visual das demais páginas da Fábrica de Ração. */
+.feed-report { font-size:12px; --muted-foreground:#5c5356; }
 [data-theme="dark"] .feed-report { --muted-foreground:#c0b7ba; }
-.feed-report .feed-table { font-size:14px; }
-.feed-report .feed-table td { font-weight:500; }
-
-
-.feed-report .feed-table tfoot td { font-weight:700; }
-.feed-report .feed-kpi h2 { font-size:14px; color:var(--foreground); }
-.feed-report .feed-kpi>strong { font-size:clamp(1.5rem,2vw,1.9rem); line-height:1.3; }
-.feed-report .feed-kpi { padding:12px 16px; }
+.feed-report .app-shell { width:calc(100% - 32px); max-width:none; padding:16px 0; }
+.feed-report .page-header { margin-bottom:12px; align-items:center; gap:16px; }
+.feed-report .page-header h1 { font-size:24px; line-height:1.15; letter-spacing:-.035em; margin:0 0 3px; }
+.feed-report .page-header p { font-size:11px; }
+.feed-report .feed-eyebrow { font-size:10px!important; font-weight:700; letter-spacing:.08em; color:var(--accent); margin:0 0 4px; }
+.feed-report .update-meta span { font-size:11px; font-weight:400; text-transform:none; letter-spacing:normal; }
+.feed-report .update-meta strong { font-size:13px; }
+.feed-report .filter-card { display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:end; gap:12px; padding:12px 14px; margin-bottom:10px; }
+.feed-report .filter-card-top { display:contents; }
+.feed-report .filter-card-top h2 { grid-column:1; grid-row:1; align-self:center; font-size:14px; margin:0; }
+.feed-report .filter-card-top .button { grid-column:3; grid-row:1; }
+.feed-report #feedFilters { grid-column:2; grid-row:1; gap:10px; margin:0; }
+.feed-report .filter-field>span,.feed-report .filter-field>label { font-size:11px; margin-bottom:5px; }
+.feed-report input[type="date"],.feed-report .checkbox-multiselect-trigger { min-height:36px; height:36px; padding:0 10px; font-size:12px; font-weight:400; }
+.feed-report .checkbox-multiselect-option,.feed-report .checkbox-multiselect-search { font-size:12px; }
+.feed-report .button { min-height:36px; font-size:12px; padding:7px 12px; }
+.feed-report .feed-kpis { gap:12px; margin:10px 0; }
+.feed-report .feed-kpi { padding:10px 12px; }
+.feed-report .feed-kpi h2 { font-size:12px; color:var(--foreground); }
+.feed-report .feed-kpi>strong { font-size:24px; line-height:1.2; }
 .feed-report .feed-kpi p,.feed-report .feed-heading p,#feedCoverage { display:none; }
-.feed-report .filter-field>span,.feed-report .filter-field>label,
-.feed-report input[type="date"],.feed-report .feed-page-size,
-.feed-report .feed-page-size select,.feed-report .feed-segment button,
-.feed-report .feed-footer,.feed-report .feed-footer .button { font-size:14px; }
-.feed-report .feed-context,.feed-report .feed-footnote { font-size:13px; }
-.feed-report .feed-heading h2 { font-size:18px; }
-.feed-report #feedDetailTable th button small { font-size:12px; }
+.feed-report .feed-heading { padding:12px 14px; gap:10px; }
+.feed-report .feed-heading h2 { font-size:14px; }
+.feed-report .feed-section { margin:10px 0; }
+.feed-report .feed-table { font-size:12px; }
+.feed-report .feed-table th,.feed-report .feed-table td { padding:7px 8px; }
+.feed-report .feed-table td { font-weight:500; }
+.feed-report .feed-table tfoot td { font-weight:700; }
+.feed-report .feed-context { margin:8px 2px 10px; font-size:11px; }
+.feed-report .feed-page-size,.feed-report .feed-page-size select,.feed-report .feed-segment button,.feed-report .feed-footer,.feed-report .feed-footer .button,.feed-report .feed-footnote { font-size:11px; }
+.feed-report .feed-segment button { padding:6px 9px; }
+.feed-report .feed-footer { padding:10px 14px; }
+.feed-report #feedDetailTable th button small { font-size:10px; }
+@media(max-width:1100px) {
+ .feed-report .filter-card { grid-template-columns:1fr auto; }
+ .feed-report .filter-card-top .button { grid-column:2; }
+ .feed-report #feedFilters { grid-column:1/-1; grid-row:2; }
+}
+@media(max-width:767px) {
+ .feed-report .page-header { align-items:flex-start; gap:10px; }
+ .feed-report .page-header h1 { font-size:21px; }
+ .feed-report .feed-kpis { gap:8px; }
+ .feed-report .feed-kpi>strong { font-size:21px; }
+ .feed-report .feed-heading { padding:10px 12px; }
+}
 
 .feed-heading>div:first-child:has([data-formula-mount]),.feed-ranking-title,.feed-ranking-controls { display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
-.feed-ranking-context { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:0 20px 12px; font-size:13px; color:var(--muted-foreground); flex-wrap:wrap; }
+.feed-ranking-context { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:0 14px 8px; font-size:11px; color:var(--muted-foreground); flex-wrap:wrap; }
 #feedRankingPicker { max-width:100%; min-height:38px; font:inherit; color:var(--foreground); background:var(--card); border:1px solid var(--border); border-radius:8px; padding:6px 10px; }
-.feed-ranking-scroll { max-height:560px; overflow:auto; }
+.feed-ranking-scroll { max-height:420px; overflow:auto; }
 .feed-ranking-meta-row { position:relative; height:30px; margin:0 12px; overflow:hidden; }
 #feedRankingMeta { position:absolute; top:2px; transform:translateX(-50%); padding:3px 6px; color:#000000; background:#ffffff; border-radius:4px; font-size:13px; font-weight:600; white-space:nowrap; }
 .feed-ranking-controls .feed-segment { flex-wrap:wrap; max-width:100%; }
 .feed-stacked-controls { display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
-.feed-stacked-chart { height:460px; }
-@media(max-width:767px) { .feed-stacked-chart { height:420px; } .feed-stacked-controls { gap:8px; } }
+.feed-stacked-chart { height:360px; }
+@media(max-width:767px) { .feed-stacked-chart { height:340px; } .feed-stacked-controls { gap:8px; } }
 @media(max-width:767px) { .feed-ranking-context { padding:0 15px 12px; } .feed-ranking-controls { gap:8px; } }
