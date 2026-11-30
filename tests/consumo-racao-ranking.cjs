@@ -81,7 +81,7 @@ el('ranking-scroll').scrollTop=900;
 events['feed:ranking-data']({detail:{rows:[exact],metas:actualMetas}});
 assert.equal(option.series[0].data.length,1);assert.equal(option.yAxis.data.length,1);
 assert.equal(oldLabel({dataIndex:2}),oldLastLabel);assert.doesNotThrow(()=>oldTooltip({dataIndex:2}));
-assert.equal(el('ranking-scroll').scrollTop,0);assert.equal(el('feedRankingChart').style.height,'300px');
+assert.equal(el('ranking-scroll').scrollTop,0);assert.equal(el('feedRankingChart').style.height,'260px');
 assert.equal(option.animation,false);
 assert.match(option.series[0].label.formatter({dataIndex:0}),/0,220/);
 events['feed:ranking-data']({detail:{rows:[],metas:actualMetas}});

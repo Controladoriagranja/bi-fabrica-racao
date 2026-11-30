@@ -61,9 +61,9 @@ window.ConsumoRacaoRanking = (() => {
     E('feedRankingEmpty').textContent=mixed?'Há metas vigentes diferentes entre os grupos. Selecione um período com meta única para comparar com a linha de referência.':!metas.length?'Metas indisponíveis para calcular o ranking.':'Nenhum registro válido nesta seleção.';
     const scroll=host.querySelector('.feed-ranking-scroll');
     if(scroll)scroll.scrollTop=0;
-    if(!shown.length||mixed){currentGoal=null;chart?.clear();chartHost.style.height='300px';chart?.resize();positionMeta();return;}
+    if(!shown.length||mixed){currentGoal=null;chart?.clear();chartHost.style.height='260px';chart?.resize();positionMeta();return;}
     currentGoal=goal;
-    chartHost.style.height=`${Math.max(300,shown.length*38+100)}px`;
+    chartHost.style.height=`${Math.max(260,shown.length*32+80)}px`;
     const style=getComputedStyle(document.body), color=name=>style.getPropertyValue(name).trim();
     chart??=echarts.init(chartHost);
     // Remove the previous render before resizing: its callbacks/data belong to the old filter.
@@ -74,9 +74,9 @@ window.ConsumoRacaoRanking = (() => {
       grid:{left:12,right:mobile?125:180,top:18,bottom:65,containLabel:true},
       tooltip:{trigger:'item',renderMode:'richText',confine:true,backgroundColor:color('--card'),borderColor:color('--border'),textStyle:{color:color('--foreground')},
         formatter:p=>{const item=shown[p.dataIndex];return `${item.label}\nDesvio: ${num(item.kgPerBird)} kg/ave · ${num(item.tonnes)} t\nRealizado: ${num(item.actual/item.birds)} kg/ave\nMeta ponderada: ${num(item.expected/item.birds)} kg/ave\nAves: ${num(item.birds,0)} · Registros: ${item.records}`;}},
-      xAxis:{type:'value',name:'kg/ave',min:0,max:Math.max(goal,...shown.map(item=>item.real))*1.12,axisLabel:{color:color('--foreground'),fontSize:12,formatter:value=>num(value)},splitLine:{lineStyle:{color:color('--border')}}},
-      yAxis:{type:'category',inverse:true,triggerEvent:true,data:shown.map(item=>item.label),axisLabel:{color:color('--foreground'),fontSize:13,width:matchMedia('(max-width:767px)').matches?115:260,overflow:'truncate'},axisTick:{show:false},axisLine:{show:false}},
-      series:[{type:'bar',barMaxWidth:24,label:{show:true,position:'right',fontSize:mobile?11:13,color:color('--foreground'),formatter:p=>{const item=shown[p.dataIndex];return `${num(item.real)} (${item.kgPerBird>0?'+':''}${num(item.kgPerBird)})`;}},
+      xAxis:{type:'value',name:'kg/ave',min:0,max:Math.max(goal,...shown.map(item=>item.real))*1.12,axisLabel:{color:color('--foreground'),fontSize:10,formatter:value=>num(value)},splitLine:{lineStyle:{color:color('--border')}}},
+      yAxis:{type:'category',inverse:true,triggerEvent:true,data:shown.map(item=>item.label),axisLabel:{color:color('--foreground'),fontSize:11,width:matchMedia('(max-width:767px)').matches?115:260,overflow:'truncate'},axisTick:{show:false},axisLine:{show:false}},
+      series:[{type:'bar',barMaxWidth:22,label:{show:true,position:'right',fontSize:mobile?10:11,color:color('--foreground'),formatter:p=>{const item=shown[p.dataIndex];return `${num(item.real)} (${item.kgPerBird>0?'+':''}${num(item.kgPerBird)})`;}},
         markLine:{silent:true,symbol:['none','none'],lineStyle:{color:'#000000',type:'dotted',width:2},label:{show:false},data:[{xAxis:goal}]},
         data:shown.map(item=>({value:item.real,itemStyle:{color:ConsumoRacaoRanking.gradient(item.kgPerBird,min,max,color('--feed-green-text'),color('--feed-orange-text'),color('--feed-red-text'))}}))}]
     },true);
