@@ -26,7 +26,7 @@
     {key:'galpao',label:'Galpão'},{key:'lote',label:'Lote'},
     {key:'qtde_aves',label:'Aves',kind:'number',digits:0},{key:'idade',label:'Idade',kind:'number',digits:0},
     {key:'linhagens',label:'Linhagem'},{key:'standard',label:'Standard'},
-    {key:'consumo_total',label:'Consumo total (kg)',kind:'number'},{key:'consumo_ave',label:'Consumo / ave (kg/ave)',kind:'number'},
+    {key:'consumo_total',label:'Consumo total (kg)',kind:'number',digits:0},{key:'consumo_ave',label:'Consumo / ave (kg/ave)',kind:'number'},
     ...D.phases.flatMap(phase=>[
       {key:phase.key,label:'Consumo (kg)',group:phase.label,phase:phase.key,kind:'number'},
       {key:phase.key+'_cons_ave',label:'Cons/Ave (kg/ave) · original',group:phase.label,phase:phase.key,kind:'number'},
@@ -84,7 +84,7 @@
     const card=FeedPhase.cards(selected),phase=FeedPhase.get();
     const label=phase==='consumo_total'?'Total':D.phases.find(item=>item.key===phase).label;
     E('feedTotalTitle').textContent=phase==='consumo_total'?'Consumo total':`Consumo ${label}`;
-    E('feedTotal').textContent=num(card.total);E('feedBirds').textContent=num(card.birds,0);E('feedPerBird').textContent=num(card.perBird.value);E('feedRecords').textContent=num(card.records,0);
+    E('feedTotal').textContent=num(card.total,phase==='consumo_total'?0:3);E('feedBirds').textContent=num(card.birds,0);E('feedPerBird').textContent=num(card.perBird.value);E('feedRecords').textContent=num(card.records,0);
     E('feedTotalNote').textContent=`${unit()} · ${card.totalRecords} registros com consumo informado`;
     E('feedPerBirdNote').textContent=`${unit()}/ave · base: ${num(card.perBird.denominator,0)} aves`;
     E('feedCoverage').textContent=selected.length?`Total: ${card.totalRecords} de ${card.records} registros com consumo informado informadas. Por ave: ${card.perBird.records} registros com consumo completo e aves maiores que zero. Cada fase usa seu próprio conjunto de valores válidos.`:'';
@@ -144,7 +144,7 @@
     E('feedPhasesEmpty').textContent='Sem consumo completo válido para os filtros selecionados.';
     if(!periods.length){phaseChart?.clear();return;}
     const style=getComputedStyle(document.body),color=name=>style.getPropertyValue(name).trim(),font=style.fontFamily;
-    const numUnit=metric==='total'?'kg':'kg/ave';
+    const numUnit=metric==='total'?'kg':'kg/ave',chartDigits=metric==='total'?0:3;
     const colors=[color('--feed-phase-0'),color('--feed-phase-3'),color('--feed-phase-2'),color('--feed-phase-1')];
     const labels=periods.map(item=>grouping==='semana'?ConsumoRacaoStacked.weekLabel(item.name):grouping==='mes'?item.name.slice(0,7).split('-').reverse().join('/'):date(item.name));
     phaseChart??=echarts.init(E('feedPhasesChart'));phaseChart.clear();
@@ -153,17 +153,17 @@
     const phaseName=isTotal?'Total':D.phases.find(phase=>phase.key===selectedPhase).label;
     const series=D.phases.map((phase,index)=>({name:phase.label,type:'bar',stack:'consumo',barMaxWidth:130,
       itemStyle:{color:colors[index]},label:{show:true,position:'inside',fontFamily:font,fontSize:12,fontWeight:600,
-        color:index===2?'#211b1d':'#ffffff',formatter:p=>num(periods[p.dataIndex].values[index])},labelLayout:{hideOverlap:true},
+        color:index===2?'#211b1d':'#ffffff',formatter:p=>num(periods[p.dataIndex].values[index],chartDigits)},labelLayout:{hideOverlap:true},
       data:periods.map(item=>isTotal?item.blocks[index]:D.phases[index].key===selectedPhase?item.height:null)}));
     // The total is a label at the top of the existing stack, never an extra segment.
     series.push({name:'Total',type:'scatter',symbolSize:0,silent:true,tooltip:{show:false},
-      label:{show:true,position:'top',distance:10,color:color('--primary'),fontFamily:font,fontSize:12,lineHeight:16,fontWeight:700,formatter:p=>`${phaseName}:\n${num(periods[p.dataIndex].total)}\n${numUnit}`},
+      label:{show:true,position:'top',distance:10,color:color('--primary'),fontFamily:font,fontSize:12,lineHeight:16,fontWeight:700,formatter:p=>`${phaseName}:\n${num(periods[p.dataIndex].total,chartDigits)}\n${numUnit}`},
       data:periods.map(item=>item.height)});
     phaseChart.setOption({animation:false,textStyle:{fontFamily:font},
       grid:{left:24,right:24,top:65,bottom:110},
       legend:{bottom:40,data:[...D.phases.map(phase=>phase.label),'Total'],selected:Object.fromEntries([...D.phases.map(phase=>[phase.label,isTotal||phase.key===selectedPhase]),['Total',true]]),textStyle:{color:color('--foreground'),fontSize:13}},
       tooltip:{trigger:'axis',confine:true,renderMode:'richText',backgroundColor:color('--card'),borderColor:color('--border'),textStyle:{color:color('--foreground'),fontFamily:font},
-        formatter:items=>{const item=periods[items[0].dataIndex];return `${labels[items[0].dataIndex]}${grouping==='semana'?' (início da semana)':''}\n${D.phases.map((phase,i)=>isTotal||phase.key===selectedPhase?`${phase.label}: ${num(item.values[i])} ${numUnit}`:null).filter(Boolean).join('\n')}\n${phaseName}: ${num(item.total)} ${numUnit}\nRegistros: ${num(item.records,0)}\nAves: ${num(item.birds,0)}`;}},
+        formatter:items=>{const item=periods[items[0].dataIndex];return `${labels[items[0].dataIndex]}${grouping==='semana'?' (início da semana)':''}\n${D.phases.map((phase,i)=>isTotal||phase.key===selectedPhase?`${phase.label}: ${num(item.values[i],chartDigits)} ${numUnit}`:null).filter(Boolean).join('\n')}\n${phaseName}: ${num(item.total,chartDigits)} ${numUnit}\nRegistros: ${num(item.records,0)}\nAves: ${num(item.birds,0)}`;}},
       xAxis:{type:'category',data:labels,axisTick:{show:false},axisLabel:{color:color('--foreground'),fontSize:12,hideOverlap:true},axisLine:{lineStyle:{color:color('--border')}}},
       yAxis:{type:'value',min:0,max:1.12,show:false},
       dataZoom:[{type:'slider',height:18,bottom:8,startValue:0,endValue:visible-1,maxValueSpan:visible-1,minValueSpan:0,borderColor:color('--border'),textStyle:{color:color('--foreground')},labelFormatter:(_,label)=>label},{type:'inside',maxValueSpan:visible-1,minValueSpan:0,zoomOnMouseWheel:false,moveOnMouseWheel:false}],series
