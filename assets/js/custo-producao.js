@@ -40,9 +40,11 @@
     for(const row of records){
      const value=text('td',num(row[key],digits));
      const materialLink=(cell,amount)=>{if(amount==null)return;const link=text('a',cell.textContent,'material-link');link.href='movimentacao-materiais.html?'+new URLSearchParams({ano:row.ano,mes:row.mes,planta_codigo:row.planta_codigo});link.title='Ver matéria-prima utilizada neste mês';cell.replaceChildren(link);};
+     const freightLink=(cell,amount)=>{if(amount==null)return;const link=text('a',cell.textContent,'material-link');link.href='frete-detalhamento.html?'+new URLSearchParams({ano:row.ano,mes:row.mes,planta_codigo:row.planta_codigo});link.title='Ver composição e conferência do frete neste mês';cell.replaceChildren(link);};
+     if(key==='frete')freightLink(value,row[key]);
      if(key==='materia_prima')materialLink(value,row[key]);
      if(!perKg){value.colSpan=2;value.className='month-end';tr.append(value);}
-     else{const unit=text('td',num(row[perKg]),'month-end');if(key==='materia_prima')materialLink(unit,row[perKg]);tr.append(value,unit);}
+     else{const unit=text('td',num(row[perKg]),'month-end');if(key==='materia_prima')materialLink(unit,row[perKg]);if(key==='frete')freightLink(unit,row[perKg]);tr.append(value,unit);}
     }
     const field=perKg||key,delta=previous&&last[field]!=null&&previous[field]!=null?Number(last[field])-Number(previous[field]):null;
     const td=text('td',num(delta,perKg?2:digits),'variance');td.title=previous?period(last)+' menos '+period(previous)+(perKg?' · R$/kg':''):'Aguardando importação do mês anterior';
