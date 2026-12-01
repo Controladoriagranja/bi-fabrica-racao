@@ -2,7 +2,9 @@
 .formula-report .page-header{margin-bottom:14px;align-items:center}
 .formula-report .page-header h1{font-size:24px;line-height:1.2;margin:4px 0}
 .formula-report .page-header .eyebrow{font-size:10px;color:var(--accent)}
-.formula-report .filter-card{padding:14px}.formula-report .filter-card h2{font-size:14px}
+.formula-report .filter-card{padding:11px 14px}.formula-report .filter-card h2{font-size:14px}
+.formula-report .filter-card-top{align-items:center;margin-bottom:7px}
+.formula-report .pf-actions .button{min-height:32px;padding:6px 12px;font-size:12px}
 .formula-report .filters-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
 .formula-report .filter-field>span{display:block;font-size:13px;margin-bottom:5px;color:var(--muted-foreground)}
 .formula-report input{min-width:0;max-width:100%;min-height:38px;padding:8px 10px;border:1px solid var(--border);border-radius:7px;background:var(--background);color:var(--foreground);font:inherit;font-size:14px}
@@ -59,11 +61,14 @@
 .pf-band-card.is-selected{box-shadow:0 0 0 2px var(--pf-band-color)}
 .pf-band-card:hover{background:var(--secondary)}
 .pf-band-card [data-formula-mount]{position:relative;z-index:2}
+.pf-band-card .pf-clear-bands{position:absolute;right:12px;bottom:7px;z-index:2;min-height:26px;padding:3px 8px;font-size:11px;background:var(--secondary);color:var(--foreground)}
+@media(max-width:1100px){.pf-band-card .pf-clear-bands{position:relative;right:auto;bottom:auto;display:block;margin-top:6px}}
+@media(min-width:1400px) and (min-height:800px){.pf-ingredient-viewport{height:280px}.pf-ingredient-scroll{height:235px}}
 .pf-band-toggle{margin-top:5px;margin-left:6px;padding:0;border:0;background:transparent;color:var(--foreground);font:inherit;font-size:11px;font-weight:600;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
 .pf-band-toggle::after{content:'';position:absolute;inset:0;border-radius:inherit}
 .pf-band-toggle:focus-visible{outline:0}.pf-band-card:has(.pf-band-toggle:focus-visible){outline:2px solid var(--foreground);outline-offset:3px}
 .pf-band-toggle:disabled{cursor:default;opacity:.55}
-.pf-card-filter-help{display:flex;align-items:center;justify-content:flex-end;gap:12px;flex-wrap:wrap;margin:4px 0}
+.pf-card-filter-help{height:0;margin:0}
 .pf-card-filter-help p{flex:1;min-width:180px;margin:0;font-size:12px;color:var(--muted-foreground)}
 .pf-card-filter-help button{font-size:12px;min-height:32px}
 .pf-card-filter-help .pf-visually-hidden{position:absolute;width:1px;height:1px;min-width:0;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}

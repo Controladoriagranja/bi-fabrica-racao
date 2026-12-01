@@ -20,7 +20,7 @@
   function updateBandSelection(){
     visibleIngredients=activeBands.size?D.ingredients(selected.map(order=>({...order,ingredientes:order.ingredientes.filter(item=>activeBands.has(item.desvio.status))})).filter(order=>order.ingredientes.length)):analytics.items;
     for(const button of bandButtons){const pressed=activeBands.has(button.dataset.band);button.setAttribute('aria-pressed',String(pressed));button.textContent=pressed?'✓ Selecionado · clique para remover':'Filtrar ingredientes';button.closest('article').classList.toggle('is-selected',pressed);}
-    E('pfClearBands').disabled=!snapshot||!activeBands.size;
+    E('pfClearBands').disabled=!snapshot||!activeBands.size;E('pfClearBands').hidden=!activeBands.size;
     E('pfBandHint').textContent=activeBands.size?`Filtrando ocorrências: ${bandButtons.filter(b=>activeBands.has(b.dataset.band)).map(b=>b.closest('article').querySelector('h2').textContent).join(' + ')}. Clique novamente para desmarcar. O coeficiente das ordens permanece completo.`:'Clique nos cards para filtrar os gráficos de ingredientes e a tabela. Você pode combinar faixas. O coeficiente das ordens permanece completo.';
   }
   E('pfClearBands').onclick=()=>{if(!snapshot)return;try{snapshot.assertSession();activeBands.clear();updateBandSelection();renderIngredients();drawCharts();}catch(error){fail(error);}};
@@ -43,7 +43,7 @@
   function renderMix(result){
     const mix=result?.coeficiente_mistura;
     E('pfMixValue').textContent=percent(mix?.value);
-    for(const band of D.bands){const suffix=bandIds[band.key];E('pf'+suffix).textContent=result?num(result.occurrences.counts[band.key],0):'—';E('pf'+suffix+'Pct').textContent=result?`${percent(result.occurrences.percentages[band.key])} das ocorrências válidas`:'—';}
+    for(const band of D.bands){const suffix=bandIds[band.key];E('pf'+suffix).textContent=result?num(result.occurrences.counts[band.key],0):'—';E('pf'+suffix+'Pct').textContent=result?`${result.occurrences.percentages[band.key]===null?'?':num(result.occurrences.percentages[band.key],0)+'%'} das ocorrências válidas`:'—';}
     const example=mix?.value==null?'Sem ordens com coeficiente completo neste recorte.':`Recorte atual: média de ${mix.validOrders} coeficientes de ordens = ${percent(mix.value)}. ${mix.invalidOrders} ordens sem coeficiente completo, excluídas da média.`;
     const values=filters.values(),filterContext=`Filtros: ${date(E('pfStart').value)} a ${date(E('pfEnd').value)} · Produto: ${values.produto_produzido?.join(', ')||'Todos'} · Fórmula: ${values.codigo_formula_ordem?.join(', ')||'Todas'} · Número da ordem contém: ${E('pfOrderSearch').value.trim()||'Todos'}.`;
     FormulaRegistry.updateMixingContext({example,filterContext,importContext:`Última importação: ${snapshot?.context.importado_em?formatarDataHoraBR(snapshot.context.importado_em):'—'}.`});
@@ -79,7 +79,7 @@
       analytics={items:D.ingredients(selected),days:D.evolution(selected)};
       updateBandSelection();
       const result=D.summary(selected),context=snapshot.context;renderMix(result);
-      E('pfNet').textContent=num(result.peso_liquido);E('pfGross').textContent=num(result.peso_bruto);E('pfOrders').textContent=num(result.ordens,0);E('pfDifference').textContent=num(result.desvio_calculo_kg);
+      E('pfNet').textContent=num(result.peso_liquido,0);E('pfGross').textContent=num(result.peso_bruto,0);E('pfOrders').textContent=num(result.ordens,0);E('pfDifference').textContent=num(result.desvio_calculo_kg,0);
       E('pfUpdated').textContent=context.importado_em?formatarDataHoraBR(context.importado_em):'—';
       state(selected.length?'':'Nenhuma ordem nos filtros selecionados.');renderIngredients();drawCharts();diagnostics.renderMs=Math.round(performance.now()-started);
     }catch(error){fail(error);}
