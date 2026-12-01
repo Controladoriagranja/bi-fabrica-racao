@@ -27,15 +27,18 @@ async function scenario(mobile){
   await wait(()=>el('pfNet').textContent==='4.998');
   if(mobile)await wait(()=>!w.document.querySelector('.mobile-filter-apply').disabled);
   assert.equal(el('pfNet').textContent,'4.998');assert.equal(el('pfOrderRows'),null);assert.ok(el('pfOrderSearch'));assert.equal(el('pfBatches'),null);assert.equal(el('pfOrderDialog'),null);assert.equal(el('pfEvolution'),null);assert.equal(charts.length,5);
-  assert.equal(el('pfMixValue').textContent,'102,15%');assert.equal(el('pfMixStatus'),null);
+  assert.equal(el('pfMixValue').textContent,'97,85%');assert.equal(el('pfMixStatus'),null);
   assert.equal(el('pfIngredients').querySelector('.pf-mix-chip').dataset.band,'acceptable');
   assert.equal(el('pfIngredients').querySelector('tr').children.length,14);
-  assert.equal(charts[0].option.series[0].markLine.data[0].yAxis,100);assert.equal(charts[0].option.series[0].markArea,undefined);
+  const headers=[...el('pfIngredients').closest('table').querySelectorAll('thead th')];assert.equal(headers.filter(h=>h.querySelector('button')).length,14);
+  for(const header of headers){header.querySelector('button').click();const first=header.getAttribute('aria-sort');assert.ok(['ascending','descending'].includes(first));header.querySelector('button').click();assert.notEqual(header.getAttribute('aria-sort'),first);assert.equal(headers.filter(h=>h.getAttribute('aria-sort')!=='none').length,1);}
+  el('pfIngredientSort').value='usage';el('pfIngredientSort').dispatchEvent(new w.Event('change'));assert.equal(headers[4].getAttribute('aria-sort'),'descending');
+  assert.equal(charts[0].option.series[0].markLine.data[0].yAxis,100);assert.equal(charts[0].option.series[0].markArea,undefined);assert.equal(charts[0].option.series[0].smooth,.25);assert.equal(charts[0].option.series[0].smoothMonotone,'x');
   const formulaButton=el('pfMixHero').querySelector('button[data-formula-id="pf.mixing"]');
   assert.ok(formulaButton);assert.equal(el('pfMixDialog'),null);assert.equal(el('pfMixExplain'),null);
   formulaButton.click();assert.equal(el('indicatorFormulaDialog').open,true);
   const mixingSection=el('indicatorFormulaDialog').querySelector('[data-formula-section="pf.mixing"]');
-  assert.ok(mixingSection.classList.contains('if-selected'));assert.match(mixingSection.textContent,/102,15/);assert.match(mixingSection.textContent,/M?DIA|m?dia/);assert.equal(mixingSection.querySelectorAll('.if-band-table tbody tr').length,4);assert.doesNotMatch(mixingSection.textContent,/95% a 105%/);
+  assert.ok(mixingSection.classList.contains('if-selected'));assert.match(mixingSection.textContent,/97,85/);assert.match(mixingSection.textContent,/M?DIA|m?dia/);assert.equal(mixingSection.querySelectorAll('.if-band-table tbody tr').length,4);assert.doesNotMatch(mixingSection.textContent,/95% a 105%/);
   assert.match(mixingSection.textContent,/quantidade_calculo/);assert.match(mixingSection.textContent,/producao_formula_realizado_bi/);
   assert.equal(mixingSection.querySelector('details').open,false);
   el('indicatorFormulaDialog').querySelector('.if-close').click();assert.equal(el('indicatorFormulaDialog').open,false);
@@ -57,14 +60,14 @@ async function scenario(mobile){
   if(mobile)await wait(()=>!w.document.querySelector('.mobile-filter-apply').disabled);
   el('pfReload').click();await wait(()=>el('pfNet').textContent==='98'&&!el('pfReload').disabled);
   assert.equal(w.document.querySelector('#pf_codigo_formula_ordem input[value="F2"]').checked,true);
-  assert.equal(el('pfMixValue').textContent,'102,15%');
+  assert.equal(el('pfMixValue').textContent,'97,85%');
   el('limparFormulaFiltros').click();
   if(mobile){await new Promise(r=>setTimeout(r,100));w.document.querySelector('.mobile-filter-apply').click();}
   await wait(()=>el('pfNet').textContent==='4.998');
   {
     const apply=async()=>{if(mobile){await new Promise(r=>setTimeout(r,100));w.document.querySelector('.mobile-filter-apply').click();}};
     el('pfOrderSearch').value='00051';el('pfOrderSearch').dispatchEvent(new w.Event('input',{bubbles:true}));await new Promise(r=>setTimeout(r,230));
-    if(mobile)assert.equal(el('pfOrders').textContent,'51');await apply();await wait(()=>el('pfOrders').textContent==='1');assert.equal(el('pfMixValue').textContent,'102,15%');
+    if(mobile)assert.equal(el('pfOrders').textContent,'51');await apply();await wait(()=>el('pfOrders').textContent==='1');assert.equal(el('pfMixValue').textContent,'97,85%');
     el('pfOrderSearch').value='0005';el('pfOrderSearch').dispatchEvent(new w.Event('input',{bubbles:true}));await new Promise(r=>setTimeout(r,230));await apply();await wait(()=>el('pfOrders').textContent==='3');
     el('pfClearOrder').click();await apply();await wait(()=>el('pfOrders').textContent==='51');assert.equal(el('pfOrderSearch').value,'');
   }

@@ -29,8 +29,8 @@ Não é necessário adicionar uma conexão, alterar autenticação, criar permis
 O helper central está em `assets/js/producao-formula-data.js`:
 
 - `deviation`: prioriza `diferenca_percentual` original válido (pontos percentuais, sem multiplicar de novo). Na ausência desse valor, usa `(uso_kg − quantidade_calculo) / quantidade_calculo × 100` quando a base é válida.
-- `classify`: usa ABS do desvio antes do arredondamento. Até 1%: dentro (`#00843D`); acima de 1 até 3%: aceitável (`#B36B00`); acima de 3 até 5%: fora (`#EA580C`); acima de 5%: alerta (`#DC2626`).
-- `mixing`: para cada ordem, soma os desvios assinados dos ingredientes e calcula `100 − soma`. Não aplica ABS, ponderação por volume ou limitação de resultado.
+- `classify`: usa ABS do desvio antes do arredondamento. Até 1%: dentro (`#00843D`); acima de 1 até 3%: aceitável (`#FFE600`); acima de 3 até 5%: fora (`#EA580C`); acima de 5%: alerta (`#DC2626`).
+- `mixing`: para cada ordem, soma os desvios assinados dos ingredientes e calcula `100 + soma`. Não aplica ABS, ponderação por volume ou limitação de resultado.
 - `summary`: média aritmética dos coeficientes completos das ordens distintas. A evolução diária aplica a mesma média diretamente às ordens do dia, sem média de médias.
 - `occurrences` e `ingredients`: classificam cada posição de ingrediente de cada ordem antes de agrupar. Calculam contagens, percentuais, média assinada, média absoluta, máximo absoluto e ocorrências sem base.
 - `ingredientTotals`: consolida as estatísticas por número de ocorrências, sem média simples das médias de ingredientes.
@@ -54,7 +54,7 @@ Pesos e contagem de ordens vêm da base de ordens, uma vez por id. Ingredientes 
 - Série diária em largura total, neutra e com referência em 100%.
 - Desvio percentual por ingrediente: média absoluta, todos os ingredientes válidos, maior intensidade primeiro, referências em 1%, 3%, 5%, eixo sem teto artificial e rolagem interna.
 - Distribuição por ingrediente: quatro segmentos proporcionais em 100%, ordenação por percentual de alertas e desempate por percentual fora, todos os ingredientes válidos e rolagem.
-- Tabela de 14 colunas, nove ordenações, pesquisa, médias, máximo, contagem/percentual das quatro faixas e ordens distintas. O rodapé não soma as ordens de ingredientes diferentes.
+- Tabela de 14 colunas, ordenação crescente/decrescente em cada cabeçalho, nove atalhos de ordenação, pesquisa, médias, máximo, contagem/percentual das quatro faixas e ordens distintas. O rodapé não soma as ordens de ingredientes diferentes.
 - Explicações no modal ƒx existente, com tabela de classificação, exemplos, fonte, agrupamentos, filtros e bases inválidas. A extensão opcional de `indicator-formulas.js` não altera relatórios que não fornecem classificationBands.
 - Todos os gráficos e dois eixos fixos usam ECharts SVG. ResizeObserver realinha os eixos sem redefinir o zoom temporal. Nenhuma tabela operacional de ordens nem seção extra de origem foi reintroduzida.
 
@@ -70,7 +70,7 @@ Os snapshots locais da planilha tratada e da consulta PostgreSQL de 30/11/2026 f
 | --- | ---: |
 | Ordens | 6.839 |
 | Ocorrências | 81.650 |
-| Coeficiente médio | 92,16110688697% (92,16% exibido) |
+| Coeficiente médio | 107,83889311303% (107,84% exibido) |
 | Dentro da faixa | 34.159 |
 | Aceitável | 22.112 |
 | Fora da faixa | 9.755 |
@@ -90,3 +90,5 @@ A view/tabela atual não fornece o Dif % total original de cada ordem. Não foi 
 Chrome headless local com snapshot real: DOM SVG sem Canvas/imagens, rolagem e eixos fixos, zoom temporal preservado no resize, temas claro/escuro, desktop, tablet e mobile. Escalas equivalentes a 80%, 100%, 125%, 150% e 200% por viewport/DPR; não inclui interação manual com o menu de zoom nem autenticação pela Central publicada. Capturas e relatório ficam em `_tmp/formula-svg-qa`, fora do frontend.
 
 Sem mudanças de SQL, API, permissões, credenciais, robôs ou agendador. Sem commit, push ou publicação automática.
+
+A linha temporal usa suavização moderada (smooth 0,25 e smoothMonotone x), apenas na apresentação, preservando pontos e valores. O amarelo foi atualizado para #FFE600 por solicitação visual posterior, nos dois temas; limites e cálculos permanecem iguais.

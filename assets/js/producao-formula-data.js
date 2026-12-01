@@ -4,7 +4,7 @@ window.ProducaoFormulaData = (() => {
   const base='/api/portal/fabrica_racao/dados/', size=500;
   const bands=Object.freeze([
     Object.freeze({key:'within',label:'Dentro da faixa',limit:1,range:'≤ 1%',color:'#00843D'}),
-    Object.freeze({key:'acceptable',label:'Aceitável',limit:3,range:'> 1% a 3%',color:'#B36B00'}),
+    Object.freeze({key:'acceptable',label:'Aceitável',limit:3,range:'> 1% a 3%',color:'#FFE600'}),
     Object.freeze({key:'outside',label:'Fora da faixa',limit:5,range:'> 3% a 5%',color:'#EA580C'}),
     Object.freeze({key:'alert',label:'Alerta',limit:Infinity,range:'> 5%',color:'#DC2626'})
   ]);
@@ -21,7 +21,7 @@ window.ProducaoFormulaData = (() => {
   const itemDeviation=item=>item.desvio||deviation(item.uso_kg,item.quantidade_calculo,item.diferenca_percentual);
   function mixing(items){
     let total=0,invalid=0;for(const item of items){const d=itemDeviation(item);if(d.value===null)invalid++;else total+=d.value;}
-    return {value:items.length&&!invalid?100-total:null,dif_percentual_total:items.length&&!invalid?total:null,invalidItems:invalid};
+    return {value:items.length&&!invalid?100+total:null,dif_percentual_total:items.length&&!invalid?total:null,invalidItems:invalid};
   }
   const newStats=()=>({valid:0,invalid:0,counts:Object.fromEntries(bands.map(b=>[b.key,0])),sum:0,absoluteSum:0,max:null});
   function addOccurrence(stats,item){const d=itemDeviation(item);if(d.value===null){stats.invalid++;return;}stats.valid++;stats.counts[d.status]++;stats.sum+=d.value;stats.absoluteSum+=Math.abs(d.value);stats.max=Math.max(stats.max||0,Math.abs(d.value));}
