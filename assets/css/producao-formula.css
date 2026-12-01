@@ -12,7 +12,7 @@
 .pf-context{justify-content:space-between;margin:12px 0;font-size:13px;color:var(--muted-foreground)}
 .pf-state{margin:12px 0;padding:12px 14px;border:1px solid var(--border);border-radius:8px;background:var(--card);font-size:14px}
 .pf-state[data-state=error]{border-color:var(--destructive);color:var(--destructive)}
-.pf-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:14px 0}
+.pf-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:14px 0}
 .pf-kpis article{padding:14px;border-top:2px solid var(--primary);min-width:0}
 .pf-kpis article>div{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .pf-kpis h2{font-size:13px;margin:0;font-weight:600}.pf-kpis strong{display:block;font-size:25px;line-height:1.3;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
@@ -30,29 +30,44 @@
 .pf-table tbody tr:nth-child(even){background:var(--background)}.pf-table tfoot{font-weight:700;background:var(--secondary)}
 .pf-table button{font:inherit;min-height:34px}
 .pf-note{font-size:12px;color:var(--muted-foreground);line-height:1.6;padding:10px 16px;margin:0}
-.formula-report{--pf-mix-green:#00843d;--pf-mix-red:#d12838;--pf-mix-band:rgba(0,132,61,.09)}
-:root[data-theme=dark] .formula-report{--pf-mix-green:#6add96;--pf-mix-red:#ff929e;--pf-mix-band:rgba(106,221,150,.10)}
-.pf-mix-hero{--pf-mix-current:var(--muted-foreground);display:grid;grid-template-columns:minmax(0,1.5fr) minmax(220px,1fr);gap:24px;padding:24px 28px;border-left:5px solid var(--pf-mix-current);margin:16px 0}
-.pf-mix-hero[data-mix-status=within],.pf-mix-chip[data-mix-status=within]{--pf-mix-current:var(--pf-mix-green)}
-.pf-mix-hero[data-mix-status=outside],.pf-mix-chip[data-mix-status=outside]{--pf-mix-current:var(--pf-mix-red)}
-.pf-mix-eyebrow{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted-foreground);font-weight:700}
-.pf-mix-hero h2{font-size:20px;line-height:1.3;margin:6px 0 12px}
-.pf-mix-value-row{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
-#pfMixValue{font-size:clamp(36px,4.5vw,64px);line-height:1.05;letter-spacing:-.04em;font-weight:760;color:var(--pf-mix-current);font-variant-numeric:tabular-nums}
-.pf-mix-chip{display:inline-flex;align-items:center;padding:5px 9px;border:1px solid currentColor;border-radius:6px;color:var(--pf-mix-current,var(--muted-foreground));font-size:13px;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
-.pf-mix-hero p{font-size:14px;line-height:1.6;margin:10px 0 0}.pf-mix-hero .pf-mix-counts{font-size:13px;color:var(--muted-foreground)}
-.pf-mix-base{display:flex;flex-direction:column;justify-content:center;gap:14px;padding-left:24px;border-left:1px solid var(--border)}
-.pf-mix-base>div{display:grid;gap:4px}.pf-mix-base span{font-size:13px;color:var(--muted-foreground)}.pf-mix-base strong{font-size:20px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
-.pf-mix-hero{position:relative}.pf-mix-formula{position:absolute;top:16px;right:16px}
 .pf-mixing-charts{margin:18px 0 14px}
 .pf-temporal-row{grid-template-columns:minmax(0,1fr)}
 .pf-ingredient-viewport{height:340px}
 .pf-ingredient-scroll{height:295px;overflow-y:scroll;overflow-x:hidden;overscroll-behavior:contain}
 .pf-ingredient-axis{height:45px;margin-right:var(--pf-scrollbar-width,0px)}
 .pf-ingredient-scroll .pf-chart{padding:0;min-height:295px}
-.pf-source-box code{overflow-wrap:anywhere}
+.formula-report{--pf-band-within:#00843D;--pf-band-acceptable:#B36B00;--pf-band-outside:#EA580C;--pf-band-alert:#DC2626;--pf-series-neutral:#514b78}
+:root[data-theme=dark] .formula-report{--pf-series-neutral:#c4bfee}
+.formula-report [data-band=within]{--pf-band-color:var(--pf-band-within)}
+.formula-report [data-band=acceptable]{--pf-band-color:var(--pf-band-acceptable)}
+.formula-report [data-band=outside]{--pf-band-color:var(--pf-band-outside)}
+.formula-report [data-band=alert]{--pf-band-color:var(--pf-band-alert)}
+.pf-mix-hero{display:flex;align-items:center;gap:22px;margin:12px 0;padding:14px 18px;min-height:80px}
+.pf-mix-hero h2{font-size:16px;margin:0;max-width:190px;line-height:1.3}
+#pfMixValue{font-size:36px;line-height:1.1;font-weight:750;letter-spacing:-.035em;color:var(--foreground);white-space:nowrap;font-variant-numeric:tabular-nums}
+.pf-band-legend{flex:1;min-width:0}.pf-band-legend>span{display:block;font-size:11px;color:var(--muted-foreground);margin-bottom:6px}
+[data-band-legend]{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:11px;line-height:1.4}
+[data-band-legend]>span{display:inline-flex;align-items:center;gap:5px}
+[data-band-legend]>span::before{content:'';width:9px;height:9px;border-radius:3px;background:var(--pf-band-color);flex:none}
+.pf-chart-legend{padding:8px 16px 0}
+.pf-band-card{border-top-color:var(--pf-band-color)!important}
+.pf-band-card h2::before{content:'';display:inline-block;width:8px;height:8px;margin-right:6px;border-radius:50%;background:var(--pf-band-color)}
+.pf-kpis p{margin:2px 0;font-size:11px;color:var(--muted-foreground)}.pf-kpis small{font-size:10px;color:var(--muted-foreground)}
+.pf-kpis article{padding:10px 12px}.pf-kpis strong{font-size:23px}.pf-kpis{gap:10px;margin:10px 0}
+.pf-mix-chip{display:inline-flex;align-items:center;gap:6px;padding:3px 6px;border:1px solid var(--border);border-left:3px solid var(--pf-band-color,var(--muted-foreground));border-radius:4px;font-weight:600;color:var(--foreground);white-space:nowrap}
+.pf-table td[data-band]{font-weight:600}.pf-table td[data-band]::before{content:'';display:inline-block;width:6px;height:6px;border-radius:50%;margin-right:6px;background:var(--pf-band-color)}
+.pf-order-search{display:flex;position:relative}.pf-order-search input{width:100%;padding-right:34px}.pf-order-search button{position:absolute;right:2px;top:2px;bottom:2px;width:30px;border:0;background:transparent;color:var(--foreground);font-size:22px;cursor:pointer}
+.pf-order-search input::-webkit-search-cancel-button{display:none}
+.formula-report .filters-grid{grid-template-columns:repeat(5,minmax(0,1fr))}
+.formula-report .if-band-table{border-collapse:collapse;width:100%;font-size:13px;margin:12px 0}.formula-report .if-band-table th,.formula-report .if-band-table td{padding:8px;border:1px solid var(--border);text-align:left}
+.formula-report .if-band-swatch{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:middle;background:var(--pf-band-color)}
+@media(max-width:1150px){.pf-mix-hero{flex-wrap:wrap;gap:10px 18px}.pf-mix-hero .pf-band-legend{order:4;flex-basis:100%}.pf-mix-hero>[data-formula-mount]{margin-left:auto}.pf-mix-hero h2{max-width:none}.formula-report .filters-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:767px){.pf-mix-hero{padding:12px;gap:8px 12px}.pf-mix-hero h2{font-size:14px;max-width:145px}#pfMixValue{font-size:28px}.pf-band-legend [data-band-legend]{gap:6px 12px;font-size:10px}.pf-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.pf-kpis h2{font-size:12px}.pf-kpis strong{font-size:21px}.formula-report .filters-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(min-width:768px) and (max-width:1100px){.pf-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:767px){#pfNet,#pfDifference{font-size:clamp(14px,4vw,19px);white-space:nowrap}}
+
 .formula-report .pf-table-tools select{min-height:38px;border:1px solid var(--border);border-radius:7px;background:var(--background);color:var(--foreground);font:inherit;padding:6px 10px;max-width:100%}
-@media(max-width:767px){.pf-mix-hero{grid-template-columns:1fr;padding:20px;gap:18px}.pf-mix-base{padding:16px 0 0;border-left:0;border-top:1px solid var(--border)}.pf-mix-hero h2{font-size:18px}.pf-mix-value-row{gap:12px}.pf-mix-chip{white-space:normal}}
-@media(min-width:1500px){.pf-kpis{grid-template-columns:repeat(6,minmax(0,1fr))}}
+
+@media(min-width:1500px){.pf-kpis{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:900px){.pf-charts{grid-template-columns:1fr}.formula-report .filters-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:767px){.formula-report .page-header h1{font-size:20px}.pf-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.pf-kpis strong{font-size:22px}.pf-chart{height:350px}.formula-report .pf-table-tools input{width:100%}.pf-dialog{width:96vw}.formula-report .mobile-filter-shell .filters-grid{grid-template-columns:1fr}}

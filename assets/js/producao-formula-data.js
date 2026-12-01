@@ -2,15 +2,31 @@
 window.ProducaoFormulaData = (() => {
   'use strict';
   const base='/api/portal/fabrica_racao/dados/', size=500;
-  const mixingBand=Object.freeze({min:95,max:105,target:100});
-  function mixing(realizado,calculo){
-    if(!Number.isFinite(realizado)||!Number.isFinite(calculo)||calculo===0)return {value:null,deviation:null,status:'unavailable',label:'Sem base de cálculo'};
-    const value=realizado/calculo*100;
-    if(!Number.isFinite(value))return {value:null,deviation:null,status:'unavailable',label:'Sem base de cálculo'};
-    const status=value>=mixingBand.min&&value<=mixingBand.max?'within':'outside';
-    return {value,deviation:value-mixingBand.target,status,label:status==='within'?'Dentro do esperado':'Fora do esperado'};
+  const bands=Object.freeze([
+    Object.freeze({key:'within',label:'Dentro da faixa',limit:1,range:'≤ 1%',color:'#00843D'}),
+    Object.freeze({key:'acceptable',label:'Aceitável',limit:3,range:'> 1% a 3%',color:'#B36B00'}),
+    Object.freeze({key:'outside',label:'Fora da faixa',limit:5,range:'> 3% a 5%',color:'#EA580C'}),
+    Object.freeze({key:'alert',label:'Alerta',limit:Infinity,range:'> 5%',color:'#DC2626'})
+  ]);
+  function classify(value){
+    if(!Number.isFinite(value))return {value:null,status:'unavailable',label:'Sem base de cálculo'};
+    const band=bands.find(band=>Math.abs(value)<=band.limit);
+    return {value,status:band.key,label:band.label};
   }
-  function frequency(outside,valid){return valid>0?outside/valid*100:null;}
+  function deviation(realizado,calculo,original){
+    if(!Number.isFinite(realizado)||!Number.isFinite(calculo)||calculo===0)return {...classify(null),source:null};
+    const fromSource=Number.isFinite(original),value=fromSource?original:(realizado-calculo)/calculo*100;
+    return {...classify(value),source:fromSource?'origin':'calculated'};
+  }
+  const itemDeviation=item=>item.desvio||deviation(item.uso_kg,item.quantidade_calculo,item.diferenca_percentual);
+  function mixing(items){
+    let total=0,invalid=0;for(const item of items){const d=itemDeviation(item);if(d.value===null)invalid++;else total+=d.value;}
+    return {value:items.length&&!invalid?100-total:null,dif_percentual_total:items.length&&!invalid?total:null,invalidItems:invalid};
+  }
+  const newStats=()=>({valid:0,invalid:0,counts:Object.fromEntries(bands.map(b=>[b.key,0])),sum:0,absoluteSum:0,max:null});
+  function addOccurrence(stats,item){const d=itemDeviation(item);if(d.value===null){stats.invalid++;return;}stats.valid++;stats.counts[d.status]++;stats.sum+=d.value;stats.absoluteSum+=Math.abs(d.value);stats.max=Math.max(stats.max||0,Math.abs(d.value));}
+  function finishStats(s){return {...s,percentages:Object.fromEntries(bands.map(b=>[b.key,s.valid?s.counts[b.key]/s.valid*100:null])),mean:s.valid?s.sum/s.valid:null,absoluteMean:s.valid?s.absoluteSum/s.valid:null};}
+  function occurrences(items){const stats=newStats();items.forEach(item=>addOccurrence(stats,item));return finishStats(stats);}
   const orderNumbers=['batches','peso_bruto','peso_liquido','percentual_quebra','percentual_quebra_real','diferenca_ordem'];
   const itemNumbers=['quantidade_formula','quantidade_calculo','uso_kg','percentual_uso','diferenca_kg','diferenca_percentual'];
   const number=value=>{
@@ -43,23 +59,25 @@ window.ProducaoFormulaData = (() => {
         if(!item.id||itemsSeen.has(item.id)||!Number.isSafeInteger(item.posicao_item)||item.posicao_item<1||positions.has(item.posicao_item))throw Error('Ingrediente duplicado ou com posição inválida.');
         itemsSeen.add(item.id);positions.add(item.posicao_item);
         for(const key of ['codigo_formula_item','sequencia_item','codigo_item','ingrediente']){item[key]=text(source[key]);if(!item[key])throw Error('Ingrediente sem identificação completa.');}
-        for(const key of itemNumbers)item[key]=number(source[key]);
-        item.coeficiente_mistura=mixing(item.uso_kg,item.quantidade_calculo);
+        for(const key of itemNumbers){try{item[key]=number(source[key]);}catch{item[key]=null;}}
+        item.desvio=deviation(item.uso_kg,item.quantidade_calculo,item.diferenca_percentual);
         return item;
       });
-      return row;
+      row.coeficiente_mistura=mixing(row.ingredientes);return row;
     });
   }
-  const sum=(rows,key)=>rows.length?rows.reduce((total,row)=>total+row[key],0):null;
+  const sum=(rows,key)=>{let total=null;for(const row of rows)if(Number.isFinite(row[key]))total=(total||0)+row[key];return total;};
   function summary(rows){
     const items=rows.flatMap(row=>row.ingredientes);
     const quantidade_calculo=sum(items,'quantidade_calculo'),uso_kg=sum(items,'uso_kg');
+    const coefficients=rows.map(row=>row.coeficiente_mistura||mixing(row.ingredientes)).filter(c=>c.value!==null);
     return {ordens:rows.length,ingredientes:items.length,batches:sum(rows,'batches'),
       peso_bruto:sum(rows,'peso_bruto'),peso_liquido:sum(rows,'peso_liquido'),
       diferenca_ordem:sum(rows,'diferenca_ordem'),quantidade_formula:sum(items,'quantidade_formula'),
       quantidade_calculo,uso_kg,diferenca_kg:sum(items,'diferenca_kg'),
       desvio_calculo_kg:uso_kg===null||quantidade_calculo===null?null:uso_kg-quantidade_calculo,
-      coeficiente_mistura:mixing(uso_kg,quantidade_calculo)};
+      occurrences:occurrences(items),
+      coeficiente_mistura:{value:coefficients.length?coefficients.reduce((s,c)=>s+c.value,0)/coefficients.length:null,validOrders:coefficients.length,invalidOrders:rows.length-coefficients.length}};
   }
   function reconcile(rows,context){
     const actual=summary(rows);
@@ -73,6 +91,7 @@ window.ProducaoFormulaData = (() => {
   }
   function matches(row,filters={}){
     if(filters.inicio&&row.data_producao<filters.inicio||filters.fim&&row.data_producao>filters.fim)return false;
+    if(filters.ordem_pesquisa&&!row.ordem_producao.includes(String(filters.ordem_pesquisa).trim()))return false;
     return ['produto_produzido','codigo_formula_ordem','ordem_producao'].every(key=>!filters[key]?.length||filters[key].includes(row[key]));
   }
   const optionCollator=new Intl.Collator('pt-BR',{numeric:true});
@@ -86,16 +105,21 @@ window.ProducaoFormulaData = (() => {
     const groups=new Map();
     for(const order of rows)for(const item of order.ingredientes){
       const key=JSON.stringify([item.codigo_item,item.ingrediente]);
-      if(!groups.has(key))groups.set(key,{codigo_item:item.codigo_item,ingrediente:item.ingrediente,quantidade_formula:0,quantidade_calculo:0,uso_kg:0,diferenca_kg:0,linhas:0,ordens:new Set(),ocorrencias_validas:0,ocorrencias_fora:0,ocorrencias_sem_base:0});
-      const group=groups.get(key);for(const field of ['quantidade_formula','quantidade_calculo','uso_kg','diferenca_kg'])group[field]+=item[field];group.linhas++;group.ordens.add(order.ordem_id);
-      const coefficient=item.coeficiente_mistura||mixing(item.uso_kg,item.quantidade_calculo);
-      if(coefficient.status==='unavailable')group.ocorrencias_sem_base++;
-      else{group.ocorrencias_validas++;if(coefficient.status==='outside')group.ocorrencias_fora++;}
+      if(!groups.has(key))groups.set(key,{codigo_item:item.codigo_item,ingrediente:item.ingrediente,quantidade_formula:null,quantidade_calculo:null,uso_kg:null,diferenca_kg:null,linhas:0,ordens:new Set(),stats:newStats()});
+      const group=groups.get(key);
+      for(const field of ['quantidade_formula','quantidade_calculo','uso_kg','diferenca_kg'])if(Number.isFinite(item[field]))group[field]=(group[field]||0)+item[field];
+      group.linhas++;group.ordens.add(order.ordem_id);addOccurrence(group.stats,item);
     }
-    return [...groups.values()].map(item=>({...item,ordens:item.ordens.size,
-      desvio_calculo_kg:item.uso_kg-item.quantidade_calculo,
-      frequencia_fora_faixa:frequency(item.ocorrencias_fora,item.ocorrencias_validas),
-      coeficiente_mistura:mixing(item.uso_kg,item.quantidade_calculo)})).sort((a,b)=>b.uso_kg-a.uso_kg||a.codigo_item.localeCompare(b.codigo_item));
+    return [...groups.values()].map(item=>{const stats=finishStats(item.stats);return {...item,stats,ordens:item.ordens.size,
+      desvio_calculo_kg:item.uso_kg===null||item.quantidade_calculo===null?null:item.uso_kg-item.quantidade_calculo,
+      dif_percentual_medio:stats.mean,dif_percentual_absoluto:stats.absoluteMean,maior_desvio:stats.max,
+      ocorrencias_validas:stats.valid,ocorrencias_sem_base:stats.invalid};
+    }).sort((a,b)=>(b.uso_kg||0)-(a.uso_kg||0)||a.codigo_item.localeCompare(b.codigo_item));
+  }
+  function ingredientTotals(groups){
+    const stats=newStats();
+    for(const group of groups){const s=group.stats;stats.valid+=s.valid;stats.invalid+=s.invalid;stats.sum+=s.sum;stats.absoluteSum+=s.absoluteSum;stats.max=s.max===null?stats.max:Math.max(stats.max||0,s.max);for(const band of bands)stats.counts[band.key]+=s.counts[band.key];}
+    return {...Object.fromEntries(['quantidade_formula','quantidade_calculo','uso_kg','diferenca_kg'].map(key=>[key,sum(groups,key)])),stats:finishStats(stats)};
   }
   function evolution(rows){
     const groups=new Map();
@@ -136,5 +160,5 @@ window.ProducaoFormulaData = (() => {
     const apiDone=now(),rows=normalize(raw);reconcile(rows,after);assertSession();
     return {rows,context:after,assertSession,timings:{apiMs:Math.round(apiDone-started),validationMs:Math.round(now()-apiDone),totalMs:Math.round(now()-started),requests}};
   }
-  return Object.freeze({mixing,mixingBand,frequency,normalize,summary,reconcile,matches,options,ingredients,evolution,load});
+  return Object.freeze({mixing,bands,classify,deviation,occurrences,ingredientTotals,normalize,summary,reconcile,matches,options,ingredients,evolution,load});
 })();

@@ -35,7 +35,7 @@
   let maximum = 600, visible = closed, drag = null, frame = 0, nextHeight = closed, suppressClick = false;
   let draftId = 0, replay = false, applying = false, optionsPending = Promise.resolve(true);
   const externalChanges = new Set();
-  const externalValues = () => [...grid.querySelectorAll('select,input[type="date"]')]
+  const externalValues = () => [...grid.querySelectorAll('select,input[type="date"],[data-mobile-filter-external]')]
     .filter(el => !controller?.fields.some(field => field.id === el.id))
     .map(el => [el.id,el.value]);
   const signature = () => JSON.stringify([controller?.values() || {},externalValues()]);
@@ -132,7 +132,7 @@
     refreshDraft();
   },true);
   grid.addEventListener('change',event => {
-    if (!media.matches || replay || !controller || !event.target.matches('select,input[type="date"]')) return;
+    if (!media.matches || replay || !controller || !event.target.matches('select,input[type="date"],[data-mobile-filter-external]')) return;
     if (controller.fields.some(field => field.id === event.target.id)) return;
     event.stopImmediatePropagation();externalChanges.add(event.target);dirty = true;counter();
   },true);

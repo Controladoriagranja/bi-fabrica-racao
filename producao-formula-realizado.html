@@ -9,7 +9,7 @@
   <link rel="stylesheet" href="assets/css/app.css?v=20261118-filtros-indicador">
   <link rel="stylesheet" href="assets/css/mobile-filters.css?v=20261118-cabecalhos">
   <link rel="stylesheet" href="assets/css/indicator-formulas.css?v=20261106-fx">
-  <link rel="stylesheet" href="assets/css/producao-formula.css?v=7da2664f004f">
+  <link rel="stylesheet" href="assets/css/producao-formula.css?v=27dd29b335f7">
 </head>
 <body data-page="producao-formula" class="formula-report">
 <main class="app-shell">
@@ -22,47 +22,47 @@
     <div class="filters-grid" id="pfFilters">
       <label class="filter-field"><span>Data inicial</span><input id="pfStart" type="date" disabled></label>
       <label class="filter-field"><span>Data final</span><input id="pfEnd" type="date" disabled></label>
+      <label class="filter-field pf-order-filter"><span>Número da ordem de produção</span><div class="pf-order-search"><input id="pfOrderSearch" type="search" data-mobile-filter-external placeholder="Número completo ou parcial" autocomplete="off" disabled><button id="pfClearOrder" type="button" aria-label="Limpar número da ordem" disabled>×</button></div></label>
     </div>
   </section>
   <div class="pf-context"><span id="pfContext">Empresa 1 · Unidade 53 · Data da produção</span><span id="pfPeriod">Aguardando dados.</span></div>
   <div id="pfState" class="pf-state" role="status">Carregando dados reais pela API…</div>
-  <section class="card pf-mix-hero" id="pfMixHero" data-mix-status="unavailable" aria-labelledby="pfMixTitle">
-    <span class="pf-mix-formula" data-formula-mount="pf.mixing"></span>
-    <div class="pf-mix-main"><span class="pf-mix-eyebrow">Indicador principal</span><h2 id="pfMixTitle">Coeficiente de Mistura (%)</h2>
-      <div class="pf-mix-value-row"><strong id="pfMixValue" aria-live="polite">—</strong><span class="pf-mix-chip" id="pfMixStatus">Sem base de cálculo</span></div>
-      <p>Faixa aceitável: <strong>95% a 105%</strong> · Alvo: 100%</p><p id="pfMixCounts" class="pf-mix-counts">Aguardando ingredientes.</p>
-    </div>
-    <div class="pf-mix-base"><div><span>Realizado dos ingredientes</span><strong id="pfMixReal">—</strong></div><div><span>Cálculo dos ingredientes</span><strong id="pfMixCalculated">—</strong></div></div>
+  <section class="card pf-mix-hero" id="pfMixHero" aria-labelledby="pfMixTitle">
+    <h2 id="pfMixTitle">Coeficiente de Mistura (%)</h2><strong id="pfMixValue" aria-live="polite">—</strong>
+    <div class="pf-band-legend"><span>Faixas de desvio dos ingredientes</span><div data-band-legend></div></div>
+    <span data-formula-mount="pf.mixing"></span>
   </section>
   <section class="pf-kpis" aria-label="Indicadores de produção e ingredientes">
     <article class="card"><div><h2>Produção líquida (kg)</h2><span data-formula-mount="pf.orders"></span></div><strong id="pfNet">—</strong></article>
     <article class="card"><div><h2>Peso bruto (kg)</h2><span data-formula-mount="pf.orders"></span></div><strong id="pfGross">—</strong></article>
-    <article class="card"><div><h2>Batches</h2><span data-formula-mount="pf.orders"></span></div><strong id="pfBatches">—</strong></article>
-    <article class="card"><div><h2>Ingredientes dentro da faixa</h2><span data-formula-mount="pf.mixing"></span></div><strong id="pfWithin">—</strong></article>
-    <article class="card"><div><h2>Ingredientes fora da faixa</h2><span data-formula-mount="pf.mixing"></span></div><strong id="pfOutside">—</strong></article>
+    <article class="card"><div><h2>Ordens de produção</h2><span data-formula-mount="pf.orders"></span></div><strong id="pfOrders">—</strong></article>
     <article class="card"><div><h2>Desvio realizado − cálculo (kg)</h2><span data-formula-mount="pf.impact"></span></div><strong id="pfDifference">—</strong></article>
+    <article class="card pf-band-card" data-band="within"><div><h2>Dentro da faixa</h2><span data-formula-mount="pf.within"></span></div><strong id="pfWithin">—</strong><p id="pfWithinPct">—</p><small>ABS(Dif %) ≤ 1%</small></article>
+    <article class="card pf-band-card" data-band="acceptable"><div><h2>Aceitável</h2><span data-formula-mount="pf.acceptable"></span></div><strong id="pfAcceptable">—</strong><p id="pfAcceptablePct">—</p><small>ABS(Dif %) &gt; 1% a 3%</small></article>
+    <article class="card pf-band-card" data-band="outside"><div><h2>Fora da faixa</h2><span data-formula-mount="pf.outside"></span></div><strong id="pfOutside">—</strong><p id="pfOutsidePct">—</p><small>ABS(Dif %) &gt; 3% a 5%</small></article>
+    <article class="card pf-band-card" data-band="alert"><div><h2>Alerta</h2><span data-formula-mount="pf.alert"></span></div><strong id="pfAlert">—</strong><p id="pfAlertPct">—</p><small>ABS(Dif %) &gt; 5%</small></article>
   </section>
+  <p class="pf-note" id="pfValidity" role="status"></p>
   <div class="pf-charts pf-mixing-charts pf-temporal-row">
-    <section class="card pf-section"><header><h2>Coeficiente de Mistura ao longo do tempo</h2><span data-formula-mount="pf.mixing"></span></header><div id="pfMixEvolution" class="pf-chart" role="img" aria-label="Coeficiente diário em porcentagem, com faixa aceitável de 95 a 105"></div><p class="pf-note">Razão entre as somas de realizado e cálculo de cada dia. Faixa verde: 95% a 105%.</p></section>
+    <section class="card pf-section"><header><h2>Coeficiente de Mistura ao longo do tempo</h2><span data-formula-mount="pf.mixing"></span></header><div id="pfMixEvolution" class="pf-chart" role="img" aria-label="Média dos coeficientes individuais das ordens de cada dia"></div><p class="pf-note">Média aritmética dos coeficientes das ordens de cada dia · Referência: 100%.</p></section>
   </div>
   <div class="pf-charts">
-    <section class="card pf-section"><header><h2>Coeficiente por ingrediente</h2><span data-formula-mount="pf.mixing"></span></header><div class="pf-ingredient-viewport"><div class="pf-ingredient-scroll" tabindex="0" role="region" aria-label="Ingredientes"><div id="pfMixIngredients" class="pf-chart" role="img" aria-label="Ingredientes ordenados pela distância do coeficiente em relação a 100 por cento"></div></div><div id="pfMixIngredientAxis" class="pf-ingredient-axis" aria-hidden="true"></div></div><p class="pf-note" id="pfMixChartNote">Verde: 95% a 105% · Vermelho: fora do intervalo.</p></section>
-    <section class="card pf-section"><header><h2>Diferença por ingrediente</h2><span data-formula-mount="pf.impact"></span></header><div id="pfDifferences" class="pf-chart" role="img" aria-label="Maiores desvios de realizado menos cálculo por ingrediente, em kg"></div><p class="pf-note">Realizado − cálculo: valores negativos à esquerda e positivos à direita. A diferença original permanece na tabela abaixo.</p></section>
+    <section class="card pf-section"><header><h2>Desvio percentual por ingrediente</h2><span data-formula-mount="pf.deviation"></span></header><div class="pf-ingredient-viewport"><div class="pf-ingredient-scroll" tabindex="0" role="region" aria-label="Ingredientes"><div id="pfMixIngredients" class="pf-chart" role="img" aria-label="Desvio percentual médio absoluto por ingrediente"></div></div><div id="pfMixIngredientAxis" class="pf-ingredient-axis" aria-hidden="true"></div></div><div class="pf-chart-legend" data-band-legend></div><p class="pf-note" id="pfMixChartNote"></p></section>
+    <section class="card pf-section"><header><h2>Distribuição dos desvios por ingrediente</h2><span data-formula-mount="pf.distribution"></span></header><div class="pf-ingredient-viewport"><div class="pf-ingredient-scroll" tabindex="0" role="region" aria-label="Distribuição por ingrediente"><div id="pfDifferences" class="pf-chart" role="img" aria-label="Percentual de ocorrências em cada faixa por ingrediente"></div></div><div id="pfDistributionAxis" class="pf-ingredient-axis" aria-hidden="true"></div></div><div class="pf-chart-legend" data-band-legend></div><p class="pf-note" id="pfDistributionNote"></p></section>
   </div>
   <section class="card pf-section">
     <header><h2>Fórmula, cálculo e realizado por ingrediente</h2><span data-formula-mount="pf.items"></span></header>
-    <div class="pf-table-tools"><label>Pesquisar ingrediente <input id="pfIngredientSearch" type="search" placeholder="Código ou descrição" disabled></label><label>Ordenar <select id="pfIngredientSort" disabled><option value="usage">Maior realizado</option><option value="deviation">Maior desvio do alvo 100%</option><option value="highest">Maior coeficiente</option><option value="lowest">Menor coeficiente</option></select></label><span id="pfIngredientCount" role="status"></span></div>
-    <div class="pf-scroll" tabindex="0" role="region" aria-label="Totais por ingrediente"><table class="pf-table"><thead><tr><th>Código</th><th>Ingrediente</th><th>Fórmula (origem)</th><th>Cálculo (origem)</th><th>Realizado (kg)</th><th>Diferença (kg, origem)</th><th>Coef. Mistura (%)</th><th>Ordens</th><th>Linhas</th></tr></thead><tbody id="pfIngredients"><tr><td colspan="9">Aguardando dados.</td></tr></tbody><tfoot id="pfIngredientTotals"></tfoot></table></div>
+    <div class="pf-table-tools"><label>Pesquisar ingrediente <input id="pfIngredientSearch" type="search" placeholder="Código ou descrição" disabled></label><label>Ordenar <select id="pfIngredientSort" disabled><option value="usage">Maior realizado</option><option value="difference">Maior diferença em kg</option><option value="deviation">Maior desvio médio absoluto</option><option value="maximum">Maior desvio individual</option><option value="alerts">Maior quantidade de alertas</option><option value="alertPct">Maior percentual de alertas</option><option value="outside">Maior quantidade fora da faixa</option><option value="withinPct">Maior percentual dentro da faixa</option><option value="orders">Maior quantidade de ordens</option></select></label><span id="pfIngredientCount" role="status"></span></div>
+    <div class="pf-scroll" tabindex="0" role="region" aria-label="Totais por ingrediente"><table class="pf-table"><thead><tr><th>Código</th><th>Ingrediente</th><th>Fórmula (origem)</th><th>Cálculo (origem)</th><th>Realizado (kg)</th><th>Diferença (kg, origem)</th><th>Dif % médio</th><th>Dif % médio absoluto</th><th>Maior desvio</th><th>Dentro da faixa</th><th>Aceitável</th><th>Fora da faixa</th><th>Alerta</th><th>Ordens</th></tr></thead><tbody id="pfIngredients"><tr><td colspan="14">Aguardando dados.</td></tr></tbody><tfoot id="pfIngredientTotals"></tfoot></table></div>
     <p class="pf-note">Fórmula, cálculo e diferença são campos distintos da origem. A pesquisa altera somente os ingredientes exibidos nesta tabela.</p>
   </section>
-  <section class="card pf-section pf-source-box"><header><h2>Origem dos dados e regra da mistura</h2><span data-formula-mount="pf.mixing pf.impact"></span></header><p class="pf-note">Cálculo: <code>quantidade_calculo</code> · Realizado: <code>uso_kg</code>. Ingredientes das ordens filtradas, consultados pela API existente. O botão ƒx mostra as contas, os campos e a última importação.</p></section>
 </main>
 <script src="assets/js/config.js"></script><script src="assets/js/api.js"></script>
 <script src="assets/js/date-time.js"></script><script src="assets/js/theme.js"></script>
 <script src="assets/js/consumo-racao-activity.js?v=20261127-filtros-1"></script>
-<script src="assets/js/mobile-filters.js?v=fabrica-mobile-20261127-2"></script><script src="assets/js/filters.js"></script>
+<script src="assets/js/mobile-filters.js?v=6912dc69ab34"></script><script src="assets/js/filters.js"></script>
 <script src="assets/vendor/echarts/echarts.min.js"></script>
-<script src="assets/js/producao-formula-data.js?v=c91affcb7ec7"></script>
-<script src="assets/js/producao-formula-formulas.js?v=0a6115c4c7ae"></script><script src="assets/js/indicator-formulas.js"></script>
-<script src="assets/js/producao-formula.js?v=4c93e2deb809"></script><script src="assets/js/sidebar.js?v=formula-20261130-1"></script>
+<script src="assets/js/producao-formula-data.js?v=073bfca1cce9"></script>
+<script src="assets/js/producao-formula-formulas.js?v=273324d9418c"></script><script src="assets/js/indicator-formulas.js?v=98741218c67d"></script>
+<script src="assets/js/producao-formula.js?v=318a8c29708a"></script><script src="assets/js/sidebar.js?v=formula-20261130-1"></script>
 </body></html>

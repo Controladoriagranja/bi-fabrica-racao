@@ -24,103 +24,69 @@ Não é necessário adicionar uma conexão, alterar autenticação, criar permis
 
 **Conferência ao vivo em 30/11/2026, após instalação pelo usuário:** as duas views foram consultadas com sucesso em transação `REPEATABLE READ READ ONLY`. O usuário tem SELECT, sem INSERT, UPDATE ou DELETE nas três tabelas e duas views, e não é superusuário nem pode criar papéis/bancos. Foram conferidas 6.839 ordens e 81.650 ingredientes, sem divergência nos pesos entre tabelas e view, e zero ingredientes órfãos. Peso bruto: 22.968.266,000 kg; líquido: 22.778.146,850 kg; uso: 22.778.146,860 kg. A consulta da primeira página de 500 ordens levou aproximadamente 0,582 s nesta conferência direta. O carregador da tela também reconciliou esses dados reais em 14 páginas e duas consultas de contexto, com transporte HTTP simulado. Ainda falta validar o acesso autenticado pela Central/Worker e a tela publicada; a consulta direta não comprova essa etapa. Nenhuma permissão ou dado foi alterado pelo agente.
 
-## Regras dos dados
+## Metodologia atual — 01/12/2026
 
-- **Uma linha por ordem.** Pesos bruto/líquido e batches são somados uma vez por `ordem_id`.
-- Os ingredientes são agregados em JSON por ordem, preservando cada `posicao_item`, código e sequência. Somente o consumo e os valores dos ingredientes são somados nesse conjunto. Não somar pesos de uma ordem expandida por ingredientes.
-- `quantidade_formula`, `quantidade_calculo`, `uso_kg`, `diferenca_kg`, `diferenca_ordem` e percentuais de origem permanecem independentes. Não multiplicar novamente por batches nem substituir a diferença da origem por `uso − cálculo`.
-- Os rótulos de fórmula/cálculo identificam **valores da origem**; não foi inferida conversão de unidade desses dois campos. Uso e diferença de ingrediente usam kg, conforme seus campos.
-- **28,38 significa 28,38%.** A interface acrescenta o símbolo, sem multiplicar por 100. Percentuais de linhas diferentes não são somados nem promediados. Quebra e quebra real permanecem independentes na fonte; a interface anal?tica n?o exibe o detalhe operacional das ordens.
-- Cards e gráficos respeitam data de produção, produto e fórmula. A pesquisa de ingrediente afeta somente a tabela inferior, conforme indicado na tela.
-- O detalhe da ordem mantém os ingredientes repetidos em posições diferentes. O resumo agrupa por código e descrição, contando as linhas e as ordens distintas.
-- A data de atualização vem de `producao_formula_cargas.criado_em`, sem mostrar a hora atual como se fosse importação. A view de contexto conta os dados atuais; não soma contagens das duas importações de teste.
-- O contexto é consultado antes e depois das páginas. Contagens, pesos e quantidades são reconciliados; mudança de versão, página incompleta, duplicidade ou troca de sessão interrompe a carga. Não existe fallback para dados sintéticos ou para o arquivo local.
-- Sem dados, os valores indisponíveis aparecem como `—`; zero informado permanece zero. Os números são arredondados apenas para exibição.
+O helper central está em `assets/js/producao-formula-data.js`:
 
-## Conferência local realizada
+- `deviation`: prioriza `diferenca_percentual` original válido (pontos percentuais, sem multiplicar de novo). Na ausência desse valor, usa `(uso_kg − quantidade_calculo) / quantidade_calculo × 100` quando a base é válida.
+- `classify`: usa ABS do desvio antes do arredondamento. Até 1%: dentro (`#00843D`); acima de 1 até 3%: aceitável (`#B36B00`); acima de 3 até 5%: fora (`#EA580C`); acima de 5%: alerta (`#DC2626`).
+- `mixing`: para cada ordem, soma os desvios assinados dos ingredientes e calcula `100 − soma`. Não aplica ABS, ponderação por volume ou limitação de resultado.
+- `summary`: média aritmética dos coeficientes completos das ordens distintas. A evolução diária aplica a mesma média diretamente às ordens do dia, sem média de médias.
+- `occurrences` e `ingredients`: classificam cada posição de ingrediente de cada ordem antes de agrupar. Calculam contagens, percentuais, média assinada, média absoluta, máximo absoluto e ocorrências sem base.
+- `ingredientTotals`: consolida as estatísticas por número de ocorrências, sem média simples das médias de ingredientes.
 
-A referência tratada de novembro em `Bi-Matrizes/outputs/formula-realizado-20261130/` foi usada fora do frontend publicado. Ela conferiu:
+### Bases inválidas
 
-| Medida | Referência do arquivo |
+Cálculo zero, ausente ou inválido, ou realizado inválido: ocorrência sem base, excluída das quatro faixas e dos denominadores percentuais. Um desvio original válido não transforma uma linha com cálculo zero em base válida. Desvio original ausente/inválido com realizado e cálculo válidos usa a alternativa calculada. Valores originais não são alterados na fonte.
+
+Ordem sem ingredientes ou com alguma ocorrência sem base não possui coeficiente completo: é excluída da média e contabilizada separadamente. As ocorrências válidas dessa ordem ainda participam das classificações. Isso evita apresentar uma soma parcial como coeficiente completo. Não converter ausência em zero.
+
+### Identidades, filtros e totais
+
+`ordem_id` identifica cada ordem; `ordem_producao` é o número textual pesquisável, com zeros à esquerda preservados. Números repetidos não fundem ordens. Os filtros de data, produto, fórmula e número parcial/completo afetam toda a tela. No mobile, a pesquisa segue Aplicar filtros; limpar e Atualizar preservam o comportamento existente. A pesquisa inferior de ingrediente afeta apenas a tabela.
+
+Pesos e contagem de ordens vêm da base de ordens, uma vez por id. Ingredientes são posições reais vinculadas por ordem_id; não são adicionadas linhas de totais. Fórmula, cálculo, realizado e diferença de origem permanecem independentes. O card de desvio em kg usa realizado menos cálculo; a coluna de diferença original preserva diferenca_kg.
+
+### Interface
+
+- Faixa principal compacta com coeficiente neutro, legenda permanente das quatro faixas de desvio de ingredientes e ƒx.
+- Quatro cards de produção e quatro cards de ocorrências, com contagem, percentual e limites.
+- Série diária em largura total, neutra e com referência em 100%.
+- Desvio percentual por ingrediente: média absoluta, todos os ingredientes válidos, maior intensidade primeiro, referências em 1%, 3%, 5%, eixo sem teto artificial e rolagem interna.
+- Distribuição por ingrediente: quatro segmentos proporcionais em 100%, ordenação por percentual de alertas e desempate por percentual fora, todos os ingredientes válidos e rolagem.
+- Tabela de 14 colunas, nove ordenações, pesquisa, médias, máximo, contagem/percentual das quatro faixas e ordens distintas. O rodapé não soma as ordens de ingredientes diferentes.
+- Explicações no modal ƒx existente, com tabela de classificação, exemplos, fonte, agrupamentos, filtros e bases inválidas. A extensão opcional de `indicator-formulas.js` não altera relatórios que não fornecem classificationBands.
+- Todos os gráficos e dois eixos fixos usam ECharts SVG. ResizeObserver realinha os eixos sem redefinir o zoom temporal. Nenhuma tabela operacional de ordens nem seção extra de origem foi reintroduzida.
+
+### Desempenho
+
+Mantidos lotes de no máximo três páginas concorrentes, contexto antes/depois, versão, reconciliação, cancelamento e verificação de sessão. Cada recorte calcula ingredientes e evolução uma vez; a pesquisa inferior reutiliza esse resultado. `ProducaoFormulaPerformance.read()` informa tempos sem dados sensíveis. Sem cache persistente de registros ou tokens.
+
+### Validação da referência
+
+Os snapshots locais da planilha tratada e da consulta PostgreSQL de 30/11/2026 foram comparados separadamente com o helper novo:
+
+| Medida | Resultado |
 | --- | ---: |
 | Ordens | 6.839 |
-| Linhas de ingredientes | 81.650 |
-| Datas das ordens | 02/11/2026 a 30/11/2026 |
-| Período do relatório | 01/11/2026 a 30/11/2026 |
-| Peso bruto | 22.968.266,000 kg |
-| Peso líquido | 22.778.146,850 kg |
-| Uso dos ingredientes | 22.778.146,860 kg |
-| Diferença entre uso e líquido | 0,010 kg |
-| Diferença dos ingredientes, campo de origem | -173.778,870 kg |
+| Ocorrências | 81.650 |
+| Coeficiente médio | 92,16110688697% (92,16% exibido) |
+| Dentro da faixa | 34.159 |
+| Aceitável | 22.112 |
+| Fora da faixa | 9.755 |
+| Alerta | 15.624 |
+| Sem base / ordens incompletas | 0 / 0 |
 
-Esses valores são do **arquivo local**, não de uma consulta ao PostgreSQL de produção. As diferenças foram preservadas. O preview de conferência usa um servidor temporário externo ao repositório; a página publicada só consulta a API.
+A soma das faixas é 81.650. A diferença mínima entre os dois snapshots é de precisão de ponto flutuante, sem divergência visual ou de classificação. Esses números são resultados de validação, nunca constantes da interface.
 
-## Testes
+A view/tabela atual não fornece o Dif % total original de cada ordem. Não foi possível compará-lo com a soma dos desvios individuais. `diferenca_ordem` é um campo distinto, sem confirmação de unidade percentual; não foi utilizado como substituto. Nenhuma nova consulta ao servidor foi necessária nesta reestruturação, e os snapshots não comprovam dados de cargas posteriores.
 
-```powershell
-node tests/producao-formula-data.cjs
-node --check assets/js/producao-formula.js
-```
+### Testes
 
-`tests/producao-formula-sql.mjs` executa o DDL original e as duas views em um PostgreSQL isolado via PGlite. Recebe como argumento o caminho de um módulo PGlite instalado para testes, fora do frontend. Confere duas cargas sem duplicação, unidade isolada, repetição de ingrediente, totais independentes e percentuais originais. Não usa a conexão do servidor.
+`node tests/producao-formula-data.cjs [caminho opcional do snapshot]`: exemplos de coeficientes, sinais, limites e valores imediatamente acima, compensação, pesos iguais por ordem, bases zero/nulas, alternativa ao campo original, pesquisa textual, contagens, totais, versão, sessão e concorrência limitada.
 
-Também foram exercitados múltiplas páginas, resultado vazio, mudança de importação durante a leitura, contagens divergentes, troca de sessão e o modelo completo da referência local. A conferência visual no Chrome não pôde ser concluída: a autorização de acesso ao aplicativo expirou.
+`node tests/producao-formula-ui.cjs <caminho do jsdom>`: desktop/mobile, filtros, ordem única/parcial, limpar, atualização preservada, oito cards, tabela, SVG configurado e todos os ƒx com faixas.
 
-`tests/producao-formula-ui.cjs` usa jsdom de teste, informado por caminho como argumento, sem navegador ou rede. Exercita inicialização desktop/mobile, filtros, Aplicar, datas, limpar, cards, gráficos, paginação, detalhe da ordem, escala dos percentuais, escape de texto e falha de permissão da API. Esses testes DOM passaram, mas não substituem a conferência visual.
+Chrome headless local com snapshot real: DOM SVG sem Canvas/imagens, rolagem e eixos fixos, zoom temporal preservado no resize, temas claro/escuro, desktop, tablet e mobile. Escalas equivalentes a 80%, 100%, 125%, 150% e 200% por viewport/DPR; não inclui interação manual com o menu de zoom nem autenticação pela Central publicada. Capturas e relatório ficam em `_tmp/formula-svg-qa`, fora do frontend.
 
-Nenhum robô ou agendador foi executado ou alterado. Nenhum commit, push ou publicação foi feito nesta tarefa.
-
-
-## Coeficiente de Mistura (%)
-
-O indicador principal usa `ProducaoFormulaData.mixing(realizado, calculo)`:
-
-- Total do recorte: `SUM(uso_kg) / SUM(quantidade_calculo) * 100`.
-- Ingrediente agrupado: mesma razão entre as somas desse ingrediente.
-- Ocorr?ncia de ingrediente na base: `uso_kg / quantidade_calculo * 100`.
-- Dia: razão entre as somas dos ingredientes das ordens desse dia.
-- Verde: de 95 a 105, inclusive. Vermelho: fora desse intervalo. Comparar sem arredondar; exibir com duas casas decimais.
-- Cálculo zero, ausente ou inválido: indisponível, sem classificação. Realizado zero com cálculo não zero é 0,00% e fica vermelho.
-- A razão global inclui os valores de todas as linhas do recorte, inclusive realizado de linhas cujo cálculo seja zero; não descartar silenciosamente essas linhas do numerador.
-
-Não usar peso bruto, peso líquido, quantidade_formula, diferenca_kg ou média de percentuais como denominador. Os percentuais de origem permanecem independentes e não recebem uma segunda multiplicação por 100.
-
-O card principal, seu modal compartilhado de fórmulas, os badges das tabelas, a evolução diária e o gráfico por ingrediente reutilizam o mesmo helper. Os filtros de data, produto e fórmula valem para todos esses componentes. Atualizar preserva o recorte selecionado. As pesquisas locais das tabelas continuam sem alterar o indicador global; o rodapé da tabela informa o total exibido e calcula sua razão a partir das somas exibidas.
-
-O botão **ƒx**, no padrão compartilhado de fórmulas do projeto, mostra os valores atuais, a última importação e uma seção expansível com a view, tabelas, campos e helper. Na referência real consultada em 30/11/2026, cálculo = 22.951.925,730 kg; realizado = 22.778.146,860 kg; coeficiente = **99,24%**. Entre os ingredientes agrupados, 34 estão dentro e 1 fora do intervalo.
-
-Essa mudança reaproveita a carga já existente, sem alterar SQL, API, permissões, robôs ou agendamentos. A validação de DOM desktop/mobile e os testes numéricos passaram; inspeção visual no navegador permanece pendente. Nenhuma publicação automática.
-
-## Visão analítica de aderência
-
-A interface remove a tabela, pesquisa e detalhe de ordens e o gráfico operacional de produção e uso. Mantém o coeficiente como KPI principal, com status e explicação no botão ƒx compartilhado. Cards auxiliares: líquido, bruto, batches, ingredientes dentro/fora da faixa e desvio realizado − cálculo.
-
-Os gráficos aparecem nesta ordem:
-
-1. Coeficiente ao longo do tempo, com alvo 100%, faixa 95–105% e pontos classificados.
-2. Coeficiente acumulado por ingrediente, com o mesmo alvo e faixa.
-3. Impacto por ingrediente: SUM(uso_kg) − SUM(quantidade_calculo), com os 12 maiores desvios absolutos e sinal preservado.
-
-O temporal ocupa toda a largura superior. Abaixo ficam coeficiente à esquerda e impacto à direita; em telas menores, os cards ficam empilhados. O gráfico de frequência e sua explicação foram removidos da interface. O helper de dados permanece intacto.
-
-Coeficiente por ingrediente exibe todas as bases válidas, por maior distância de 100%, com barras em área de rolagem interna e eixo horizontal SVG separado e fixo. Título e ƒx ficam fora da rolagem. A nota identifica os ingredientes sem base válida.
-
-Todas as instâncias ECharts usam explicitamente renderer SVG, inclusive o eixo fixo e o controle temporal. ResizeObserver observa os contêineres; resize da janela recalcula os alinhamentos sem redefinir o zoom temporal.
-
-Validação local no Chrome headless com o snapshot real: 35 ingredientes, três gráficos e eixo fixo em SVG, zero Canvas ou imagens nos contêineres. Conferidas escalas equivalentes ao zoom de 80%, 100%, 125%, 150% e 200% por viewport/DPR, mobile, tablet escuro e orientação horizontal; capturas e relatório em _tmp/formula-svg-qa fora do frontend. Isso não inclui interação manual com o menu de zoom do navegador nem acesso autenticado pela Central.
-
-O impacto é um campo derivado separado. A tabela inferior mantém SUM(diferenca_kg) como “Diferença (kg, origem)”, sem substituição. Classificação usa valores sem arredondar; apresentação usa duas casas decimais.
-
-## Diagnóstico de desempenho
-
-A carga mantém contexto antes/depois, reconciliação, sessão, identificação e validação de todas as páginas. Após a primeira página, busca lotes de até três páginas em paralelo, mantendo a ordem original e aguardando todas as respostas do lote antes de avançar. Uma falha impede o uso de dados parciais.
-
-Cada recorte calcula ingredientes e evolução uma vez e reutiliza nos cards, gráficos e tabela. A seleção dos filtros é lida uma vez por renderização. As opções geradas incluem somente os dois campos usados na tela, com um Intl.Collator reutilizado.
-
-O console informa tempos da API, validação e renderização. `ProducaoFormulaPerformance.read()` retorna o último diagnóstico, incluindo duração de cada página, sem tokens, credenciais ou conteúdo dos registros. `readyMs` mede desde Atualizar/inicialização da carga até a montagem da interface; não inclui download dos scripts anterior à inicialização nem o próximo paint do navegador.
-
-Benchmark local com snapshot de 6.839 ordens e 81.650 ingredientes e latência artificial de 80 ms por requisição: carga 1.712 → 1.127 ms; opções e agregações 579 → 92 ms. Não representa o tempo da API em produção. Testes cobrem limite de três requisições simultâneas, respostas fora de ordem, página inválida, totais, filtros e sessão. Sem mudanças de backend ou banco.
-
-Data, produto e fórmula afetam todos os indicadores e gráficos. Atualizar preserva os filtros. A tabela permite pesquisa e ordenação por maior/menor coeficiente ou maior distância de 100%. O bloco de origem usa o modal ƒx existente.
-
-Testes numéricos e DOM desktop/mobile passaram para frequência, compensação entre ocorrências, limites inclusivos, cálculo zero, filtros, atualização e modal compartilhado. A inspeção visual em navegador permanece pendente. Sem publicação ou alterações de backend.
+Sem mudanças de SQL, API, permissões, credenciais, robôs ou agendador. Sem commit, push ou publicação automática.
