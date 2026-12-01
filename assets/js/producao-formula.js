@@ -1,7 +1,7 @@
 (() => {
   'use strict';
   const D=ProducaoFormulaData,E=id=>document.getElementById(id);
-  const fields=[['produto_produzido','Produto'],['codigo_formula_ordem','Fórmula']].map(([apiKey,label])=>({id:'pf_'+apiKey,apiKey,label,multi:true,search:true}));
+  const fields=[['produto_produzido','Produto'],['codigo_formula_ordem','Fórmula'],['ordem_producao','Número da ordem de produção']].map(([apiKey,label])=>({id:'pf_'+apiKey,apiKey,label,multi:true,search:true}));
   let snapshot=null,selected=[],request=null,loadId=0,mixIngredientAxis=null,distributionAxis=null,differenceChart=null,mixEvolutionChart=null,mixIngredientsChart=null;
   let analytics={items:[],days:[]},diagnostics={};
   window.ProducaoFormulaPerformance=Object.freeze({read:()=>JSON.parse(JSON.stringify(diagnostics))});
@@ -45,22 +45,21 @@
     E('pfMixValue').textContent=percent(mix?.value);
     for(const band of D.bands){const suffix=bandIds[band.key];E('pf'+suffix).textContent=result?num(result.occurrences.counts[band.key],0):'—';E('pf'+suffix+'Pct').textContent=result?`${result.occurrences.percentages[band.key]===null?'?':num(result.occurrences.percentages[band.key],0)+'%'} das ocorrências válidas`:'—';}
     const example=mix?.value==null?'Sem ordens com coeficiente completo neste recorte.':`Recorte atual: média de ${mix.validOrders} coeficientes de ordens = ${percent(mix.value)}. ${mix.invalidOrders} ordens sem coeficiente completo, excluídas da média.`;
-    const values=filters.values(),filterContext=`Filtros: ${date(E('pfStart').value)} a ${date(E('pfEnd').value)} · Produto: ${values.produto_produzido?.join(', ')||'Todos'} · Fórmula: ${values.codigo_formula_ordem?.join(', ')||'Todas'} · Número da ordem contém: ${E('pfOrderSearch').value.trim()||'Todos'}.`;
+    const values=filters.values(),filterContext=`Filtros: ${date(E('pfStart').value)} a ${date(E('pfEnd').value)} · Produto: ${values.produto_produzido?.join(', ')||'Todos'} · Fórmula: ${values.codigo_formula_ordem?.join(', ')||'Todas'} · Ordens selecionadas: ${values.ordem_producao?.join(', ')||'Todas'}.`;
     FormulaRegistry.updateMixingContext({example,filterContext,importContext:`Última importação: ${snapshot?.context.importado_em?formatarDataHoraBR(snapshot.context.importado_em):'—'}.`});
   }
   const message=(id,value,colspan)=>{const row=document.createElement('tr'),cell=text('td',value);cell.colSpan=colspan;row.append(cell);E(id).replaceChildren(row);};
   for(const field of fields){const host=document.createElement('div');host.className='filter-field';const control=document.createElement('div');control.id=field.id;control.className='checkbox-multiselect';host.append(text('span',field.label),control);E('pfFilters').append(host);}
-  // Keep the free-text order field after the existing selectors.
-  E('pfFilters').append(E('pfOrderSearch').closest('label'));
   class FormulaFilters extends FilterController {
+    buildMulti(field){const state=super.buildMulti(field);state?.search?.setAttribute('aria-label','Buscar em '+field.label);return state;}
     normalizeOptions(_,items){return items;}
     loadOptions(options){return FeedActivity.run(()=>super.loadOptions(options));}
-    clearMobileFilters(){this.clear();activeBands.clear();resetDates();E('pfOrderSearch').value='';E('pfIngredientSearch').value='';}
+    clearMobileFilters(){this.clear();activeBands.clear();resetDates();E('pfIngredientSearch').value='';}
   }
-  const filters=new FormulaFilters({fields,contextProvider:()=>({inicio:E('pfStart').value,fim:E('pfEnd').value,ordem_pesquisa:E('pfOrderSearch').value.trim()}),
+  const filters=new FormulaFilters({fields,contextProvider:()=>({inicio:E('pfStart').value,fim:E('pfEnd').value}),
     optionsProvider:async current=>snapshot?D.options(snapshot.rows,current,fields.map(field=>field.apiKey)):{},onChange:()=>FeedActivity.run(render)});
   function state(value,error=false){E('pfState').hidden=!value;E('pfState').textContent=value||'';E('pfState').dataset.state=error?'error':'info';E('pfState').setAttribute('role',error?'alert':'status');}
-  function enabled(value){for(const id of ['pfStart','pfEnd','pfOrderSearch','pfClearOrder','pfIngredientSearch','pfIngredientSort','limparFormulaFiltros'])E(id).disabled=!value;for(const field of fields)filters.getState(field).button.disabled=!value;sortHeaders.forEach(header=>header.querySelector('button').disabled=!value);bandButtons.forEach(button=>button.disabled=!value);E('pfClearBands').disabled=!value||!activeBands.size;}
+  function enabled(value){for(const id of ['pfStart','pfEnd','pfIngredientSearch','pfIngredientSort','limparFormulaFiltros'])E(id).disabled=!value;for(const field of fields)filters.getState(field).button.disabled=!value;sortHeaders.forEach(header=>header.querySelector('button').disabled=!value);bandButtons.forEach(button=>button.disabled=!value);E('pfClearBands').disabled=!value||!activeBands.size;}
   function clear(){
     selected=[];analytics={items:[],days:[]};updateBandSelection();for(const id of ['pfNet','pfGross','pfOrders','pfDifference','pfUpdated'])E(id).textContent='—';renderMix(null);
     message('pfIngredients','Aguardando dados válidos.',14);E('pfIngredientTotals').replaceChildren();E('pfIngredientCount').textContent='';
@@ -73,7 +72,7 @@
     try{
       snapshot.assertSession();const inicio=E('pfStart').value,fim=E('pfEnd').value;
       if(!inicio||!fim||inicio>fim){clear();state('Informe um período válido.',true);return;}
-      const currentFilters={...filters.values(),inicio,fim,ordem_pesquisa:E('pfOrderSearch').value.trim()};
+      const currentFilters={...filters.values(),inicio,fim};
       selected=snapshot.rows.filter(row=>D.matches(row,currentFilters));
       analytics={items:D.ingredients(selected),days:D.evolution(selected)};
       updateBandSelection();
@@ -157,11 +156,8 @@
     finally{finish();if(id===loadId)E('pfReload').disabled=false;}
   }
   E('pfReload').onclick=load;
-  E('limparFormulaFiltros').onclick=async()=>{if(!snapshot)return;try{filters.clear();activeBands.clear();resetDates();E('pfIngredientSearch').value='';E('pfOrderSearch').value='';await filters.loadOptions({preserve:false});await FeedActivity.run(render);}catch(error){fail(error);}};
-  for(const id of ['pfStart','pfEnd','pfOrderSearch'])E(id).addEventListener('change',async()=>{if(!snapshot||matchMedia('(max-width:767px)').matches)return;try{await filters.loadOptions({preserve:true});await FeedActivity.run(render);}catch(error){fail(error);}});
-  let orderTimer;
-  E('pfOrderSearch').addEventListener('input',()=>{clearTimeout(orderTimer);orderTimer=setTimeout(()=>E('pfOrderSearch').dispatchEvent(new Event('change',{bubbles:true})),180);});
-  E('pfClearOrder').onclick=()=>{clearTimeout(orderTimer);E('pfOrderSearch').value='';E('pfOrderSearch').dispatchEvent(new Event('change',{bubbles:true}));E('pfOrderSearch').focus();};
+  E('limparFormulaFiltros').onclick=async()=>{if(!snapshot)return;try{filters.clear();activeBands.clear();resetDates();E('pfIngredientSearch').value='';await filters.loadOptions({preserve:false});await FeedActivity.run(render);}catch(error){fail(error);}};
+  for(const id of ['pfStart','pfEnd'])E(id).addEventListener('change',async()=>{if(!snapshot||matchMedia('(max-width:767px)').matches)return;try{await filters.loadOptions({preserve:true});await FeedActivity.run(render);}catch(error){fail(error);}});
   E('pfIngredientSearch').oninput=()=>{if(snapshot){try{snapshot.assertSession();renderIngredients();}catch(error){fail(error);}}};
   E('pfIngredientSort').onchange=()=>{if(snapshot){try{snapshot.assertSession();const key=E('pfIngredientSort').value;if(sortValues[key])tableSort={key,direction:'desc'};renderIngredients();}catch(error){fail(error);}}};
   document.addEventListener('dashboard:theme-changed',drawCharts);

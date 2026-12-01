@@ -9,6 +9,7 @@
 .formula-report .filter-field>span{display:block;font-size:13px;margin-bottom:5px;color:var(--muted-foreground)}
 .formula-report input{min-width:0;max-width:100%;min-height:38px;padding:8px 10px;border:1px solid var(--border);border-radius:7px;background:var(--background);color:var(--foreground);font:inherit;font-size:14px}
 .formula-report input[type=date]{width:100%}
+.formula-report #pf_ordem_producao .checkbox-multiselect-search{padding-left:32px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2380808b' stroke-width='2'%3E%3Ccircle cx='10' cy='10' r='6'/%3E%3Cpath d='m15 15 5 5'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:10px center;background-size:15px}
 .formula-report [hidden]{display:none!important}
 .pf-actions,.pf-context{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .pf-context{justify-content:space-between;margin:12px 0;font-size:13px;color:var(--muted-foreground)}

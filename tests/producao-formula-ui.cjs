@@ -26,7 +26,7 @@ async function scenario(mobile){
   const el=id=>w.document.getElementById(id);
   await wait(()=>el('pfNet').textContent==='4.998');
   if(mobile)await wait(()=>!w.document.querySelector('.mobile-filter-apply').disabled);
-  assert.equal(el('pfNet').textContent,'4.998');assert.equal(el('pfOrderRows'),null);assert.ok(el('pfOrderSearch'));assert.equal(el('pfBatches'),null);assert.equal(el('pfOrderDialog'),null);assert.equal(el('pfEvolution'),null);assert.equal(charts.length,5);
+  assert.equal(el('pfNet').textContent,'4.998');assert.equal(el('pfOrderRows'),null);assert.ok(el('pf_ordem_producao'));assert.equal(el('pfOrderSearch'),null);assert.equal(el('pfBatches'),null);assert.equal(el('pfOrderDialog'),null);assert.equal(el('pfEvolution'),null);assert.equal(charts.length,5);
   assert.equal(el('pfMixValue').textContent,'97,85%');assert.equal(el('pfMixStatus'),null);
   assert.equal(el('pfIngredients').querySelector('.pf-mix-chip').dataset.band,'acceptable');
   assert.equal(el('pfIngredients').querySelector('tr').children.length,14);
@@ -72,10 +72,14 @@ async function scenario(mobile){
   await wait(()=>el('pfNet').textContent==='4.998');
   {
     const apply=async()=>{if(mobile){await new Promise(r=>setTimeout(r,100));w.document.querySelector('.mobile-filter-apply').click();}};
-    el('pfOrderSearch').value='00051';el('pfOrderSearch').dispatchEvent(new w.Event('input',{bubbles:true}));await new Promise(r=>setTimeout(r,230));
-    if(mobile)assert.equal(el('pfOrders').textContent,'51');await apply();await wait(()=>el('pfOrders').textContent==='1');assert.equal(el('pfMixValue').textContent,'97,85%');
-    el('pfOrderSearch').value='0005';el('pfOrderSearch').dispatchEvent(new w.Event('input',{bubbles:true}));await new Promise(r=>setTimeout(r,230));await apply();await wait(()=>el('pfOrders').textContent==='3');
-    el('pfClearOrder').click();await apply();await wait(()=>el('pfOrders').textContent==='51');assert.equal(el('pfOrderSearch').value,'');
+    const host=el('pf_ordem_producao'),search=host.querySelector('input[type="search"]');assert.ok(search);
+    search.value='0005';search.dispatchEvent(new w.Event('input'));
+    assert.equal([...host.querySelectorAll('[data-filter-option]')].filter(row=>!row.hidden&&!row.querySelector('[data-all]')).length,3);
+    host.querySelector('input[value="00051"]').click();if(mobile)assert.equal(el('pfOrders').textContent,'51');await apply();await wait(()=>el('pfOrders').textContent==='1');assert.equal(el('pfMixValue').textContent,'97,85%');
+    host.querySelector('input[value="00050"]').click();await apply();await wait(()=>el('pfOrders').textContent==='2');
+    host.querySelector('[data-all]').click();await apply();await wait(()=>el('pfOrders').textContent==='51');
+    host.querySelector('[data-all]').click();await apply();await wait(()=>!host.querySelector('input[value="00051"]').checked);assert.equal(el('pfOrders').textContent,'51');
+
   }
   // Exercise date Apply: the feed mobile panel must replay dates and invoke the original render.
   if(mobile)await wait(()=>!w.document.querySelector('.mobile-filter-apply').disabled);
