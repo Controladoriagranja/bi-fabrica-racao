@@ -14,14 +14,14 @@
   const activeBands=new Set();let visibleIngredients=[];
   const bandButtons=[...document.querySelectorAll('.pf-band-card')].map(card=>{
     const button=text('button','Filtrar ingredientes');button.type='button';button.className='pf-band-toggle';button.dataset.band=card.dataset.band;button.setAttribute('aria-pressed','false');card.append(button);
-    button.onclick=()=>{if(!snapshot)return;try{snapshot.assertSession();const key=card.dataset.band;activeBands.has(key)?activeBands.delete(key):activeBands.add(key);updateBandSelection();renderIngredients();drawCharts();}catch(error){fail(error);}};
+    button.onclick=()=>{if(!snapshot)return;try{snapshot.assertSession();const key=card.dataset.band;const wasSelected=activeBands.has(key);activeBands.clear();if(!wasSelected)activeBands.add(key);updateBandSelection();renderIngredients();drawCharts();}catch(error){fail(error);}};
     return button;
   });
   function updateBandSelection(){
     visibleIngredients=activeBands.size?D.ingredients(selected.map(order=>({...order,ingredientes:order.ingredientes.filter(item=>activeBands.has(item.desvio.status))})).filter(order=>order.ingredientes.length)):analytics.items;
     for(const button of bandButtons){const pressed=activeBands.has(button.dataset.band);button.setAttribute('aria-pressed',String(pressed));button.textContent=pressed?'✓ Selecionado · clique para remover':'Filtrar ingredientes';button.closest('article').classList.toggle('is-selected',pressed);}
     E('pfClearBands').disabled=!snapshot||!activeBands.size;E('pfClearBands').hidden=!activeBands.size;
-    E('pfBandHint').textContent=activeBands.size?`Filtrando ocorrências: ${bandButtons.filter(b=>activeBands.has(b.dataset.band)).map(b=>b.closest('article').querySelector('h2').textContent).join(' + ')}. Clique novamente para desmarcar. O coeficiente das ordens permanece completo.`:'Clique nos cards para filtrar os gráficos de ingredientes e a tabela. Você pode combinar faixas. O coeficiente das ordens permanece completo.';
+    E('pfBandHint').textContent=activeBands.size?`Filtrando ocorrências: ${bandButtons.filter(b=>activeBands.has(b.dataset.band)).map(b=>b.closest('article').querySelector('h2').textContent).join(' + ')}. Clique novamente para desmarcar. A eficiência usa todas as ordens dos filtros superiores.`:'Clique nos cards para filtrar os gráficos de ingredientes e a tabela. Selecione uma faixa por vez. A eficiência usa todas as ordens dos filtros superiores.';
   }
   E('pfClearBands').onclick=()=>{if(!snapshot)return;try{snapshot.assertSession();activeBands.clear();updateBandSelection();renderIngredients();drawCharts();}catch(error){fail(error);}};
   let tableSort={key:'usage',direction:'desc'};
@@ -41,10 +41,10 @@
   function chip(value){const result=D.classify(value),badge=text('span',percent(value));badge.className='pf-mix-chip';badge.dataset.band=result.status;badge.title=result.label+' · Classificação antes do arredondamento';return badge;}
   function occurrenceText(stats){return D.bands.map(b=>`${b.label}: ${num(stats.counts[b.key],0)} (${percent(stats.percentages[b.key])})`).join('\n');}
   function renderMix(result){
-    const mix=result?.coeficiente_mistura;
+    const mix=result?.eficiencia_mistura;
     E('pfMixValue').textContent=percent(mix?.value);
     for(const band of D.bands){const suffix=bandIds[band.key];E('pf'+suffix).textContent=result?num(result.occurrences.counts[band.key],0):'—';E('pf'+suffix+'Pct').textContent=result?`${result.occurrences.percentages[band.key]===null?'?':num(result.occurrences.percentages[band.key],0)+'%'} das ocorrências válidas`:'—';}
-    const example=mix?.value==null?'Sem ordens com coeficiente completo neste recorte.':`Recorte atual: média de ${mix.validOrders} coeficientes de ordens = ${percent(mix.value)}. ${mix.invalidOrders} ordens sem coeficiente completo, excluídas da média.`;
+    const example=mix?.value==null?'Sem ordens neste recorte; eficiência indisponível.':`Recorte atual: ${mix.approvedOrders} ordens aprovadas / ${mix.totalOrders} ordens totais × 100 = ${percent(mix.value)}. Reprovadas por desvio: ${mix.rejectedOrders}; sem base e sem erro comprovado: ${mix.unavailableOrders}. Meta: 100%.`;
     const values=filters.values(),filterContext=`Filtros: ${date(E('pfStart').value)} a ${date(E('pfEnd').value)} · Produto: ${values.produto_produzido?.join(', ')||'Todos'} · Fórmula: ${values.codigo_formula_ordem?.join(', ')||'Todas'} · Ordens selecionadas: ${values.ordem_producao?.join(', ')||'Todas'}.`;
     FormulaRegistry.updateMixingContext({example,filterContext,importContext:`Última importação: ${snapshot?.context.importado_em?formatarDataHoraBR(snapshot.context.importado_em):'—'}.`});
   }
@@ -111,14 +111,14 @@
     const bandColor=key=>color('--pf-band-'+key),intensity=value=>bandColor(D.classify(value).status)||color('--muted-foreground');
     const tooltip={trigger:'axis',confine:true,renderMode:'richText',backgroundColor:color('--card'),borderColor:color('--border'),textStyle:{color:color('--foreground'),fontFamily:font,fontSize:12}};
     const axis={axisLabel:{color:color('--foreground'),fontSize:11,hideOverlap:true},axisLine:{lineStyle:{color:color('--border')}},axisTick:{show:false},splitLine:{lineStyle:{color:color('--border')}}};
-    const days=analytics.days,values=days.map(row=>row.coeficiente_mistura.value).filter(v=>v!==null),lo=Math.min(100,...values),hi=Math.max(100,...values),padding=Math.max(2,(hi-lo)*.08);
+    const days=analytics.days;
     mixEvolutionChart??=chartInit('pfMixEvolution');
     const oldZoom=mixEvolutionChart.getOption?.()?.dataZoom?.[0],zoom=oldZoom?{start:oldZoom.start,end:oldZoom.end}:{};
     mixEvolutionChart.setOption({animation:false,textStyle:{fontFamily:font},grid:{left:65,right:24,top:24,bottom:65},
-      tooltip:{...tooltip,formatter:params=>{const row=days[params[0].dataIndex],m=row.coeficiente_mistura;return `${date(row.data)}\nCoeficiente médio: ${percent(m.value)}\nOrdens: ${row.ordens} (${m.validOrders} válidas; ${m.invalidOrders} sem coeficiente)\n${occurrenceText(row.occurrences)}\nSem base: ${row.occurrences.invalid}`;}},
-      xAxis:{...axis,type:'category',data:days.map(row=>date(row.data))},yAxis:{...axis,type:'value',min:lo-padding,max:hi+padding,axisLabel:{...axis.axisLabel,formatter:v=>percent(v)}},
+      tooltip:{...tooltip,formatter:params=>{const row=days[params[0].dataIndex],m=row.eficiencia_mistura;return `${date(row.data)}\nEficiência: ${percent(m.value)}\nOrdens: ${m.totalOrders}\nAprovadas: ${m.approvedOrders}\nReprovadas: ${m.rejectedOrders}\nSem base e sem erro comprovado: ${m.unavailableOrders}\nMeta: 100%\n${occurrenceText(row.occurrences)}\nSem base: ${row.occurrences.invalid}`;}},
+      xAxis:{...axis,type:'category',data:days.map(row=>date(row.data))},yAxis:{...axis,type:'value',min:0,max:D.efficiencyTarget,axisLabel:{...axis.axisLabel,formatter:v=>percent(v)}},
       dataZoom:[{type:'slider',height:16,bottom:10,...zoom,...(dark?{fillerColor:'rgba(183,182,232,.2)',handleStyle:{color:neutral}}:{})}],
-      series:[{name:'Coeficiente médio das ordens',type:'line',smooth:.25,smoothMonotone:'x',connectNulls:false,symbolSize:6,lineStyle:{color:neutral},itemStyle:{color:neutral},markLine:{silent:true,symbol:['none','none'],label:{show:false},lineStyle:{color:color('--muted-foreground'),type:'dotted'},data:[{yAxis:100}]},data:days.map(row=>row.coeficiente_mistura.value)}]},true);
+      series:[{name:'Eficiência de Mistura',type:'line',smooth:.25,smoothMonotone:'x',connectNulls:false,symbolSize:6,lineStyle:{color:neutral},itemStyle:{color:neutral},markLine:{silent:true,symbol:['none','none'],label:{show:true,formatter:'Meta: 100%',position:'insideEndBottom',color:color('--foreground')},lineStyle:{color:color('--muted-foreground'),type:'dotted'},data:[{yAxis:D.efficiencyTarget}]},data:days.map(row=>row.eficiencia_mistura.value)}]},true);
     const ranked=visibleIngredients.filter(i=>i.stats.valid).sort((a,b)=>b.stats.absoluteMean-a.stats.absoluteMean||a.codigo_item.localeCompare(b.codigo_item));
     const distribution=[...ranked].sort((a,b)=>b.stats.percentages.alert-a.stats.percentages.alert||b.stats.percentages.outside-a.stats.percentages.outside||a.codigo_item.localeCompare(b.codigo_item));
     mixIngredientsChart??=chartInit('pfMixIngredients');mixIngredientAxis??=chartInit('pfMixIngredientAxis');differenceChart??=chartInit('pfDifferences');distributionAxis??=chartInit('pfDistributionAxis');
