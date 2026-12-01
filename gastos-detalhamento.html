@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Gastos Operacionais — Detalhamento — Fábrica de Ração</title>
+  <link rel="icon" href="assets/img/favicon-granja.png">
+  <script>try{const t=localStorage.getItem('bi-fabrica-racao-theme');if(t)document.documentElement.dataset.theme=t;}catch(_){}</script>
+  <link rel="stylesheet" href="assets/vendor/geist/index.css">
+  <link rel="stylesheet" href="assets/css/app.css?v=20261118-filtros-indicador">
+  <link rel="stylesheet" href="assets/css/custo-producao.css?v=20261127-5"><link rel="stylesheet" href="assets/css/movimentacao-materiais.css?v=20261127-2">
+<link rel="stylesheet" href="assets/css/frete-detalhamento.css?v=20261201-1">
+</head>
+<body data-page="custo-producao">
+<main class="app-shell">
+  <header class="page-header">
+    <div><p class="cost-eyebrow">FÁBRICA DE RAÇÃO</p><h1>Gastos Operacionais — Detalhamento</h1><p>Composição dos gastos operacionais por fábrica e mês</p></div>
+    <div class="header-toolbar"><div class="update-meta"><span>Última atualização</span><strong id="costUpdated">—</strong></div><button class="icon-button" type="button" data-theme-toggle aria-label="Alternar tema"><span data-theme-icon>☾</span></button></div>
+  </header>
+  <section class="card cost-filters" aria-label="Filtros">
+    <h2>Filtros</h2><div id="costFilters" class="cost-filter-fields"></div>
+    <button class="button primary" id="costReload" type="button">Atualizar</button>
+    <button class="button" id="costClear" type="button">Limpar filtros</button><a class="button" id="materialsBack" href="custo-producao.html">← Voltar ao custo</a>
+  </section>
+  <p class="cost-context" id="costStatus" role="status">Consultando gastos operacionais…</p>
+  <section class="card material-note">Fonte: Valores Múltiplos Planos · CS_RATFAB · Gerencial. Os detalhes são somados uma única vez; cabeçalhos, subtotais e resumos não entram novamente na soma.</section>
+  <section id="freightCheck" class="freight-checks" aria-label="Conferência dos valores"></section>
+  <section class="card cost-section"><h2 id="materialTitle">Composição dos gastos operacionais</h2>
+    <label class="material-search">Pesquisar lançamento <input id="materialSearch" type="search" placeholder="Conta, analítico ou centro de custo"></label>
+    <div class="cost-scroll material-scroll"><table class="cost-table material-table"><thead><tr id="materialHeaders"></tr></thead><tbody id="materialRows"></tbody><tfoot id="materialTotals"></tfoot></table></div>
+    <p id="materialCount"></p>
+  </section>
+</main>
+<script src="assets/js/config.js"></script><script src="assets/js/api.js"></script>
+<script src="assets/js/date-time.js"></script><script src="assets/js/theme.js"></script>
+<script src="assets/js/filters.js"></script><script src="assets/js/gastos-detalhamento.js?v=20261201-1"></script>
+<script src="assets/js/sidebar.js?v=ba8f8910eebb"></script>
+</body></html>
