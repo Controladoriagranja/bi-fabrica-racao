@@ -64,7 +64,6 @@
   function clear(){
     selected=[];analytics={items:[],days:[]};updateBandSelection();for(const id of ['pfNet','pfGross','pfOrders','pfDifference','pfUpdated'])E(id).textContent='—';renderMix(null);
     message('pfIngredients','Aguardando dados válidos.',14);E('pfIngredientTotals').replaceChildren();E('pfIngredientCount').textContent='';
-    E('pfMixChartNote').textContent='';E('pfDistributionNote').textContent='';
     for(const chart of [mixIngredientAxis,distributionAxis,differenceChart,mixEvolutionChart,mixIngredientsChart])chart?.clear();
   }
   function fail(error){snapshot=null;enabled(false);clear();state(error.message||'Não foi possível consultar a produção.',true);}
@@ -123,8 +122,6 @@
       series:[{name:'Coeficiente médio das ordens',type:'line',smooth:.25,smoothMonotone:'x',connectNulls:false,symbolSize:6,lineStyle:{color:neutral},itemStyle:{color:neutral},markLine:{silent:true,symbol:['none','none'],label:{show:false},lineStyle:{color:color('--muted-foreground'),type:'dotted'},data:[{yAxis:100}]},data:days.map(row=>row.coeficiente_mistura.value)}]},true);
     const ranked=visibleIngredients.filter(i=>i.stats.valid).sort((a,b)=>b.stats.absoluteMean-a.stats.absoluteMean||a.codigo_item.localeCompare(b.codigo_item));
     const distribution=[...ranked].sort((a,b)=>b.stats.percentages.alert-a.stats.percentages.alert||b.stats.percentages.outside-a.stats.percentages.outside||a.codigo_item.localeCompare(b.codigo_item));
-    const unavailable=visibleIngredients.filter(i=>!i.stats.valid),note=`${ranked.length} ingredientes com ocorrências válidas · ${visibleIngredients.reduce((n,i)=>n+i.stats.invalid,0)} ocorrências sem base, excluídas dos percentuais.${unavailable.length?' Sem ocorrências válidas: '+unavailable.map(i=>i.codigo_item+' · '+i.ingrediente).join('; '):''} Role para ver todos.${activeBands.size?' Percentuais e médias usam somente as ocorrências das faixas selecionadas.':''}`;
-    E('pfMixChartNote').textContent=note;E('pfDistributionNote').textContent=note;
     mixIngredientsChart??=chartInit('pfMixIngredients');mixIngredientAxis??=chartInit('pfMixIngredientAxis');differenceChart??=chartInit('pfDifferences');distributionAxis??=chartInit('pfDistributionAxis');
     function bars(hostId,axisId,chart,fixed,rows,max,series,formatter){
       const host=E(hostId),scroll=host.parentElement;host.style.height=`${Math.max(295,rows.length*32+24)}px`;E(axisId).style.marginRight=`${scroll.offsetWidth-scroll.clientWidth}px`;
