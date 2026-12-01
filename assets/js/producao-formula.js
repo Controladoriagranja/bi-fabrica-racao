@@ -44,7 +44,6 @@
     const mix=result?.coeficiente_mistura;
     E('pfMixValue').textContent=percent(mix?.value);
     for(const band of D.bands){const suffix=bandIds[band.key];E('pf'+suffix).textContent=result?num(result.occurrences.counts[band.key],0):'—';E('pf'+suffix+'Pct').textContent=result?`${percent(result.occurrences.percentages[band.key])} das ocorrências válidas`:'—';}
-    E('pfValidity').textContent=result?`${num(result.occurrences.valid,0)} ocorrências classificáveis · ${num(result.occurrences.invalid,0)} sem base de cálculo · ${mix.validOrders} ordens na média · ${mix.invalidOrders} ordens sem coeficiente completo.`:'';
     const example=mix?.value==null?'Sem ordens com coeficiente completo neste recorte.':`Recorte atual: média de ${mix.validOrders} coeficientes de ordens = ${percent(mix.value)}. ${mix.invalidOrders} ordens sem coeficiente completo, excluídas da média.`;
     const values=filters.values(),filterContext=`Filtros: ${date(E('pfStart').value)} a ${date(E('pfEnd').value)} · Produto: ${values.produto_produzido?.join(', ')||'Todos'} · Fórmula: ${values.codigo_formula_ordem?.join(', ')||'Todas'} · Número da ordem contém: ${E('pfOrderSearch').value.trim()||'Todos'}.`;
     FormulaRegistry.updateMixingContext({example,filterContext,importContext:`Última importação: ${snapshot?.context.importado_em?formatarDataHoraBR(snapshot.context.importado_em):'—'}.`});
@@ -82,8 +81,6 @@
       const result=D.summary(selected),context=snapshot.context;renderMix(result);
       E('pfNet').textContent=num(result.peso_liquido);E('pfGross').textContent=num(result.peso_bruto);E('pfOrders').textContent=num(result.ordens,0);E('pfDifference').textContent=num(result.desvio_calculo_kg);
       E('pfUpdated').textContent=context.importado_em?formatarDataHoraBR(context.importado_em):'—';
-      E('pfContext').textContent=`Empresa 1 · Unidade 53 · ${num(result.ordens,0)} ordens · ${num(result.ingredientes,0)} ocorrências de ingredientes`;
-      E('pfPeriod').textContent=`${date(inicio)} a ${date(fim)} · Data da produção`;
       state(selected.length?'':'Nenhuma ordem nos filtros selecionados.');renderIngredients();drawCharts();diagnostics.renderMs=Math.round(performance.now()-started);
     }catch(error){fail(error);}
   }
