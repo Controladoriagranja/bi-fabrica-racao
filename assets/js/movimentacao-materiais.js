@@ -17,11 +17,34 @@
   const map=new Map();for(const r of rows)map.set(String(r[f.apiKey]),f.apiKey==='mes'?months[Number(r.mes)-1]:f.apiKey==='planta_codigo'?r.planta:String(r.ano));
   // O período do link permanece selecionável enquanto o histórico é importado.
   if(initial&&query.has(f.apiKey)&&!map.has(query.get(f.apiKey)))map.set(query.get(f.apiKey),f.apiKey==='mes'?months[Number(query.get(f.apiKey))-1]:f.apiKey==='planta_codigo'?(query.get(f.apiKey)==='5'?'Fabrica Racao Salome':'Fabrica Racao Igaratinga'):query.get(f.apiKey));
-  const list=[...map].map(([value,label])=>({value,label})).sort((a,b)=>a.label.localeCompare(b.label,'pt-BR',{numeric:true}));
+  const list=[...map].map(([value,label])=>({value,label})).sort((a,b)=>f.apiKey==='mes'||f.apiKey==='ano'?Number(a.value)-Number(b.value):a.label.localeCompare(b.label,'pt-BR',{numeric:true}));
   filters.renderMultiOptions(f,list,initial&&query.has(f.apiKey)?[query.get(f.apiKey)]:preserve&&!all?old:list.map(x=>x.value));}}
+ function renderMonthly(data,search){
+  const period=r=>ExpenseMonthly.month(r),label=p=>p.slice(5)+'/'+p.slice(0,4),periods=[...new Set(data.map(period))].sort();
+  const pivot=ExpenseMonthly.pivot(data.filter(r=>r.tipo_linha==='detalhe'),[['empresa_codigo','empresa'],['planta_codigo','planta'],['unidade_codigo','unidade'],['codigo','descricao']]);
+  const displayed=pivot.rows.filter(r=>!search||(r.codigo+' '+r.descricao).toLocaleLowerCase('pt-BR').includes(search));
+  const cols=[['codigo','Material'],['descricao','Descrição'],...periods.map(p=>['month:'+p,label(p)+' (R$)']),['total','Total (R$)']];
+  const numeric=key=>key==='total'||key.startsWith('month:'),value=(r,key)=>key==='total'?r.total:key.startsWith('month:')?r.values[key.slice(6)]:r[key];
+  if(!cols.some(([k])=>k===sort))sort='total';
+  displayed.sort((a,b)=>{const x=value(a,sort),y=value(b,sort);if(x==null)return y==null?0:1;if(y==null)return -1;return direction*(numeric(sort)?x-y:String(x).localeCompare(String(y),'pt-BR',{numeric:true}))||a.identity.localeCompare(b.identity);});
+  E('materialHeaders').replaceChildren();for(const [key,title]of cols){const th=text('th','');th.scope='col';th.setAttribute('aria-sort',sort===key?(direction===1?'ascending':'descending'):'none');const button=text('button',title+' '+(sort===key?(direction===1?'↑':'↓'):'↕'));button.type='button';button.onclick=()=>{direction=sort===key?-direction:numeric(key)?-1:1;sort=key;render();};th.append(button);E('materialHeaders').append(th);}
+  const table=E('materialRows').closest('table');table.classList.add('expense-monthly');table.style.minWidth=(420+(periods.length+1)*135)+'px';
+  const plants=[...new Set(data.map(r=>r.planta_codigo))],body=E('materialRows');body.replaceChildren();
+  for(const r of displayed){const tr=text('tr','');tr.dataset.identity=r.identity;for(const [key]of cols){const v=value(r,key),td=text('td',numeric(key)?v==null?'—':num(v/100,2):v||'—',key==='descricao'?'material-name':'');if(key==='descricao'&&plants.length>1)td.append(text('small',' · '+r.planta));if(key.startsWith('month:')){td.dataset.month=key.slice(6);td.dataset.cents=v==null?'':String(v);}tr.append(td);}body.append(tr);}
+  if(!displayed.length){const tr=text('tr',''),td=text('td','Nenhum material disponível para os filtros selecionados.');td.colSpan=cols.length;tr.append(td);body.append(tr);}
+  const totals=data.filter(r=>r.tipo_linha==='total'),footer=E('materialTotals');footer.replaceChildren();footer.classList.toggle('single-total',plants.length===1);
+  for(const plant of plants){const list=totals.filter(r=>r.planta_codigo===plant),tr=text('tr','','total'),title=text('td','Total do sistema · '+(list[0]?.planta||plant));title.colSpan=2;tr.append(title);let all=0;
+   for(const p of periods){const matches=list.filter(r=>period(r)===p),cents=matches.length?matches.reduce((sum,r)=>sum+Math.round(Number(r.valor)*100),0):null;tr.append(text('td',cents==null?'—':num(cents/100,2)));all+=cents??0;}tr.append(text('td',num(all/100,2)));footer.append(tr);}
+  E('materialTitle').textContent='Materiais utilizados · Valores por mês'+(plants.length===1?' · '+(data[0]?.planta||''):'');
+  E('materialCount').textContent=displayed.length+' material(is) · '+periods.length+' mês(es). Selecione um único mês para consultar uso, custo médio e participações.'+(search?' A pesquisa filtra os materiais; os totais do sistema permanecem referentes ao período completo.':'');
+  E('costStatus').textContent='MP Utilizada · Baixa MP · Inclui Núcleos: Não · Valores mensais em colunas.';
+ }
  function render(){
   const selected=filters.values(),data=rows.filter(r=>fields.every(f=>!selected[f.apiKey]?.length||selected[f.apiKey].includes(String(r[f.apiKey])))),search=E('materialSearch').value.trim().toLocaleLowerCase('pt-BR');
   const details=data.filter(r=>r.tipo_linha==='detalhe'&&(!search||(r.codigo+' '+r.descricao).toLocaleLowerCase('pt-BR').includes(search)));
+  if(new Set(data.map(ExpenseMonthly.month)).size>1){renderMonthly(data,search);return;}
+  const table=E('materialRows').closest('table');table.classList.remove('expense-monthly');table.style.minWidth='';
+  if(!columns.some(([key])=>key===sort)){sort='valor';direction=-1;}
   details.sort((a,b)=>{const x=a[sort],y=b[sort];if(x==null)return y==null?0:1;if(y==null)return -1;return direction*(sort==='codigo'||sort==='descricao'?String(x).localeCompare(String(y),'pt-BR',{numeric:true}):Number(x)-Number(y));});
   E('materialHeaders').replaceChildren();for(const [key,label]of columns){const th=text('th','');th.scope='col';th.setAttribute('aria-sort',sort===key?(direction===1?'ascending':'descending'):'none');const button=text('button',label+' '+(sort===key?(direction===1?'↑':'↓'):'↕'));button.type='button';button.onclick=()=>{direction=sort===key?-direction:key==='codigo'||key==='descricao'?1:-1;sort=key;render();};th.append(button);E('materialHeaders').append(th);}
   const body=E('materialRows');body.replaceChildren();
