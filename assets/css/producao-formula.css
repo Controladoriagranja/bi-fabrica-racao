@@ -55,6 +55,17 @@
 [data-band-legend]>span::before{content:'';width:9px;height:9px;border-radius:3px;background:var(--pf-band-color);box-shadow:inset 0 0 0 1px rgba(0,0,0,.18);flex:none}
 .pf-chart-legend{padding:8px 16px 0}
 .pf-band-card{border-top-color:var(--pf-band-color)!important}
+.pf-band-card{position:relative;transition:box-shadow .15s,background .15s}
+.pf-band-card.is-selected{box-shadow:0 0 0 2px var(--pf-band-color)}
+.pf-band-card:hover{background:var(--secondary)}
+.pf-band-card [data-formula-mount]{position:relative;z-index:2}
+.pf-band-toggle{margin-top:8px;padding:0;border:0;background:transparent;color:var(--foreground);font:inherit;font-size:11px;font-weight:600;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.pf-band-toggle::after{content:'';position:absolute;inset:0;border-radius:inherit}
+.pf-band-toggle:focus-visible{outline:0}.pf-band-card:has(.pf-band-toggle:focus-visible){outline:2px solid var(--foreground);outline-offset:3px}
+.pf-band-toggle:disabled{cursor:default;opacity:.55}
+.pf-card-filter-help{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:8px 0}
+.pf-card-filter-help p{flex:1;min-width:180px;margin:0;font-size:12px;color:var(--muted-foreground)}
+.pf-card-filter-help button{font-size:12px;min-height:32px}
 .pf-band-card h2::before{content:'';display:inline-block;width:8px;height:8px;margin-right:6px;border-radius:50%;background:var(--pf-band-color)}
 .pf-kpis p{margin:2px 0;font-size:11px;color:var(--muted-foreground)}.pf-kpis small{font-size:10px;color:var(--muted-foreground)}
 .pf-kpis article{padding:10px 12px}.pf-kpis strong{font-size:23px}.pf-kpis{gap:10px;margin:10px 0}

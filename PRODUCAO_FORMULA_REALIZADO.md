@@ -92,3 +92,5 @@ Chrome headless local com snapshot real: DOM SVG sem Canvas/imagens, rolagem e e
 Sem mudanças de SQL, API, permissões, credenciais, robôs ou agendador. Sem commit, push ou publicação automática.
 
 A linha temporal usa suavização moderada (smooth 0,25 e smoothMonotone x), apenas na apresentação, preservando pontos e valores. O amarelo foi atualizado para #FFE600 por solicitação visual posterior, nos dois temas; limites e cálculos permanecem iguais.
+
+Os quatro cards de ingredientes aceitam seleção combinada por clique (com teclado e aria-pressed), filtrando ocorrências dos dois gráficos inferiores e da tabela. As contagens dos cards e os coeficientes das ordens permanecem completos. Clique novamente, Mostrar todas ou Limpar filtros remove a seleção. Linhas de referência pontilhadas do gráfico de desvio foram removidas.

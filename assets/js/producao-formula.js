@@ -11,6 +11,19 @@
   const normalize=value=>String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('pt-BR').trim();
   const text=(tag,value)=>{const node=document.createElement(tag);node.textContent=value;return node;};
   const bandIds={within:'Within',acceptable:'Acceptable',outside:'Outside',alert:'Alert'};
+  const activeBands=new Set();let visibleIngredients=[];
+  const bandButtons=[...document.querySelectorAll('.pf-band-card')].map(card=>{
+    const button=text('button','Filtrar ingredientes');button.type='button';button.className='pf-band-toggle';button.dataset.band=card.dataset.band;button.setAttribute('aria-pressed','false');card.append(button);
+    button.onclick=()=>{if(!snapshot)return;try{snapshot.assertSession();const key=card.dataset.band;activeBands.has(key)?activeBands.delete(key):activeBands.add(key);updateBandSelection();renderIngredients();drawCharts();}catch(error){fail(error);}};
+    return button;
+  });
+  function updateBandSelection(){
+    visibleIngredients=activeBands.size?D.ingredients(selected.map(order=>({...order,ingredientes:order.ingredientes.filter(item=>activeBands.has(item.desvio.status))})).filter(order=>order.ingredientes.length)):analytics.items;
+    for(const button of bandButtons){const pressed=activeBands.has(button.dataset.band);button.setAttribute('aria-pressed',String(pressed));button.textContent=pressed?'✓ Selecionado · clique para remover':'Filtrar ingredientes';button.closest('article').classList.toggle('is-selected',pressed);}
+    E('pfClearBands').disabled=!snapshot||!activeBands.size;
+    E('pfBandHint').textContent=activeBands.size?`Filtrando ocorrências: ${bandButtons.filter(b=>activeBands.has(b.dataset.band)).map(b=>b.closest('article').querySelector('h2').textContent).join(' + ')}. Clique novamente para desmarcar. O coeficiente das ordens permanece completo.`:'Clique nos cards para filtrar os gráficos de ingredientes e a tabela. Você pode combinar faixas. O coeficiente das ordens permanece completo.';
+  }
+  E('pfClearBands').onclick=()=>{if(!snapshot)return;try{snapshot.assertSession();activeBands.clear();updateBandSelection();renderIngredients();drawCharts();}catch(error){fail(error);}};
   let tableSort={key:'usage',direction:'desc'};
   const sortValues={code:r=>r.codigo_item,ingredient:r=>r.ingrediente,formula:r=>r.quantidade_formula,calculation:r=>r.quantidade_calculo,usage:r=>r.uso_kg,differenceSigned:r=>r.diferenca_kg,mean:r=>r.stats.mean,deviation:r=>r.stats.absoluteMean,maximum:r=>r.stats.max,within:r=>r.stats.counts.within,acceptable:r=>r.stats.counts.acceptable,outside:r=>r.stats.counts.outside,alerts:r=>r.stats.counts.alert,orders:r=>r.ordens,difference:r=>r.diferenca_kg===null?null:Math.abs(r.diferenca_kg),alertPct:r=>r.stats.percentages.alert,withinPct:r=>r.stats.percentages.within};
   const sortCollator=new Intl.Collator('pt-BR',{numeric:true,sensitivity:'base'});
@@ -43,14 +56,14 @@
   class FormulaFilters extends FilterController {
     normalizeOptions(_,items){return items;}
     loadOptions(options){return FeedActivity.run(()=>super.loadOptions(options));}
-    clearMobileFilters(){this.clear();resetDates();E('pfOrderSearch').value='';E('pfIngredientSearch').value='';}
+    clearMobileFilters(){this.clear();activeBands.clear();resetDates();E('pfOrderSearch').value='';E('pfIngredientSearch').value='';}
   }
   const filters=new FormulaFilters({fields,contextProvider:()=>({inicio:E('pfStart').value,fim:E('pfEnd').value,ordem_pesquisa:E('pfOrderSearch').value.trim()}),
     optionsProvider:async current=>snapshot?D.options(snapshot.rows,current,fields.map(field=>field.apiKey)):{},onChange:()=>FeedActivity.run(render)});
   function state(value,error=false){E('pfState').hidden=!value;E('pfState').textContent=value||'';E('pfState').dataset.state=error?'error':'info';E('pfState').setAttribute('role',error?'alert':'status');}
-  function enabled(value){for(const id of ['pfStart','pfEnd','pfOrderSearch','pfClearOrder','pfIngredientSearch','pfIngredientSort','limparFormulaFiltros'])E(id).disabled=!value;for(const field of fields)filters.getState(field).button.disabled=!value;sortHeaders.forEach(header=>header.querySelector('button').disabled=!value);}
+  function enabled(value){for(const id of ['pfStart','pfEnd','pfOrderSearch','pfClearOrder','pfIngredientSearch','pfIngredientSort','limparFormulaFiltros'])E(id).disabled=!value;for(const field of fields)filters.getState(field).button.disabled=!value;sortHeaders.forEach(header=>header.querySelector('button').disabled=!value);bandButtons.forEach(button=>button.disabled=!value);E('pfClearBands').disabled=!value||!activeBands.size;}
   function clear(){
-    selected=[];analytics={items:[],days:[]};for(const id of ['pfNet','pfGross','pfOrders','pfDifference','pfUpdated'])E(id).textContent='—';renderMix(null);
+    selected=[];analytics={items:[],days:[]};updateBandSelection();for(const id of ['pfNet','pfGross','pfOrders','pfDifference','pfUpdated'])E(id).textContent='—';renderMix(null);
     message('pfIngredients','Aguardando dados válidos.',14);E('pfIngredientTotals').replaceChildren();E('pfIngredientCount').textContent='';
     E('pfMixChartNote').textContent='';E('pfDistributionNote').textContent='';
     for(const chart of [mixIngredientAxis,distributionAxis,differenceChart,mixEvolutionChart,mixIngredientsChart])chart?.clear();
@@ -65,6 +78,7 @@
       const currentFilters={...filters.values(),inicio,fim,ordem_pesquisa:E('pfOrderSearch').value.trim()};
       selected=snapshot.rows.filter(row=>D.matches(row,currentFilters));
       analytics={items:D.ingredients(selected),days:D.evolution(selected)};
+      updateBandSelection();
       const result=D.summary(selected),context=snapshot.context;renderMix(result);
       E('pfNet').textContent=num(result.peso_liquido);E('pfGross').textContent=num(result.peso_bruto);E('pfOrders').textContent=num(result.ordens,0);E('pfDifference').textContent=num(result.desvio_calculo_kg);
       E('pfUpdated').textContent=context.importado_em?formatarDataHoraBR(context.importado_em):'—';
@@ -74,7 +88,7 @@
     }catch(error){fail(error);}
   }
   function renderIngredients(){
-    const query=normalize(E('pfIngredientSearch').value),rows=analytics.items.filter(row=>!query||normalize(row.codigo_item+' '+row.ingrediente).includes(query));
+    const query=normalize(E('pfIngredientSearch').value),rows=visibleIngredients.filter(row=>!query||normalize(row.codigo_item+' '+row.ingrediente).includes(query));
     const sortValue=sortValues[tableSort.key],direction=tableSort.direction==='asc'?1:-1;
     rows.sort((a,b)=>{const x=sortValue(a),y=sortValue(b),tie=sortCollator.compare(a.codigo_item,b.codigo_item)||sortCollator.compare(a.ingrediente,b.ingrediente);if(x===null||y===null)return x===y?tie:x===null?1:-1;return direction*(typeof x==='string'?sortCollator.compare(x,y):x-y)||tie;});
     updateSortHeaders();
@@ -110,9 +124,9 @@
       xAxis:{...axis,type:'category',data:days.map(row=>date(row.data))},yAxis:{...axis,type:'value',min:lo-padding,max:hi+padding,axisLabel:{...axis.axisLabel,formatter:v=>percent(v)}},
       dataZoom:[{type:'slider',height:16,bottom:10,...zoom,...(dark?{fillerColor:'rgba(183,182,232,.2)',handleStyle:{color:neutral}}:{})}],
       series:[{name:'Coeficiente médio das ordens',type:'line',smooth:.25,smoothMonotone:'x',connectNulls:false,symbolSize:6,lineStyle:{color:neutral},itemStyle:{color:neutral},markLine:{silent:true,symbol:['none','none'],label:{show:false},lineStyle:{color:color('--muted-foreground'),type:'dotted'},data:[{yAxis:100}]},data:days.map(row=>row.coeficiente_mistura.value)}]},true);
-    const ranked=analytics.items.filter(i=>i.stats.valid).sort((a,b)=>b.stats.absoluteMean-a.stats.absoluteMean||a.codigo_item.localeCompare(b.codigo_item));
+    const ranked=visibleIngredients.filter(i=>i.stats.valid).sort((a,b)=>b.stats.absoluteMean-a.stats.absoluteMean||a.codigo_item.localeCompare(b.codigo_item));
     const distribution=[...ranked].sort((a,b)=>b.stats.percentages.alert-a.stats.percentages.alert||b.stats.percentages.outside-a.stats.percentages.outside||a.codigo_item.localeCompare(b.codigo_item));
-    const unavailable=analytics.items.filter(i=>!i.stats.valid),note=`${ranked.length} ingredientes com ocorrências válidas · ${analytics.items.reduce((n,i)=>n+i.stats.invalid,0)} ocorrências sem base, excluídas dos percentuais.${unavailable.length?' Sem ocorrências válidas: '+unavailable.map(i=>i.codigo_item+' · '+i.ingrediente).join('; '):''} Role para ver todos.`;
+    const unavailable=visibleIngredients.filter(i=>!i.stats.valid),note=`${ranked.length} ingredientes com ocorrências válidas · ${visibleIngredients.reduce((n,i)=>n+i.stats.invalid,0)} ocorrências sem base, excluídas dos percentuais.${unavailable.length?' Sem ocorrências válidas: '+unavailable.map(i=>i.codigo_item+' · '+i.ingrediente).join('; '):''} Role para ver todos.${activeBands.size?' Percentuais e médias usam somente as ocorrências das faixas selecionadas.':''}`;
     E('pfMixChartNote').textContent=note;E('pfDistributionNote').textContent=note;
     mixIngredientsChart??=chartInit('pfMixIngredients');mixIngredientAxis??=chartInit('pfMixIngredientAxis');differenceChart??=chartInit('pfDifferences');distributionAxis??=chartInit('pfDistributionAxis');
     function bars(hostId,axisId,chart,fixed,rows,max,series,formatter){
@@ -124,7 +138,7 @@
         xAxis:{...axis,...range,type:'value',axisLabel:{show:false},axisLine:{show:false}},yAxis:{...axis,type:'category',inverse:true,data:rows.map(r=>r.codigo_item+' · '+r.ingrediente),axisLabel:{...axis.axisLabel,width:left-15,overflow:'truncate'}},series},true);
     }
     bars('pfMixIngredients','pfMixIngredientAxis',mixIngredientsChart,mixIngredientAxis,ranked,Math.max(6,...ranked.map(i=>i.stats.absoluteMean*1.15)),[{type:'bar',barMaxWidth:18,
-      label:{show:true,position:'right',color:color('--foreground'),fontSize:11,formatter:p=>percent(p.value)},markLine:{silent:true,symbol:['none','none'],label:{show:false},data:D.bands.slice(0,3).map(b=>({xAxis:b.limit,lineStyle:{color:bandColor(b.key),type:'dashed'}}))},
+      label:{show:true,position:'right',color:color('--foreground'),fontSize:11,formatter:p=>percent(p.value)},
       data:ranked.map(i=>({value:i.stats.absoluteMean,itemStyle:{color:intensity(i.stats.absoluteMean)}}))}],row=>`${row.codigo_item} · ${row.ingrediente}\nDif % médio absoluto: ${percent(row.stats.absoluteMean)}\nDif % médio assinado: ${percent(row.stats.mean)}\nMaior desvio: ${percent(row.stats.max)}\nOrdens: ${row.ordens}\n${occurrenceText(row.stats)}\nSem base: ${row.stats.invalid}`);
     bars('pfDifferences','pfDistributionAxis',differenceChart,distributionAxis,distribution,100,D.bands.map(band=>({name:band.label,type:'bar',stack:'distribution',barMaxWidth:20,itemStyle:{color:bandColor(band.key)},
       label:{show:true,position:'inside',color:['acceptable','outside'].includes(band.key)?'#101015':'#ffffff',fontSize:10,formatter:p=>{const width=E('pfDifferences').clientWidth,plot=width-Math.min(170,Math.max(105,width*.30))-65,label=percent(p.value);return plot*p.value/100>=label.length*6+8?label:'';}},labelLayout:{hideOverlap:true},data:distribution.map(i=>i.stats.percentages[band.key])})),row=>`${row.codigo_item} · ${row.ingrediente}\nOcorrências válidas: ${row.stats.valid} · Ordens: ${row.ordens}\n${occurrenceText(row.stats)}\nDiferença acumulada (origem): ${num(row.diferenca_kg)} kg\nRealizado − cálculo: ${num(row.desvio_calculo_kg)} kg\nDesvio médio absoluto: ${percent(row.stats.absoluteMean)}\nSem base: ${row.stats.invalid}`);
@@ -149,7 +163,7 @@
     finally{finish();if(id===loadId)E('pfReload').disabled=false;}
   }
   E('pfReload').onclick=load;
-  E('limparFormulaFiltros').onclick=async()=>{if(!snapshot)return;try{filters.clear();resetDates();E('pfIngredientSearch').value='';E('pfOrderSearch').value='';await filters.loadOptions({preserve:false});await FeedActivity.run(render);}catch(error){fail(error);}};
+  E('limparFormulaFiltros').onclick=async()=>{if(!snapshot)return;try{filters.clear();activeBands.clear();resetDates();E('pfIngredientSearch').value='';E('pfOrderSearch').value='';await filters.loadOptions({preserve:false});await FeedActivity.run(render);}catch(error){fail(error);}};
   for(const id of ['pfStart','pfEnd','pfOrderSearch'])E(id).addEventListener('change',async()=>{if(!snapshot||matchMedia('(max-width:767px)').matches)return;try{await filters.loadOptions({preserve:true});await FeedActivity.run(render);}catch(error){fail(error);}});
   let orderTimer;
   E('pfOrderSearch').addEventListener('input',()=>{clearTimeout(orderTimer);orderTimer=setTimeout(()=>E('pfOrderSearch').dispatchEvent(new Event('change',{bubbles:true})),180);});
