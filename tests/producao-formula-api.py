@@ -77,6 +77,23 @@ class ApiTests(unittest.TestCase):
         self.problem = Missing()
         self.assertEqual(self.post({}).status_code, 503)
 
+    def test_summary_reuses_read_connection_and_only_summary_sql(self):
+        self.url += '?resumo=1'
+        self.assertEqual(self.post({}).status_code, 422)
+        result = self.post({'inicio':'2026-11-01','fim':'2026-11-30'})
+        self.assertEqual(result.status_code, 200)
+        self.assertIn('pf_resumo_sql;', result.headers['server-timing'])
+        query, params = self.calls[-1]
+        self.assertIn('producao_formula_resumo_bi', query)
+        self.assertNotIn('producao_formula_painel_bi', query)
+        self.assertEqual(params[-1], None)
+        self.assertEqual(self.post({'inicio':'2026-11-01','fim':'2026-11-30','faixa':'alert'}).status_code, 422)
+        self.url += '&agrupamento=semana'
+        self.assertEqual(self.post({'inicio':'2026-11-01','fim':'2026-11-30'}).status_code, 200)
+        self.assertEqual(self.calls[-1][1][-1], 'semana')
+        self.url = self.url.replace('agrupamento=semana', 'agrupamento=invalid')
+        self.assertEqual(self.post({'inicio':'2026-11-01','fim':'2026-11-30'}).status_code, 422)
+
 
 class InstallerTests(unittest.TestCase):
     def test_zip9_installation_idempotent_and_preview_readonly(self):

@@ -1,6 +1,29 @@
 EFICIENCIA DE MISTURA - CONSULTA OTIMIZADA
 Atualizacao preparada para api_zootecnico(9).zip. Nao substitui a API inteira.
 
+ADICIONAL DE 02/12/2026 - RESUMO DA VISAO GERAL
+Se o painel ja foi instalado, nao e preciso reinstalar suas tabelas ou alterar
+credenciais, autenticacao, middleware, conexao ou permissoes.
+1) Executar sql/producao_formula_resumo_bi.sql no banco pelo fluxo habitual.
+   Funcao SELECT SECURITY INVOKER; reutiliza o indice de periodo ja existente.
+2) Atualizar somente producao_formula_painel.py na pasta da API. O instalador
+   abaixo continua fazendo backup e essa copia, sem duplicar o registro.
+3) Reiniciar a API pelo procedimento habitual.
+4) Testar o mesmo POST com ?resumo=1 e corpo explicito, por exemplo:
+   {"inicio":"2026-11-01","fim":"2026-11-30","produto_produzido":[],
+    "codigo_formula_ordem":[],"ordem_producao":[],"faixa":null}
+   Deve retornar contract=eficiencia-mistura-resumo-v1, summary.eficiencia_mistura,
+   meta=100, context com as mesmas datas e importado_em; nao retorna items/options.
+   Referencia: 6839 ordens, 174 aprovadas, 6665 reprovadas, value=2.5442316128.
+   Historico: acrescentar &agrupamento=mes, semana ou dia; somente sob demanda.
+   Server-Timing: pf_resumo_sql. Sem ?resumo=1, o painel permanece identico.
+5) Publicar o frontend SOMENTE depois dessa verificacao. Esta alteracao nao
+   publica, instala no servidor ou reinicia servicos automaticamente.
+
+O POST anterior instalado ignora parametros desconhecidos: se responder com
+contract=producao-formula-painel-v2 ao pedido de resumo, ainda falta atualizar
+o modulo Python. A Visao Geral informa o erro e nao baixa ordens/ingredientes.
+
 O QUE MUDA
 A tela passa a fazer uma consulta agregada ao PostgreSQL, em vez de baixar
 todas as ordens e todos os ingredientes em centenas de chamadas.

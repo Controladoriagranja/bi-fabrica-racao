@@ -19,7 +19,8 @@ window.ProducaoFormulaData = (() => {
     return {...classify(value),source:fromSource?'origin':'calculated'};
   }
   const itemDeviation=item=>item.desvio||deviation(item.uso_kg,item.quantidade_calculo,item.diferenca_percentual);
-  const efficiencyTarget=100,rejectionLimit=3;
+  const efficiencyTarget=50,rejectionLimit=3;
+  const classifyEfficiency=value=>classify(Number.isFinite(value)?(value-efficiencyTarget)/efficiencyTarget*100:null);
   function orderEfficiency(items){
     let invalid=0,errors=0;
     for(const item of items){const d=itemDeviation(item);if(d.value===null)invalid++;else if(Math.abs(d.value)>=rejectionLimit)errors++;}
@@ -163,5 +164,5 @@ window.ProducaoFormulaData = (() => {
     const apiDone=now(),rows=normalize(raw);reconcile(rows,after);assertSession();
     return {rows,context:after,assertSession,timings:{apiMs:Math.round(apiDone-started),validationMs:Math.round(now()-apiDone),totalMs:Math.round(now()-started),requests}};
   }
-  return Object.freeze({orderEfficiency,efficiencyTarget,rejectionLimit,bands,classify,deviation,occurrences,ingredientTotals,normalize,summary,reconcile,matches,options,ingredients,evolution,load});
+  return Object.freeze({orderEfficiency,efficiencyTarget,classifyEfficiency,rejectionLimit,bands,classify,deviation,occurrences,ingredientTotals,normalize,summary,reconcile,matches,options,ingredients,evolution,load});
 })();

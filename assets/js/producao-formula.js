@@ -43,8 +43,9 @@
   function renderMix(result){
     const mix=result?.eficiencia_mistura;
     E('pfMixValue').textContent=percent(mix?.value);
+    E('pfMixHero').dataset.band=D.classifyEfficiency(mix?.value).status;
     for(const band of D.bands){const suffix=bandIds[band.key];E('pf'+suffix).textContent=result?num(result.occurrences.counts[band.key],0):'—';E('pf'+suffix+'Pct').textContent=result?`${result.occurrences.percentages[band.key]===null?'—':num(result.occurrences.percentages[band.key],0)+'%'} das ocorrências válidas`:'—';}
-    const example=mix?.value==null?'Sem ordens neste recorte; eficiência indisponível.':`Recorte atual: ${mix.approvedOrders} ordens aprovadas / ${mix.totalOrders} ordens totais × 100 = ${percent(mix.value)}. Reprovadas por desvio: ${mix.rejectedOrders}; sem base e sem erro comprovado: ${mix.unavailableOrders}. Meta: 100%.`;
+    const example=mix?.value==null?'Sem ordens neste recorte; eficiência indisponível.':`Recorte atual: ${mix.approvedOrders} ordens aprovadas / ${mix.totalOrders} ordens totais × 100 = ${percent(mix.value)}. Reprovadas por desvio: ${mix.rejectedOrders}; sem base e sem erro comprovado: ${mix.unavailableOrders}. Meta: ${D.efficiencyTarget}%.`;
     const values=filters.values(),filterContext=`Filtros: ${date(E('pfStart').value)} a ${date(E('pfEnd').value)} · Produto: ${values.produto_produzido?.join(', ')||'Todos'} · Fórmula: ${values.codigo_formula_ordem?.join(', ')||'Todas'} · Ordens selecionadas: ${values.ordem_producao?.length>10?values.ordem_producao.length+' selecionadas':values.ordem_producao?.join(', ')||'Todas'}.`;
     FormulaRegistry.updateMixingContext({example,filterContext,importContext:`Última importação: ${snapshot?.context.importado_em?formatarDataHoraBR(snapshot.context.importado_em):'—'}.`});
   }
@@ -75,6 +76,7 @@
   function state(value,error=false){E('pfState').hidden=!value;E('pfState').textContent=value||'';E('pfState').dataset.state=error?'error':'info';E('pfState').setAttribute('role',error?'alert':'status');}
   function enabled(value){for(const id of ['pfStart','pfEnd','pfIngredientSearch','pfIngredientSort','limparFormulaFiltros'])E(id).disabled=!value;for(const field of fields)filters.getState(field).button.disabled=!value;sortHeaders.forEach(header=>header.querySelector('button').disabled=!value);bandButtons.forEach(button=>button.disabled=!value);E('pfClearBands').disabled=!value||!activeBands.size;}
   function clear(){
+    E('pfOrderDeviation').hidden=true;E('pfOrderDeviation').textContent='';
     selectedCount=0;analytics={items:[],days:[]};updateBandSelection();for(const id of ['pfNet','pfGross','pfOrders','pfDifference','pfUpdated'])E(id).textContent='—';renderMix(null);
     message('pfIngredients','Aguardando dados válidos.',14);E('pfIngredientTotals').replaceChildren();E('pfIngredientCount').textContent='';
     for(const chart of [mixIngredientAxis,distributionAxis,differenceChart,mixEvolutionChart,mixIngredientsChart])chart?.clear();
@@ -91,6 +93,10 @@
       analytics={items:result.items,days:result.days};selectedCount=result.summary.ordens;updateBandSelection();
       renderMix(result.summary);
       E('pfNet').textContent=num(result.summary.peso_liquido,0);E('pfGross').textContent=num(result.summary.peso_bruto,0);E('pfOrders').textContent=num(selectedCount,0);E('pfDifference').textContent=num(result.summary.desvio_calculo_kg,0);
+      const orderDeviation=E('pfOrderDeviation'),stats=result.summary.occurrences;
+      orderDeviation.hidden=selectedCount!==1;
+      orderDeviation.textContent=selectedCount===1?`Soma dos desvios dos ingredientes: ${stats.valid?percent(stats.sum):'—'}${stats.invalid?' · '+num(stats.invalid,0)+' sem base':''}`:'';
+      orderDeviation.title='Soma assinada dos Dif % válidos dos ingredientes da ordem. Não é a eficiência nem o desvio percentual do peso total.';
       E('pfUpdated').textContent=result.context.importado_em?formatarDataHoraBR(result.context.importado_em):'—';
       state(selectedCount?'':'Nenhuma ordem nos filtros selecionados.');renderIngredients();drawCharts();diagnostics={...result.timings,renderMs:Math.round(performance.now()-started),orders:selectedCount};
     }catch(error){if(id===viewId&&generation===loadId&&error.name!=='AbortError')fail(error);}
@@ -128,10 +134,10 @@
     mixEvolutionChart??=chartInit('pfMixEvolution');
     const oldZoom=mixEvolutionChart.getOption?.()?.dataZoom?.[0],zoom=oldZoom?{start:oldZoom.start,end:oldZoom.end}:{};
     mixEvolutionChart.setOption({animation:false,textStyle:{fontFamily:font},grid:{left:65,right:24,top:24,bottom:65},
-      tooltip:{...tooltip,formatter:params=>{const row=days[params[0].dataIndex],m=row.eficiencia_mistura;return `${date(row.data)}\nEficiência: ${percent(m.value)}\nOrdens: ${m.totalOrders}\nAprovadas: ${m.approvedOrders}\nReprovadas: ${m.rejectedOrders}\nSem base e sem erro comprovado: ${m.unavailableOrders}\nMeta: 100%\n${occurrenceText(row.occurrences)}\nSem base: ${row.occurrences.invalid}`;}},
-      xAxis:{...axis,type:'category',data:days.map(row=>date(row.data))},yAxis:{...axis,type:'value',min:0,max:D.efficiencyTarget,axisLabel:{...axis.axisLabel,formatter:v=>percent(v)}},
+      tooltip:{...tooltip,formatter:params=>{const row=days[params[0].dataIndex],m=row.eficiencia_mistura;return `${date(row.data)}\nEficiência: ${percent(m.value)}\nOrdens: ${m.totalOrders}\nAprovadas: ${m.approvedOrders}\nReprovadas: ${m.rejectedOrders}\nSem base e sem erro comprovado: ${m.unavailableOrders}\nMeta: ${D.efficiencyTarget}%\n${occurrenceText(row.occurrences)}\nSem base: ${row.occurrences.invalid}`;}},
+      xAxis:{...axis,type:'category',data:days.map(row=>date(row.data))},yAxis:{...axis,type:'value',min:0,max:100,axisLabel:{...axis.axisLabel,formatter:v=>percent(v)}},
       dataZoom:[{type:'slider',height:16,bottom:10,...zoom,...(dark?{fillerColor:'rgba(183,182,232,.2)',handleStyle:{color:neutral}}:{})}],
-      series:[{name:'Eficiência de Mistura',type:'line',smooth:.25,smoothMonotone:'x',connectNulls:false,symbolSize:6,lineStyle:{color:neutral},itemStyle:{color:neutral},markLine:{silent:true,symbol:['none','none'],label:{show:true,formatter:'Meta: 100%',position:'insideEndBottom',color:color('--foreground')},lineStyle:{color:color('--muted-foreground'),type:'dotted'},data:[{yAxis:D.efficiencyTarget}]},data:days.map(row=>row.eficiencia_mistura.value)}]},true);
+      series:[{name:'Eficiência de Mistura',type:'line',smooth:.25,smoothMonotone:'x',connectNulls:false,symbolSize:6,lineStyle:{color:neutral},itemStyle:{color:neutral},markLine:{silent:true,symbol:['none','none'],label:{show:true,formatter:`Meta: ${D.efficiencyTarget}%`,position:'insideEndBottom',color:color('--foreground')},lineStyle:{color:color('--muted-foreground'),type:'dotted'},data:[{yAxis:D.efficiencyTarget}]},data:days.map(row=>({value:row.eficiencia_mistura.value,itemStyle:{color:bandColor(D.classifyEfficiency(row.eficiencia_mistura.value).status)||color('--muted-foreground')}}))}]},true);
     const ranked=visibleIngredients.filter(i=>i.stats.valid).sort((a,b)=>b.stats.absoluteMean-a.stats.absoluteMean||a.codigo_item.localeCompare(b.codigo_item));
     const distribution=[...ranked].sort((a,b)=>b.stats.percentages.alert-a.stats.percentages.alert||b.stats.percentages.outside-a.stats.percentages.outside||a.codigo_item.localeCompare(b.codigo_item));
     mixIngredientsChart??=chartInit('pfMixIngredients');mixIngredientAxis??=chartInit('pfMixIngredientAxis');differenceChart??=chartInit('pfDifferences');distributionAxis??=chartInit('pfDistributionAxis');

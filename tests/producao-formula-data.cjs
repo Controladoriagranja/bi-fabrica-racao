@@ -10,7 +10,7 @@ const bad=D.normalize([order(20,[item(20,1,10),item(21,2,-10)])]);assert.equal(D
 const example=D.normalize(Array.from({length:500},(_,i)=>order(i+1,[item(i+1,1,i<492?3:0)])));const e=D.summary(example).eficiencia_mistura;assert.equal(e.approvedOrders,8);assert.equal(e.rejectedOrders,492);assert.equal(e.value,1.6);
 const invalid=D.normalize([order(30,[{...item(30),quantidade_calculo:0}]),order(31,[]),order(32,[{...item(32),quantidade_calculo:null}]),order(33,[item(33,1,0)])]);const inv=D.summary(invalid).eficiencia_mistura;assert.equal(inv.unavailableOrders,3);assert.equal(inv.totalOrders,4);assert.equal(inv.approvedOrders,1);assert.equal(inv.value,25);
 const invalidAndBad=D.normalize([order(34,[item(34,1,3),{...item(35,2),quantidade_calculo:0}])]);assert.equal(D.summary(invalidAndBad).eficiencia_mistura.rejectedOrders,1);
-assert.equal(D.summary([]).eficiencia_mistura.value,null);assert.equal(D.efficiencyTarget,100);assert.equal(D.rejectionLimit,3);
+assert.equal(D.summary([]).eficiencia_mistura.value,null);assert.equal(D.efficiencyTarget,50);assert.equal(D.rejectionLimit,3);
 const unequalDays=D.normalize([order(40,[item(40,1,0)]),{...order(41,[item(41,1,3)]),data_producao:'2026-11-03'},{...order(42,[item(42,1,-3)]),data_producao:'2026-11-03'}]);assert.ok(Math.abs(D.summary(unequalDays).eficiencia_mistura.value-100/3)<1e-10);const days=D.evolution(unequalDays);assert.equal(days[0].eficiencia_mistura.value,100);assert.equal(days[1].eficiencia_mistura.value,0);
 assert.equal(D.matches(rows[0],{ordem_producao:['0001']}),true);assert.equal(D.matches(rows[0],{ordem_producao:['0002']}),false);assert.equal(D.matches(rows[0],{fim:'2026-11-01'}),false);assert.equal(rows[0].ordem_producao,'0001');assert.equal(JSON.stringify(input),original);
 assert.equal(D.deviation(110,100,-2).value,-2);assert.equal(D.deviation(110,100,null).value,10);assert.equal(D.deviation(0,0,0).value,null);
@@ -48,3 +48,6 @@ const pagination=(table,data,page,total)=>({esquema:'fabrica_racao',tabela:table
   const empty=await D.load({get:async(endpoint,params)=>{const table=endpoint.split('/').at(-1);return table.includes('contexto')?pagination(table,[emptyContext],1,1):pagination(table,[],params.pagina,0);},token:()=>session});assert.equal(empty.rows.length,0);
   console.log('PASS: separate order/item sums, source percentages/differences, repeated ingredient positions, filters, paging, completeness, version changes, session changes and empty data.');
 })().catch(error=>{console.error(error);process.exitCode=1;});
+
+for(const [value,status] of [[50,'within'],[49.5,'within'],[50.5,'within'],[49,'acceptable'],[51,'acceptable'],[48,'outside'],[52,'outside'],[47.49,'alert'],[52.51,'alert'],[0,'alert'],[100,'alert'],[null,'unavailable']])assert.equal(D.classifyEfficiency(value).status,status);
+for(const value of [-5.01,5.01])assert.equal(D.classify(value).status,'alert');

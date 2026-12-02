@@ -9,7 +9,7 @@
   <link rel="stylesheet" href="assets/css/app.css?v=20261118-filtros-indicador">
   <link rel="stylesheet" href="assets/css/mobile-filters.css?v=20261118-cabecalhos">
   <link rel="stylesheet" href="assets/css/indicator-formulas.css?v=20261106-fx">
-  <link rel="stylesheet" href="assets/css/producao-formula.css?v=0544d6de29d8">
+  <link rel="stylesheet" href="assets/css/producao-formula.css?v=3edc49d929fd">
 </head>
 <body data-page="producao-formula" class="formula-report">
 <main class="app-shell">
@@ -26,7 +26,7 @@
   </section>
   <div id="pfState" class="pf-state" role="status">Carregando dados reais pela API…</div>
   <section class="card pf-mix-hero" id="pfMixHero" aria-labelledby="pfMixTitle">
-    <h2 id="pfMixTitle">Eficiência de Mistura (%)</h2><strong id="pfMixValue" aria-live="polite">—</strong><span class="pf-efficiency-target">Meta: 100%</span>
+    <h2 id="pfMixTitle">Eficiência de Mistura (%)</h2><strong id="pfMixValue" aria-live="polite">—</strong><span class="pf-efficiency-target">Meta: 50%</span>
     <div class="pf-band-legend"><span>Faixas de desvio dos ingredientes</span><div data-band-legend></div></div>
     <span data-formula-mount="pf.mixing"></span>
   </section>
@@ -34,7 +34,7 @@
     <article class="card"><div><h2>Peso bruto (kg)</h2><span data-formula-mount="pf.orders"></span></div><strong id="pfGross">—</strong></article>
     <article class="card"><div><h2>Produção líquida (kg)</h2><span data-formula-mount="pf.orders"></span></div><strong id="pfNet">—</strong></article>
     <article class="card"><div><h2>Ordens de produção</h2><span data-formula-mount="pf.orders"></span></div><strong id="pfOrders">—</strong></article>
-    <article class="card"><div><h2>Desvio realizado − cálculo (kg)</h2><span data-formula-mount="pf.impact"></span></div><strong id="pfDifference">—</strong></article>
+    <article class="card"><div><h2>Desvio realizado − cálculo (kg)</h2><span data-formula-mount="pf.impact"></span></div><strong id="pfDifference">—</strong><span id="pfOrderDeviation" class="pf-order-deviation" hidden></span></article>
     <article class="card pf-band-card" data-band="within"><div><h2>Ingredientes menor ou igual a 1%</h2><span data-formula-mount="pf.within"></span></div><strong id="pfWithin">—</strong><p id="pfWithinPct">—</p><small>ABS(Dif %) ≤ 1%</small></article>
     <article class="card pf-band-card" data-band="acceptable"><div><h2>Ingredientes entre 1% e 3%</h2><span data-formula-mount="pf.acceptable"></span></div><strong id="pfAcceptable">—</strong><p id="pfAcceptablePct">—</p><small>ABS(Dif %) &gt; 1% a 3%</small></article>
     <article class="card pf-band-card" data-band="outside"><div><h2>Ingredientes entre 3% e 5%</h2><span data-formula-mount="pf.outside"></span></div><strong id="pfOutside">—</strong><p id="pfOutsidePct">—</p><small>ABS(Dif %) &gt; 3% a 5%</small></article>
@@ -46,7 +46,7 @@
     <section class="card pf-section"><header><h2>% dos ingredientes em cada faixa</h2><span data-formula-mount="pf.distribution"></span></header><div class="pf-ingredient-viewport"><div class="pf-ingredient-scroll" tabindex="0" role="region" aria-label="Distribuição por ingrediente"><div id="pfDifferences" class="pf-chart" role="img" aria-label="Percentual de ocorrências em cada faixa por ingrediente"></div></div><div id="pfDistributionAxis" class="pf-ingredient-axis" aria-hidden="true"></div></div></section>
   </div>
     <div class="pf-charts pf-mixing-charts pf-temporal-row">
-    <section class="card pf-section"><header><h2>Eficiência de Mistura ao longo do tempo</h2><span data-formula-mount="pf.mixing"></span></header><div id="pfMixEvolution" class="pf-chart" role="img" aria-label="Percentual de ordens aprovadas de cada dia, com meta de 100%"></div></section>
+    <section class="card pf-section"><header><h2>Eficiência de Mistura ao longo do tempo</h2><span data-formula-mount="pf.mixing"></span></header><div id="pfMixEvolution" class="pf-chart" role="img" aria-label="Percentual de ordens aprovadas de cada dia, com meta de 50%"></div></section>
   </div>
   <section class="card pf-section">
     <header><h2>Fórmula, cálculo e realizado por ingrediente</h2><span data-formula-mount="pf.items"></span></header>
@@ -61,7 +61,7 @@
 <script src="assets/js/mobile-filters.js?v=6912dc69ab34"></script><script src="assets/js/filters.js"></script>
 <script src="assets/vendor/echarts/echarts.min.js"></script>
 <script src="assets/js/producao-formula-panel.js?v=341cf1dcfb34"></script>
-<script src="assets/js/producao-formula-data.js?v=626151f628a5"></script>
-<script src="assets/js/producao-formula-formulas.js?v=f674d17231aa"></script><script src="assets/js/indicator-formulas.js?v=98741218c67d"></script>
-<script src="assets/js/producao-formula.js?v=b377eaff6939"></script><script src="assets/js/sidebar.js?v=31df12cf6944"></script>
+<script src="assets/js/producao-formula-data.js?v=434f97886e82"></script>
+<script src="assets/js/producao-formula-formulas.js?v=f49480ae907a"></script><script src="assets/js/indicator-formulas.js?v=98741218c67d"></script>
+<script src="assets/js/producao-formula.js?v=5f652b5a4791"></script><script src="assets/js/sidebar.js?v=31df12cf6944"></script>
 </body></html>

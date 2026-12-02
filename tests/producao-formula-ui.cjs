@@ -33,13 +33,13 @@ async function scenario(mobile){
   await wait(()=>el('pfNet').textContent==='4.998');
   if(mobile)await wait(()=>!w.document.querySelector('.mobile-filter-apply').disabled);
   assert.equal(requests.length,1);assert.equal(el('pfNet').textContent,'4.998');assert.equal(el('pfOrderRows'),null);assert.ok(el('pf_ordem_producao'));assert.equal(el('pfOrderSearch'),null);assert.equal(el('pfBatches'),null);assert.equal(el('pfOrderDialog'),null);assert.equal(el('pfEvolution'),null);assert.equal(charts.length,5);
-  assert.equal(el('pfMixValue').textContent,'100%');assert.equal(el('pfMixStatus'),null);
+  assert.equal(el('pfMixValue').textContent,'100%');assert.equal(el('pfMixStatus'),null);assert.equal(el('pfMixHero').dataset.band,'alert');assert.equal(el('pfOrderDeviation').hidden,true);
   assert.equal(el('pfIngredients').querySelector('.pf-mix-chip').dataset.band,'acceptable');
   assert.equal(el('pfIngredients').querySelector('tr').children.length,14);
   const headers=[...el('pfIngredients').closest('table').querySelectorAll('thead th')];assert.equal(headers.filter(h=>h.querySelector('button')).length,14);
   for(const header of headers){header.querySelector('button').click();const first=header.getAttribute('aria-sort');assert.ok(['ascending','descending'].includes(first));header.querySelector('button').click();assert.notEqual(header.getAttribute('aria-sort'),first);assert.equal(headers.filter(h=>h.getAttribute('aria-sort')!=='none').length,1);}
   el('pfIngredientSort').value='usage';el('pfIngredientSort').dispatchEvent(new w.Event('change'));assert.equal(headers[4].getAttribute('aria-sort'),'descending');
-  assert.equal(charts[0].option.series[0].markLine.data[0].yAxis,100);assert.equal(charts[0].option.yAxis.min,0);assert.equal(charts[0].option.yAxis.max,100);assert.match(w.document.title,/Eficiência/);assert.equal(charts[0].option.series[0].markArea,undefined);assert.equal(charts[0].option.series[0].smooth,.25);assert.equal(charts[0].option.series[0].smoothMonotone,'x');
+  assert.equal(charts[0].option.series[0].markLine.data[0].yAxis,50);assert.equal(charts[0].option.yAxis.min,0);assert.equal(charts[0].option.yAxis.max,100);assert.match(w.document.title,/Eficiência/);assert.equal(charts[0].option.series[0].markArea,undefined);assert.equal(charts[0].option.series[0].smooth,.25);assert.equal(charts[0].option.series[0].smoothMonotone,'x');
   const formulaButton=el('pfMixHero').querySelector('button[data-formula-id="pf.mixing"]');
   assert.ok(formulaButton);assert.equal(el('pfMixDialog'),null);assert.equal(el('pfMixExplain'),null);
   formulaButton.click();assert.equal(el('indicatorFormulaDialog').open,true);
@@ -68,7 +68,7 @@ async function scenario(mobile){
     await new Promise(r=>setTimeout(r,100));assert.equal(el('pfNet').textContent,'4.998');
     w.document.querySelector('.mobile-filter-apply').click();
   }
-  await wait(()=>el('pfNet').textContent==='98');assert.equal(el('pfGross').textContent,'100');
+  await wait(()=>el('pfNet').textContent==='98');assert.equal(el('pfGross').textContent,'100');assert.equal(el('pfOrderDeviation').hidden,false);assert.ok(el('pfOrderDeviation').textContent.includes('-2,15%'));
   if(mobile)await wait(()=>!w.document.querySelector('.mobile-filter-apply').disabled);
   el('pfReload').click();await wait(()=>el('pfNet').textContent==='98'&&!el('pfReload').disabled);
   assert.equal(w.document.querySelector('#pf_codigo_formula_ordem input[value="F2"]').checked,true);
@@ -92,7 +92,7 @@ async function scenario(mobile){
   el('pfStart').value='2026-11-03';el('pfStart').dispatchEvent(new w.Event('change',{bubbles:true}));
   if(mobile){w.document.querySelector('.mobile-filter-apply').click();}
   try{await wait(()=>el('pfNet').textContent==='—');}catch(error){error.message+=` mobile=${mobile} cards=${el('pfNet').textContent} state=${el('pfState').textContent} dates=${el('pfStart').value}/${el('pfEnd').value}`;throw error;}assert.equal(el('pfNet').textContent,'—');
-  assert.equal(el('pfMixValue').textContent,'—');assert.equal(el('pfMixStatus'),null);
+  assert.equal(el('pfMixValue').textContent,'—');assert.equal(el('pfMixStatus'),null);assert.equal(el('pfMixHero').dataset.band,'unavailable');assert.equal(el('pfOrderDeviation').hidden,true);
   failure=true;el('pfReload').click();await wait(()=>el('pfState').dataset.state==='error');
   assert.equal(el('pfNet').textContent,'—');assert.equal(el('pfStart').disabled,true);assert.equal(el('pfReload').disabled,false);
   assert.match(el('pfState').textContent,/permissão/);
