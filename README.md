@@ -33,4 +33,4 @@ Publicação e cadastro na Central não foram realizados nesta importação.
 
 ## Eficiência de Mistura
 
-Nova tela em `producao-formula-realizado.html`, com cards de ordens/ingredientes, filtros, gráficos e ingredientes por ordem. A integração usa views de leitura e a API existente. Consulte [instalação, regras e conferência](PRODUCAO_FORMULA_REALIZADO.md). As views e os totais foram conferidos no servidor em 30/11/2026, em modo somente leitura. Falta validar o acesso pela Central/Worker e a publicação da tela.
+Tela em `producao-formula-realizado.html`, com eficiência por ordem, filtros, gráficos SVG e ingredientes agrupados. A consulta otimizada agrega no PostgreSQL, abre nos últimos 30 dias disponíveis e consulta outros períodos sob demanda. Instalar primeiro o SQL e a atualização pontual da API do ZIP 9; publicar o frontend somente após conferir a rota. Consulte [regras e validação](PRODUCAO_FORMULA_REALIZADO.md) e [instalação em texto](backend/LEIA-ME-INSTALACAO.txt).

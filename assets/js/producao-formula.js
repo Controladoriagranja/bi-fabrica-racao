@@ -1,8 +1,8 @@
 (() => {
   'use strict';
-  const D=ProducaoFormulaData,E=id=>document.getElementById(id);
+  const D=ProducaoFormulaData,P=ProducaoFormulaPanel,E=id=>document.getElementById(id);
   const fields=[['produto_produzido','Produto'],['codigo_formula_ordem','Fórmula'],['ordem_producao','Número da ordem de produção']].map(([apiKey,label])=>({id:'pf_'+apiKey,apiKey,label,multi:true,search:true}));
-  let snapshot=null,selected=[],request=null,loadId=0,mixIngredientAxis=null,distributionAxis=null,differenceChart=null,mixEvolutionChart=null,mixIngredientsChart=null;
+  let snapshot=null,selectedCount=0,viewId=0,request=null,loadId=0,mixIngredientAxis=null,distributionAxis=null,differenceChart=null,mixEvolutionChart=null,mixIngredientsChart=null;
   let analytics={items:[],days:[]},diagnostics={};
   window.ProducaoFormulaPerformance=Object.freeze({read:()=>JSON.parse(JSON.stringify(diagnostics))});
   const num=(value,digits=2)=>value===null||value===undefined?'—':value.toLocaleString('pt-BR',{minimumFractionDigits:0,maximumFractionDigits:digits});
@@ -14,16 +14,16 @@
   const activeBands=new Set();let visibleIngredients=[];
   const bandButtons=[...document.querySelectorAll('.pf-band-card')].map(card=>{
     const button=text('button','Filtrar ingredientes');button.type='button';button.className='pf-band-toggle';button.dataset.band=card.dataset.band;button.setAttribute('aria-pressed','false');card.append(button);
-    button.onclick=()=>{if(!snapshot)return;try{snapshot.assertSession();const key=card.dataset.band;const wasSelected=activeBands.has(key);activeBands.clear();if(!wasSelected)activeBands.add(key);updateBandSelection();renderIngredients();drawCharts();}catch(error){fail(error);}};
+    button.onclick=()=>{if(!snapshot)return;try{snapshot.assertSession();const key=card.dataset.band;const wasSelected=activeBands.has(key);activeBands.clear();if(!wasSelected)activeBands.add(key);updateBandSelection();void FeedActivity.run(render);}catch(error){fail(error);}};
     return button;
   });
   function updateBandSelection(){
-    visibleIngredients=activeBands.size?D.ingredients(selected.map(order=>({...order,ingredientes:order.ingredientes.filter(item=>activeBands.has(item.desvio.status))})).filter(order=>order.ingredientes.length)):analytics.items;
+    visibleIngredients=analytics.items;
     for(const button of bandButtons){const pressed=activeBands.has(button.dataset.band);button.setAttribute('aria-pressed',String(pressed));button.textContent=pressed?'✓ Selecionado · clique para remover':'Filtrar ingredientes';button.closest('article').classList.toggle('is-selected',pressed);}
     E('pfClearBands').disabled=!snapshot||!activeBands.size;E('pfClearBands').hidden=!activeBands.size;
     E('pfBandHint').textContent=activeBands.size?`Filtrando ocorrências: ${bandButtons.filter(b=>activeBands.has(b.dataset.band)).map(b=>b.closest('article').querySelector('h2').textContent).join(' + ')}. Clique novamente para desmarcar. A eficiência usa todas as ordens dos filtros superiores.`:'Clique nos cards para filtrar os gráficos de ingredientes e a tabela. Selecione uma faixa por vez. A eficiência usa todas as ordens dos filtros superiores.';
   }
-  E('pfClearBands').onclick=()=>{if(!snapshot)return;try{snapshot.assertSession();activeBands.clear();updateBandSelection();renderIngredients();drawCharts();}catch(error){fail(error);}};
+  E('pfClearBands').onclick=()=>{if(!snapshot)return;try{snapshot.assertSession();activeBands.clear();updateBandSelection();void FeedActivity.run(render);}catch(error){fail(error);}};
   let tableSort={key:'usage',direction:'desc'};
   const sortValues={code:r=>r.codigo_item,ingredient:r=>r.ingrediente,formula:r=>r.quantidade_formula,calculation:r=>r.quantidade_calculo,usage:r=>r.uso_kg,differenceSigned:r=>r.diferenca_kg,mean:r=>r.stats.mean,deviation:r=>r.stats.absoluteMean,maximum:r=>r.stats.max,within:r=>r.stats.counts.within,acceptable:r=>r.stats.counts.acceptable,outside:r=>r.stats.counts.outside,alerts:r=>r.stats.counts.alert,orders:r=>r.ordens,difference:r=>r.diferenca_kg===null?null:Math.abs(r.diferenca_kg),alertPct:r=>r.stats.percentages.alert,withinPct:r=>r.stats.percentages.within};
   const sortCollator=new Intl.Collator('pt-BR',{numeric:true,sensitivity:'base'});
@@ -43,44 +43,57 @@
   function renderMix(result){
     const mix=result?.eficiencia_mistura;
     E('pfMixValue').textContent=percent(mix?.value);
-    for(const band of D.bands){const suffix=bandIds[band.key];E('pf'+suffix).textContent=result?num(result.occurrences.counts[band.key],0):'—';E('pf'+suffix+'Pct').textContent=result?`${result.occurrences.percentages[band.key]===null?'?':num(result.occurrences.percentages[band.key],0)+'%'} das ocorrências válidas`:'—';}
+    for(const band of D.bands){const suffix=bandIds[band.key];E('pf'+suffix).textContent=result?num(result.occurrences.counts[band.key],0):'—';E('pf'+suffix+'Pct').textContent=result?`${result.occurrences.percentages[band.key]===null?'—':num(result.occurrences.percentages[band.key],0)+'%'} das ocorrências válidas`:'—';}
     const example=mix?.value==null?'Sem ordens neste recorte; eficiência indisponível.':`Recorte atual: ${mix.approvedOrders} ordens aprovadas / ${mix.totalOrders} ordens totais × 100 = ${percent(mix.value)}. Reprovadas por desvio: ${mix.rejectedOrders}; sem base e sem erro comprovado: ${mix.unavailableOrders}. Meta: 100%.`;
-    const values=filters.values(),filterContext=`Filtros: ${date(E('pfStart').value)} a ${date(E('pfEnd').value)} · Produto: ${values.produto_produzido?.join(', ')||'Todos'} · Fórmula: ${values.codigo_formula_ordem?.join(', ')||'Todas'} · Ordens selecionadas: ${values.ordem_producao?.join(', ')||'Todas'}.`;
+    const values=filters.values(),filterContext=`Filtros: ${date(E('pfStart').value)} a ${date(E('pfEnd').value)} · Produto: ${values.produto_produzido?.join(', ')||'Todos'} · Fórmula: ${values.codigo_formula_ordem?.join(', ')||'Todas'} · Ordens selecionadas: ${values.ordem_producao?.length>10?values.ordem_producao.length+' selecionadas':values.ordem_producao?.join(', ')||'Todas'}.`;
     FormulaRegistry.updateMixingContext({example,filterContext,importContext:`Última importação: ${snapshot?.context.importado_em?formatarDataHoraBR(snapshot.context.importado_em):'—'}.`});
   }
   const message=(id,value,colspan)=>{const row=document.createElement('tr'),cell=text('td',value);cell.colSpan=colspan;row.append(cell);E(id).replaceChildren(row);};
   for(const field of fields){const host=document.createElement('div');host.className='filter-field';const control=document.createElement('div');control.id=field.id;control.className='checkbox-multiselect';host.append(text('span',field.label),control);E('pfFilters').append(host);}
   class FormulaFilters extends FilterController {
     buildMulti(field){const state=super.buildMulti(field);state?.search?.setAttribute('aria-label','Buscar em '+field.label);return state;}
+    renderMultiOptions(field,options,selected){
+      if(field.apiKey!=='ordem_producao'||options.length<=500){const state=this.getState(field);state.pfVirtual=false;return super.renderMultiOptions(field,options,selected);}
+      const state=this.buildMulti(field),available=new Set(options.map(o=>o.value));state.pfVirtual=true;state.options=options;state.displayOptions=options;
+      state.selected=new Set([...(selected===undefined?state.selected:selected)].filter(v=>available.has(v)));state.button.disabled=false;this.applySearch(field);this.updateButton(field);
+    }
+    applySearch(field){
+      const state=this.getState(field);if(!state.pfVirtual)return super.applySearch(field);
+      const query=normalize(state.search?.value),matches=state.options.filter(o=>normalize(o.label).includes(query)),shown=matches.slice(0,200);
+      state.list.replaceChildren();
+      const row=(label,value,all=false)=>{const host=document.createElement('label'),input=document.createElement('input');host.className='checkbox-option';host.dataset.filterOption='';host.dataset.filterLabel=label;input.type='checkbox';if(all){input.dataset.all='';input.checked=state.selected.size===state.options.length;input.indeterminate=state.selected.size>0&&!input.checked;}else{input.value=value;input.checked=state.selected.has(value);}host.append(input,text('span',label));state.list.append(host);
+        input.onchange=async()=>{if(this.silent)return;if(all){state.selected=input.checked?new Set(state.options.map(o=>o.value)):new Set();}else if(input.checked)state.selected.add(value);else state.selected.delete(value);this.updateButton(field);this.applySearch(field);await this.emitChange();};};
+      row('Selecionar tudo','',true);shown.forEach(o=>row(o.label,o.value));
+      const note=text('p',matches.length>200?`Mostrando 200 de ${num(matches.length,0)} resultados. Refine a busca para localizar outra ordem.`:matches.length?'':'Nenhum resultado');note.className='pf-order-results';note.setAttribute('role','status');if(note.textContent)state.list.append(note);
+    }
     normalizeOptions(_,items){return items;}
     loadOptions(options){return FeedActivity.run(()=>super.loadOptions(options));}
     clearMobileFilters(){this.clear();activeBands.clear();resetDates();E('pfIngredientSearch').value='';}
   }
-  const filters=new FormulaFilters({fields,contextProvider:()=>({inicio:E('pfStart').value,fim:E('pfEnd').value}),
-    optionsProvider:async current=>snapshot?D.options(snapshot.rows,current,fields.map(field=>field.apiKey)):{},onChange:()=>FeedActivity.run(render)});
+  const filters=new FormulaFilters({fields,contextProvider:()=>({inicio:E('pfStart').value,fim:E('pfEnd').value,faixa:[...activeBands][0]||null}),
+    optionsProvider:async current=>!snapshot?{}:(!current.inicio||!current.fim||current.inicio>current.fim)?snapshot.options:(await P.query(current,{signal:request?.signal})).options,onChange:()=>FeedActivity.run(render)});
   function state(value,error=false){E('pfState').hidden=!value;E('pfState').textContent=value||'';E('pfState').dataset.state=error?'error':'info';E('pfState').setAttribute('role',error?'alert':'status');}
   function enabled(value){for(const id of ['pfStart','pfEnd','pfIngredientSearch','pfIngredientSort','limparFormulaFiltros'])E(id).disabled=!value;for(const field of fields)filters.getState(field).button.disabled=!value;sortHeaders.forEach(header=>header.querySelector('button').disabled=!value);bandButtons.forEach(button=>button.disabled=!value);E('pfClearBands').disabled=!value||!activeBands.size;}
   function clear(){
-    selected=[];analytics={items:[],days:[]};updateBandSelection();for(const id of ['pfNet','pfGross','pfOrders','pfDifference','pfUpdated'])E(id).textContent='—';renderMix(null);
+    selectedCount=0;analytics={items:[],days:[]};updateBandSelection();for(const id of ['pfNet','pfGross','pfOrders','pfDifference','pfUpdated'])E(id).textContent='—';renderMix(null);
     message('pfIngredients','Aguardando dados válidos.',14);E('pfIngredientTotals').replaceChildren();E('pfIngredientCount').textContent='';
     for(const chart of [mixIngredientAxis,distributionAxis,differenceChart,mixEvolutionChart,mixIngredientsChart])chart?.clear();
   }
   function fail(error){snapshot=null;enabled(false);clear();state(error.message||'Não foi possível consultar a produção.',true);}
-  function resetDates(){if(!snapshot)return;const c=snapshot.context;E('pfStart').value=c.relatorio_inicio||c.inicio||'';E('pfEnd').value=c.relatorio_fim||c.fim||'';}
-  function render(){
-    if(!snapshot)return;const started=performance.now();
+  function resetDates(){if(!snapshot)return;const c=snapshot.context;E('pfStart').value=c.padrao_inicio||c.relatorio_inicio||c.inicio||'';E('pfEnd').value=c.padrao_fim||c.relatorio_fim||c.fim||'';}
+  async function render(){
+    if(!snapshot)return;const started=performance.now(),id=++viewId,generation=loadId;
     try{
       snapshot.assertSession();const inicio=E('pfStart').value,fim=E('pfEnd').value;
       if(!inicio||!fim||inicio>fim){clear();state('Informe um período válido.',true);return;}
-      const currentFilters={...filters.values(),inicio,fim};
-      selected=snapshot.rows.filter(row=>D.matches(row,currentFilters));
-      analytics={items:D.ingredients(selected),days:D.evolution(selected)};
-      updateBandSelection();
-      const result=D.summary(selected),context=snapshot.context;renderMix(result);
-      E('pfNet').textContent=num(result.peso_liquido,0);E('pfGross').textContent=num(result.peso_bruto,0);E('pfOrders').textContent=num(result.ordens,0);E('pfDifference').textContent=num(result.desvio_calculo_kg,0);
-      E('pfUpdated').textContent=context.importado_em?formatarDataHoraBR(context.importado_em):'—';
-      state(selected.length?'':'Nenhuma ordem nos filtros selecionados.');renderIngredients();drawCharts();diagnostics.renderMs=Math.round(performance.now()-started);
-    }catch(error){fail(error);}
+      const result=await P.query({...filters.values(),inicio,fim,faixa:[...activeBands][0]||null},{signal:request?.signal});
+      if(id!==viewId||generation!==loadId)return;result.assertSession();snapshot=result;
+      analytics={items:result.items,days:result.days};selectedCount=result.summary.ordens;updateBandSelection();
+      renderMix(result.summary);
+      E('pfNet').textContent=num(result.summary.peso_liquido,0);E('pfGross').textContent=num(result.summary.peso_bruto,0);E('pfOrders').textContent=num(selectedCount,0);E('pfDifference').textContent=num(result.summary.desvio_calculo_kg,0);
+      E('pfUpdated').textContent=result.context.importado_em?formatarDataHoraBR(result.context.importado_em):'—';
+      state(selectedCount?'':'Nenhuma ordem nos filtros selecionados.');renderIngredients();drawCharts();diagnostics={...result.timings,renderMs:Math.round(performance.now()-started),orders:selectedCount};
+    }catch(error){if(id===viewId&&generation===loadId&&error.name!=='AbortError')fail(error);}
   }
   function renderIngredients(){
     const query=normalize(E('pfIngredientSearch').value),rows=visibleIngredients.filter(row=>!query||normalize(row.codigo_item+' '+row.ingrediente).includes(query));
@@ -105,7 +118,7 @@
   }
   function chartInit(id){return echarts.init(E(id),null,{renderer:'svg'});}
   function drawCharts(){
-    if(!selected.length){for(const chart of [mixIngredientAxis,distributionAxis,differenceChart,mixEvolutionChart,mixIngredientsChart])chart?.clear();return;}
+    if(!selectedCount){for(const chart of [mixIngredientAxis,distributionAxis,differenceChart,mixEvolutionChart,mixIngredientsChart])chart?.clear();return;}
     const style=getComputedStyle(document.body),color=name=>style.getPropertyValue(name).trim(),font=style.fontFamily;
     const dark=document.documentElement.dataset.theme==='dark',neutral=color('--pf-series-neutral');
     const bandColor=key=>color('--pf-band-'+key),intensity=value=>bandColor(D.classify(value).status)||color('--muted-foreground');
@@ -137,21 +150,20 @@
       label:{show:true,position:'inside',color:['acceptable','outside'].includes(band.key)?'#101015':'#ffffff',fontSize:10,formatter:p=>{const width=E('pfDifferences').clientWidth,plot=width-Math.min(170,Math.max(105,width*.30))-65,label=percent(p.value);return plot*p.value/100>=label.length*6+8?label:'';}},labelLayout:{hideOverlap:true},data:distribution.map(i=>i.stats.percentages[band.key])})),row=>`${row.codigo_item} · ${row.ingrediente}\nOcorrências válidas: ${row.stats.valid} · Ordens: ${row.ordens}\n${occurrenceText(row.stats)}\nDiferença acumulada (origem): ${num(row.diferenca_kg)} kg\nRealizado − cálculo: ${num(row.desvio_calculo_kg)} kg\nDesvio médio absoluto: ${percent(row.stats.absoluteMean)}\nSem base: ${row.stats.invalid}`);
   }
   async function load(){
-    const started=performance.now();
-    const previous=snapshot?{values:filters.values(),inicio:E('pfStart').value,fim:E('pfEnd').value}:null;
-    const id=++loadId;request?.abort();request=new AbortController();snapshot=null;enabled(false);clear();state('Consultando ordens e ingredientes…');E('pfReload').disabled=true;
+    const previous=snapshot?{...filters.values(),inicio:E('pfStart').value,fim:E('pfEnd').value}:null;
+    const id=++loadId;++viewId;request?.abort();request=new AbortController();snapshot=null;P.clear();enabled(false);clear();state('Consultando resumo de produção…');E('pfReload').disabled=true;
     const finish=ApiActivity.begin();
     try{
-      const result=await D.load({signal:request.signal,onProgress:(count,total)=>{if(id===loadId)state(`Carregando ordens: ${num(count,0)} de ${num(total,0)}…`);}});
+      let initial=previous||{};
+      if(!previous){const q=new URLSearchParams(location.search),inicio=q.get('data_inicio'),fim=q.get('data_fim');if(q.get('origem')==='visao-geral'&&/^\d{4}-\d{2}-\d{2}$/.test(inicio||'')&&/^\d{4}-\d{2}-\d{2}$/.test(fim||'')&&inicio<=fim)initial={inicio,fim};}
+      const result=await P.query({...initial,faixa:[...activeBands][0]||null},{signal:request.signal});
       if(id!==loadId)return;snapshot=result;
-      const c=result.context;E('pfStart').min=c.inicio&&c.relatorio_inicio?[c.inicio,c.relatorio_inicio].sort()[0]:c.inicio||'';E('pfEnd').max=c.fim&&c.relatorio_fim?[c.fim,c.relatorio_fim].sort().at(-1):c.fim||'';
-      if(previous){E('pfStart').value=previous.inicio;E('pfEnd').value=previous.fim;}else resetDates();
-      filters.clear();if(previous)for(const field of fields)filters.set(field.apiKey,previous.values[field.apiKey]||[]);
+      const c=result.context;E('pfStart').min=c.inicio||'';E('pfEnd').max=c.fim||'';
+      E('pfStart').value=c.relatorio_inicio||'';E('pfEnd').value=c.relatorio_fim||'';
+      filters.clear();if(previous)for(const field of fields)filters.set(field.apiKey,previous[field.apiKey]||[]);
       await filters.loadOptions({preserve:!!previous});if(id!==loadId)return;enabled(true);
-      if(!result.rows.length){clear();state('Nenhuma ordem importada para empresa 1 e unidade 53.');return;}
-      render();
-      diagnostics={...diagnostics,...result.timings,readyMs:Math.round(performance.now()-started),orders:result.rows.length};
-      console.info('[Produção Fórmula] tempos em ms',window.ProducaoFormulaPerformance.read());
+      if(!c.fim){clear();state('Nenhuma ordem importada para empresa 1 e unidade 53.');return;}
+      await render();console.info('[Eficiência de Mistura] tempos em ms',window.ProducaoFormulaPerformance.read());
     }catch(error){if(id===loadId&&error.name!=='AbortError')fail(error);}
     finally{finish();if(id===loadId)E('pfReload').disabled=false;}
   }

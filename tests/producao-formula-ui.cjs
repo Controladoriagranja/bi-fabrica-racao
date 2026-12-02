@@ -14,19 +14,25 @@ async function scenario(mobile){
   w.HTMLDialogElement.prototype.showModal=function(){this.setAttribute('open','');};
   w.HTMLDialogElement.prototype.close=function(){this.removeAttribute('open');this.dispatchEvent(new w.Event('close'));};
   const charts=[];w.echarts={init(host,theme,options){assert.equal(options.renderer,'svg');const chart={setOption(value){this.option=value;},clear(){this.option=null;},resize(){}};charts.push(chart);return chart;}};
-  const files=['config.js','api.js','date-time.js','theme.js','consumo-racao-activity.js','mobile-filters.js','filters.js','producao-formula-data.js','producao-formula-formulas.js','indicator-formulas.js'];
+  const files=['config.js','api.js','date-time.js','theme.js','consumo-racao-activity.js','mobile-filters.js','filters.js','producao-formula-data.js','producao-formula-panel.js','producao-formula-formulas.js','indicator-formulas.js'];
   for(const file of files)vm.runInContext(fs.readFileSync(path.join(root,'assets/js',file),'utf8'),ctx);
   const raw=Array.from({length:51},(_,i)=>({ordem_id:String(i+1),empresa_codigo:'1',unidade_codigo:'53',data_producao:'2026-11-02',ordem_producao:'000'+(i+1),codigo_formula_ordem:i===0?'F2':'F1',sequencia_ordem:'1',produto_produzido:i===0?'Produto B':'Produto A',batches:1,peso_bruto:100,peso_liquido:98,percentual_quebra:100,percentual_quebra_real:.07,diferenca_ordem:-3,
     ingredientes:[{id:String(i+1),posicao_item:1,codigo_formula_item:'F1',sequencia_item:'1',codigo_item:'MP1',ingrediente:'Teste <sem HTML>',quantidade_formula:45.25,quantidade_calculo:46.5,uso_kg:49,percentual_uso:28.38,diferenca_kg:-7.25,diferenca_percentual:-2.15}]}));
   const context={...w.ProducaoFormulaData.summary(w.ProducaoFormulaData.normalize(raw)),contrato:'producao-formula-v1',empresa_codigo:'1',unidade_codigo:'53',versao_dados:'test-v1',inicio:'2026-11-02',fim:'2026-11-02',relatorio_inicio:'2026-11-01',relatorio_fim:'2026-11-30',importado_em:'2026-11-30T12:00:00-03:00'};
   w.getPortalToken=()=> 'test-session';
   let failure=false;
-  w.apiGet=async(endpoint,params)=>{if(failure)throw Error('Sem permissão de leitura');const table=endpoint.split('/').at(-1),rows=table.includes('contexto')?[context]:raw;return {esquema:'fabrica_racao',tabela:table,total:rows.length,total_paginas:1,pagina:params.pagina,tamanho:500,dados:rows};};
+  const requests=[];
+  w.apiGet=async(endpoint,params,options)=>{
+    if(failure)throw Error('Sem permissão de leitura');assert.equal(endpoint,'/api/portal/fabrica_racao/dados/producao_formula_realizado_bi');assert.ok(options.json);requests.push(options.json);
+    const D=w.ProducaoFormulaData,body=options.json,all=D.normalize(raw),inicio=body.inicio||context.relatorio_inicio,fim=body.fim||context.relatorio_fim,current={...body,inicio,fim};
+    const chosen=all.filter(r=>D.matches(r,current)),items=body.faixa?chosen.map(r=>({...r,ingredientes:r.ingredientes.filter(i=>i.desvio.status===body.faixa)})):chosen;
+    return {contract:'producao-formula-painel-v2',empresa_codigo:'1',unidade_codigo:'53',context:{...context,relatorio_inicio:inicio,relatorio_fim:fim,padrao_inicio:context.relatorio_inicio,padrao_fim:context.relatorio_fim},summary:D.summary(chosen),items:D.ingredients(items),days:D.evolution(chosen),options:D.options(all,current)};
+  };
   vm.runInContext(fs.readFileSync(path.join(root,'assets/js/producao-formula.js'),'utf8'),ctx);
   const el=id=>w.document.getElementById(id);
   await wait(()=>el('pfNet').textContent==='4.998');
   if(mobile)await wait(()=>!w.document.querySelector('.mobile-filter-apply').disabled);
-  assert.equal(el('pfNet').textContent,'4.998');assert.equal(el('pfOrderRows'),null);assert.ok(el('pf_ordem_producao'));assert.equal(el('pfOrderSearch'),null);assert.equal(el('pfBatches'),null);assert.equal(el('pfOrderDialog'),null);assert.equal(el('pfEvolution'),null);assert.equal(charts.length,5);
+  assert.equal(requests.length,1);assert.equal(el('pfNet').textContent,'4.998');assert.equal(el('pfOrderRows'),null);assert.ok(el('pf_ordem_producao'));assert.equal(el('pfOrderSearch'),null);assert.equal(el('pfBatches'),null);assert.equal(el('pfOrderDialog'),null);assert.equal(el('pfEvolution'),null);assert.equal(charts.length,5);
   assert.equal(el('pfMixValue').textContent,'100%');assert.equal(el('pfMixStatus'),null);
   assert.equal(el('pfIngredients').querySelector('.pf-mix-chip').dataset.band,'acceptable');
   assert.equal(el('pfIngredients').querySelector('tr').children.length,14);
@@ -47,9 +53,9 @@ async function scenario(mobile){
   assert.equal(charts[3].option.series.length,4);assert.equal(charts[3].option.series[1].data[0],100);
   const withinButton=w.document.querySelector('.pf-band-toggle[data-band="within"]'),regularButton=w.document.querySelector('.pf-band-toggle[data-band="acceptable"]');
   const coefficientBefore=el('pfMixValue').textContent;assert.equal(el('pfClearBands').hidden,true);
-  withinButton.click();assert.equal(el('pfClearBands').hidden,false);assert.equal(withinButton.getAttribute('aria-pressed'),'true');assert.match(el('pfIngredients').textContent,/Nenhum ingrediente/);assert.equal(el('pfMixValue').textContent,coefficientBefore);
-  regularButton.click();assert.equal(withinButton.getAttribute('aria-pressed'),'false');assert.equal(regularButton.getAttribute('aria-pressed'),'true');assert.ok(el('pfIngredients').querySelector('.pf-mix-chip'));assert.equal(el('pfAcceptable').textContent,'51');assert.equal(el('pfMixValue').textContent,coefficientBefore);
-  regularButton.click();assert.equal(regularButton.getAttribute('aria-pressed'),'false');assert.ok(el('pfIngredients').querySelector('.pf-mix-chip'));withinButton.click();el('pfClearBands').click();assert.ok(el('pfIngredients').querySelector('.pf-mix-chip'));assert.equal(withinButton.getAttribute('aria-pressed'),'false');assert.equal(el('pfClearBands').disabled,true);assert.equal(el('pfClearBands').hidden,true);
+  withinButton.click();await wait(()=>/Nenhum ingrediente/.test(el('pfIngredients').textContent));assert.equal(el('pfClearBands').hidden,false);assert.equal(withinButton.getAttribute('aria-pressed'),'true');assert.match(el('pfIngredients').textContent,/Nenhum ingrediente/);assert.equal(el('pfMixValue').textContent,coefficientBefore);
+  regularButton.click();await wait(()=>!!el('pfIngredients').querySelector('.pf-mix-chip'));assert.equal(withinButton.getAttribute('aria-pressed'),'false');assert.equal(regularButton.getAttribute('aria-pressed'),'true');assert.ok(el('pfIngredients').querySelector('.pf-mix-chip'));assert.equal(el('pfAcceptable').textContent,'51');assert.equal(el('pfMixValue').textContent,coefficientBefore);
+  regularButton.click();assert.equal(regularButton.getAttribute('aria-pressed'),'false');assert.ok(el('pfIngredients').querySelector('.pf-mix-chip'));withinButton.click();await wait(()=>/Nenhum ingrediente/.test(el('pfIngredients').textContent));el('pfClearBands').click();await wait(()=>!!el('pfIngredients').querySelector('.pf-mix-chip'));assert.ok(el('pfIngredients').querySelector('.pf-mix-chip'));assert.equal(withinButton.getAttribute('aria-pressed'),'false');assert.equal(el('pfClearBands').disabled,true);assert.equal(el('pfClearBands').hidden,true);
   assert.equal(charts[1].option.series[0].markLine,undefined);
   assert.equal(el('pfFrequency'),null);assert.equal(el('pfMixReal'),null);assert.equal(w.document.querySelector('.pf-source-box'),null);
   for(const button of w.document.querySelectorAll('button[data-formula-id]')){button.click();const section=el('indicatorFormulaDialog').querySelector('[data-formula-section="'+button.dataset.formulaId+'"]');assert.ok(section);assert.equal(section.querySelectorAll('.if-band-table tbody tr').length,4);el('indicatorFormulaDialog').querySelector('.if-close').click();}

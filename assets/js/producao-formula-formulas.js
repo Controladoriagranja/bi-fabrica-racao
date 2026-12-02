@@ -32,7 +32,7 @@ window.FormulaRegistry=(()=>{
   const mixingEntry=entries.get('pf.mixing');
   function updateMixingContext({example,filterContext,importContext}){
     entries.set('pf.mixing',{...mixingEntry,description:mixingEntry.description+' '+example,steps:[...mixingEntry.steps,filterContext,importContext],
-      apiRule:'API: /api/portal/fabrica_racao/dados/producao_formula_realizado_bi\nView: fabrica_racao.producao_formula_realizado_bi\nVínculo: producao_formula_ingredientes.ordem_id = producao_formula_ordens.id\nHelpers: ProducaoFormulaData.deviation, classify, orderEfficiency, summary, ingredients\nFonte prioritária: diferenca_percentual (pontos percentuais; sem multiplicar novamente). Alternativa: uso_kg e quantidade_calculo.\nA view não fornece o Dif % total original da ordem para comparação; diferenca_ordem é outro campo e não é tratado como percentual.\n'+filterContext+'\n'+importContext});
+      apiRule:'API: POST /api/portal/fabrica_racao/dados/producao_formula_realizado_bi\nConsulta: SELECT fabrica_racao.producao_formula_painel_bi(inicio, fim, produtos, formulas, ordens, faixa)\nVínculo: producao_formula_ingredientes.ordem_id = producao_formula_ordens.id\nCálculos no PostgreSQL; helpers JavaScript equivalentes são usados nos testes de conferência.\nFonte prioritária: diferenca_percentual (pontos percentuais; sem multiplicar novamente). Alternativa: uso_kg e quantidade_calculo.\nA resposta traz totais, ingredientes agrupados e evolução diária, sem baixar as linhas individuais. A abertura usa os últimos 30 dias disponíveis.\n'+filterContext+'\n'+importContext});
   }
   return {get:id=>entries.get(id),reportEntries:()=>[...entries.values()],mounts:()=>[],entries,updateMixingContext};
 })();

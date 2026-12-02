@@ -1,5 +1,36 @@
 # Eficiência de Mistura
 
+## Consulta otimizada — 02/12/2026
+
+Instalação antes de publicar o frontend: [passo a passo em texto](backend/LEIA-ME-INSTALACAO.txt).
+
+- `sql/producao_formula_indices_bi.sql`: índice por empresa/unidade/período, criado CONCURRENTLY fora de transação.
+- `sql/producao_formula_painel_bi.sql`: duas funções SELECT, SECURITY INVOKER. Cálculos e agrupamentos na origem, em um snapshot consistente; pesos da ordem não se multiplicam pelos ingredientes.
+- `backend/producao_formula_painel.py`: POST de consulta no caminho existente, com filtros parametrizados e a mesma factory `banco()` somente leitura. Reutiliza autenticação e escopo existentes.
+- `backend/instalar_painel.py`: simulação/diff, backup e integração pontual com `servico_zootecnico.py`, conferida no ZIP 9. Nenhum arquivo de credenciais é substituído.
+- `assets/js/producao-formula-panel.js`: uma resposta agregada, validação de totais, timeout de 25 segundos, isolamento de sessão e cache somente em memória por até 15 segundos; Atualizar limpa esse cache. Respostas de consultas substituídas não alimentam o cache novo.
+
+A abertura usa até 30 dias, terminando na última data disponível no banco, sem depender do relógio do navegador. Limpar filtros retorna a esse recorte. Datas mais antigas consultam o histórico sob demanda, sem baixar o restante ao fundo. O seletor de ordens preserva a lista completa para busca e seleção, mas cria no máximo 200 opções visíveis por vez quando há mais de 500 ordens, evitando milhares de elementos no DOM. Selecionar tudo continua abrangendo todas as opções do contexto.
+
+O POST desta rota executa exclusivamente SELECT. No ZIP 9, ele é classificado explicitamente como leitura para funcionar também no modo de visualização como usuário; todas as outras restrições de escrita permanecem. Basic, Bearer do Worker/Central, `scoped_connection`, transação READ ONLY e usuário `granjabiadmin` somente leitura são preservados. Não há novas credenciais ou permissões de escrita.
+
+A tela não retorna ao download completo silenciosamente se a API otimizada estiver ausente: informa que a atualização do serviço é necessária. O SQL/índice/API ainda precisam ser instalados no servidor; os testes locais não representam uma instalação ou publicação em produção.
+
+Validações locais:
+
+| Cenário | Resultado |
+| --- | --- |
+| Novembro real, snapshot de referência | 6.839 ordens, 81.650 ocorrências, 174 aprovadas, 2,54% |
+| Tamanho bruto versus agregado | 25.349.768 versus aproximadamente 293.000 bytes (98,8% menor) |
+| Consulta de novembro no PGlite/WASM local | aproximadamente 0,9 s |
+| Carga sintética de 55.875 ordens / 670.500 ingredientes | recorte inicial de 5.010 ordens em 0,46 s; histórico completo agregado em 4,66 s |
+| Resposta do histórico sintético | aproximadamente 2,25 MB, uma consulta |
+| Browser com resposta agregada da referência | uma requisição inicial; 201 linhas no seletor (200 ordens + Selecionar tudo); SVG sem Canvas/imagens; desktop/mobile/escuro sem overflow |
+
+Esses tempos são locais, sem rede de produção. Verificar TTFB e Server-Timing após instalar na máquina do Anderson.
+
+Testes: `producao-formula-panel-sql.mjs` (PostgreSQL/PGlite, paridade com JS, histórico, faixas, bases inválidas e papel somente leitura); `producao-formula-panel.cjs` (contrato/cache/sessão); `producao-formula-ui.cjs` (filtros/cards/tabela/desktop/mobile); `producao-formula-api.py` (HTTP, validação, parâmetros e instalador idempotente no ZIP 9); `api-consultas-post.cjs` (GETs preservados e POST autenticado). Sem alterações nos dados, robôs ou agendador, sem commit/push/publicação automática.
+
 ## Regra vigente em 01/12/2026
 
 Eficiência = ordens aprovadas / ordens totais × 100. Meta: 100%.
@@ -8,7 +39,7 @@ Cada ordem_id é avaliada uma única vez: se qualquer ingrediente válido tiver 
 
 Todos os ingredientes com base válida e desvios menores que 3%: ordem aprovada. Ordem vazia ou com base inválida, sem erro conhecido: sem base, não aprovada, mantida no denominador e contabilizada separadamente. Um erro conhecido reprova a ordem mesmo se outro ingrediente estiver sem base. Sem ordens: eficiência indisponível.
 
-O helper `orderEfficiency` classifica cada ordem; `summary` calcula a proporção geral; `evolution` aplica a mesma proporção às ordens de cada dia. Não fazer média simples dos percentuais diários. Os filtros superiores, incluindo seleção múltipla de ordens, afetam o indicador inteiro. Os cards de faixas filtram apenas ingredientes nos gráficos e na tabela, preservando ordens completas para a eficiência.
+A função SQL agregada classifica as ordens e calcula a proporção geral e de cada dia. Os helpers JavaScript `orderEfficiency`, `summary` e `evolution` permanecem como modelo de conferência. Não fazer média simples dos percentuais diários. Os filtros superiores, incluindo seleção múltipla de ordens, afetam o indicador inteiro. Os cards de faixas filtram apenas ingredientes nos gráficos e na tabela, preservando ordens completas para a eficiência.
 
 Exemplo de aceite: 500 ordens totais, 492 reprovadas, 8 aprovadas → 1,60%. Uma única ordem aprovada → 100%; uma reprovada → 0%.
 
@@ -19,29 +50,3 @@ Referência local da consulta PostgreSQL de novembro: 6.839 ordens, 81.650 ocorr
 Nome atualizado na página, aba, menu, indicador, evolução e ƒx. Meta de 100% visível na faixa principal e no gráfico temporal com eixo de 0% a 100%. SVG, tooltips, seleção exclusiva de faixas, tabela, filtros e agregações de ingredientes preservados.
 
 Testes: limites ±3% e valores imediatamente abaixo; múltiplos erros por ordem; compensação de sinais; bases nulas/zero; ausência de ordens; exemplo 500/492; agrupamento diário com quantidades diferentes; snapshot real; DOM desktop/mobile, multisseleção e pesquisa; Chrome local com SVG e duas ordens reprovadas selecionadas → 0%. Mantidos os testes de paginação, versão, totais, sessão e concorrência limitada.
-
-Sem alterações no SQL, API, dados originais, permissões, robôs ou agendador. Sem publicação automática.
-
-Tela: `producao-formula-realizado.html`. Empresa **1**, unidade **53**.
-
-## Integração preparada
-
-A tela reutiliza `config.js`, `api.js`, a sessão da Central, o Worker e as permissões existentes do módulo `fabrica_racao`. Não contém conexão PostgreSQL, usuário, senha nem token persistido. O ZIP de referência `api_zootecnico(7).zip` foi lido sem extrair configurações ou sobrescrever a API instalada.
-
-O serviço efetivo do ZIP é `servico_zootecnico.py`: registra `criar_router_portal(banco)`, e a factory `banco()` utiliza as variáveis do backend, sessão de leitura e transação `REPEATABLE READ READ ONLY`. `app.py` é outro ponto de entrada; não substituir o serviço por ele.
-
-O `portal_router.py` já descobre tabelas/views do schema e pagina até 500 linhas. Quando não existe chave primária, reconhece `_carga_id` e `_ordem` para ordenar as views. A integração usa exatamente esse contrato:
-
-- `/api/portal/fabrica_racao/dados/producao_formula_contexto_bi?pagina=1&tamanho=500`
-- `/api/portal/fabrica_racao/dados/producao_formula_realizado_bi?pagina=1&tamanho=500`
-
-Não é necessário adicionar uma conexão, alterar autenticação, criar permissões no Worker ou substituir arquivos Python da API para essas rotas. As views precisam existir e estar disponíveis ao papel de leitura já configurado no backend.
-
-## Instalação no banco
-
-1. O responsável pelo PostgreSQL deve revisar e aplicar **`sql/producao_formula_realizado_bi.sql`** em `bi_granja`, usando o procedimento habitual de implantação. O script cria somente duas views; não altera dados, cargas, robôs, agendas ou permissões.
-2. Conferir que o papel de consulta da API tem o acesso necessário às views, segundo a política existente. Não mudar proprietários, remover acessos ou publicar credenciais para resolver isso.
-3. Rodar **`sql/producao_formula_realizado_conferencia.sql`** com a conexão de leitura do backend. A consulta executa em transação somente leitura e compara cardinalidade e pesos das ordens com a view.
-4. Abrir a página pela Central, na origem já autorizada pelo Worker, e conferir os filtros e a fonte. A publicação do frontend deve seguir o processo existente; não foi realizada nesta tarefa.
-
-**Conferência ao vivo em 30/11/2026, após instalação pelo usuário:** as duas views foram consultadas com sucesso em transação `REPEATABLE READ READ ONLY`. O usuário tem SELECT, sem INSERT, UPDATE ou DELETE nas três tabelas e duas views, e não é superusuário nem pode criar papéis/bancos. Foram conferidas 6.839 ordens e 81.650 ingredientes, sem divergência nos pesos entre tabelas e view, e zero ingredientes órfãos. Peso bruto: 22.968.266,000 kg; líquido: 22.778.146,850 kg; uso: 22.778.146,860 kg. A consulta da primeira página de 500 ordens levou aproximadamente 0,582 s nesta conferência direta. O carregador da tela também reconciliou esses dados reais em 14 páginas e duas consultas de contexto, com transporte HTTP simulado. Ainda falta validar o acesso autenticado pela Central/Worker e a tela publicada; a consulta direta não comprova essa etapa. Nenhuma permissão ou dado foi alterado pelo agente.
