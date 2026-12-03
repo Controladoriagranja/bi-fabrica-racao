@@ -6,7 +6,7 @@
     const current = document.body.dataset.page || "";
 
     const items = [
-        { id: "consumo-racao", label: "Consumo Médio de Ração", href: "index.html" },
+        { id: "consumo-racao", label: "Consumo Médio de Ração", href: "consumo-medio-racao.html" },
         { id: "custo-producao", label: "Custo Produção", href: "custo-producao.html" },
         { id: "producao-formula", label: "Eficiência de Mistura", href: "producao-formula-realizado.html" },
         { id: "diario-fabrica", label: "Diário da Fábrica", href: "diario-da-fabrica.html" }

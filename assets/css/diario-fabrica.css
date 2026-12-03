@@ -52,6 +52,14 @@
 .diario-table-card .diario-alcance tr>:nth-last-child(3){position:sticky;right:calc(2 * var(--summary-width));width:var(--summary-width);z-index:2}
 .diario-table-card .diario-alcance thead tr>*{z-index:3}
 .diario-actions .diario-period{white-space:nowrap}
+.diario-table-card tr:not(.diario-section)>:nth-child(2){border-right:1px solid var(--primary)}
+.diario-table-card table:not(.diario-alcance) tr:not(.diario-section)>:nth-last-child(2),.diario-table-card .diario-alcance tr>:nth-last-child(4){border-left:1px solid var(--primary)}
+.diario-period{height:36px;box-sizing:border-box;align-items:center}
+.diario-period button,.diario-table-heading .diario-period button{height:28px;min-height:28px;padding:0 12px;line-height:16px;box-sizing:border-box}
+.diario-table-heading .if-button{height:36px;min-height:36px;width:36px}
+.diario-sort-button{display:inline-flex;align-items:center;justify-content:center;gap:4px;max-width:100%;padding:0;border:0;background:transparent;color:inherit;font:inherit;font-weight:inherit;cursor:pointer}
+.diario-sort-button:focus-visible{outline:2px solid var(--primary);outline-offset:3px}
+.diario-sort-arrow{font-size:10px;color:var(--muted-foreground)}
 @media(max-width:767px){.diario-table-scroll:has(.diario-alcance){--indicator-width:90px;--unit-width:24px;--summary-width:34px}}
 .diario-table-heading{margin-bottom:12px}
 .diario-table-heading .if-button{min-height:34px;height:34px;width:34px;padding:5px}

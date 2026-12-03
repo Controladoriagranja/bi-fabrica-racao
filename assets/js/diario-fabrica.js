@@ -5,7 +5,7 @@
  const transport=['distancia_ida_volta','distancia_media_ida_volta','ocupacao_carga','numero_viagens','toneladas_media_viagens','frete_racao','custo_frete_por_tonelada','movimento_racao','valor_nf_remessas_transferencias_devolucoes_final_transi'];
  const stockProducts=[['256','Ração Inicial'],['257','Ração Pré-Inicial 1'],['258','Ração Crescimento'],['259','Ração Final'],['280','Ração Crescimento 2']];
  const transportIds=transport.map(k=>k==='movimento_racao'?'calculado:balanca:movimento_racao':'indicador:transporte:'+k);
- let view='producao',activeDays=[],period='dia',available={},generation=0,pending,stockPending,resetDefault=false;
+ let alcanceSort={column:1,direction:1},view='producao',activeDays=[],period='dia',available={},generation=0,pending,stockPending,resetDefault=false;
  const labels={dia:'Dia',semana:'Semana',mes:'Mês'},number=v=>v==null?'—':new Intl.NumberFormat('pt-BR',{maximumFractionDigits:2}).format(v);
  const node=(tag,value)=>{const n=document.createElement(tag);n.textContent=value;return n;};
  class DiarioFilters extends FilterController {normalizeOptions(_field,items){return items;}clearMobileFilters(){this.clear();resetDefault=true;}}
@@ -66,12 +66,19 @@
   const table=scroll.querySelector('table');table.classList.add('diario-alcance');const head=document.createElement('tr');
   for(const title of ['Matéria-prima','Un',...(periods.length?periods.map(label):[labels[period]]),'Média','Alcanc. Est.','Alcanc. Est.+Comp.','Cons. Total']){const th=node('th',title);th.scope='col';head.append(th);}
   const titles=['Média diária do consumo (kg)','Alcance do estoque (dias)','Alcance do estoque + compras (dias)','Consumo total do período (kg)'];titles.forEach((title,i)=>head.children[head.children.length-4+i].title=title);
-  table.tHead.replaceChildren(head);const body=table.tBodies[0];body.replaceChildren();
+  table.tHead.replaceChildren(head);const body=table.tBodies[0];body.replaceChildren();const sortable=[];
   for(const r of items){const row=document.createElement('tr'),th=node('th',r.id.split(':').at(-1)+' — '+r.descricao);th.scope='row';row.append(th,node('td',r.unidade));const sums=new Map();for(const day of days){const k=bucket(day),v=r.valores[day];if(!sums.has(k))sums.set(k,null);if(v!=null)sums.set(k,(sums.get(k)??0)+v);}
    for(const k of periods.length?periods:[null])row.append(node('td',number(k?sums.get(k):null)));
    const daily=days.map(day=>r.valores[day]).filter(v=>v!=null),avg=daily.length?daily.reduce((a,b)=>a+b,0)/daily.length:null,total=daily.length?daily.reduce((a,b)=>a+b,0):null;
-   row.append(node('td',number(avg)));for(const value of [r.alcance_estoque,r.alcance_compra]){const cell=node('td',number(value));cell.title='Dias de alcance informados na extração: '+(r.posicao_extraida_em?new Date(r.posicao_extraida_em).toLocaleString('pt-BR'):'data não informada')+'. Não recalculado pelos filtros de dia.';row.append(cell);}row.append(node('td',number(total)));body.append(row);
+   row.append(node('td',number(avg)));for(const value of [r.alcance_estoque,r.alcance_compra]){const cell=node('td',number(value));cell.title='Dias de alcance informados na extração: '+(r.posicao_extraida_em?new Date(r.posicao_extraida_em).toLocaleString('pt-BR'):'data não informada')+'. Não recalculado pelos filtros de dia.';row.append(cell);}row.append(node('td',number(total)));body.append(row);sortable.push({row,values:[avg,r.alcance_estoque,r.alcance_compra,total],id:r.id});
   }
+  const summaryHeaders=[...head.children].slice(-4);
+  function sortRows(){
+   sortable.sort((a,b)=>{const x=a.values[alcanceSort.column],y=b.values[alcanceSort.column];if(x==null||y==null)return x==null?(y==null?a.id.localeCompare(b.id):1):-1;return (x-y)*alcanceSort.direction||a.id.localeCompare(b.id,'pt-BR',{numeric:true});});
+   for(const item of sortable)body.append(item.row);
+   summaryHeaders.forEach((th,i)=>{const active=i===alcanceSort.column;th.setAttribute('aria-sort',active?(alcanceSort.direction===1?'ascending':'descending'):'none');th.querySelector('.diario-sort-arrow').textContent=active?(alcanceSort.direction===1?'↑':'↓'):'↕';});
+  }
+  summaryHeaders.forEach((th,i)=>{const text=th.textContent,button=node('button',text),arrow=node('span','↕');button.type='button';button.className='diario-sort-button';button.title='Ordenar por '+text;arrow.className='diario-sort-arrow';arrow.setAttribute('aria-hidden','true');button.append(arrow);th.replaceChildren(button);button.onclick=()=>{alcanceSort={column:i,direction:alcanceSort.column===i?-alcanceSort.direction:1};sortRows();};});sortRows();
   table.style.minWidth=`calc(var(--indicator-width) + var(--unit-width) + 4 * var(--summary-width) + ${Math.max(160,periods.length*120)}px)`;
   E('diarioTableTitle').textContent='Alcance · '+labels[period].toLowerCase();E('diarioUpdated').textContent=data.ultima_importacao?new Date(data.ultima_importacao).toLocaleString('pt-BR'):'—';
   status(periods.length?'Consumo de matérias-primas atualizado.':'Nenhuma matéria-prima com consumo no período.',!periods.length);
@@ -119,5 +126,5 @@
  }
  E('limparDiarioFiltros').onclick=()=>{controller.clear();void load(true);};E('diarioAtualizar').onclick=()=>load();
  document.querySelectorAll('[data-period]').forEach(button=>button.onclick=()=>{period=button.dataset.period;document.querySelectorAll('[data-period]').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));void load();});
- document.querySelectorAll('[data-diario-view]').forEach(button=>button.onclick=()=>{if(button.dataset.diarioView===view)return;view=button.dataset.diarioView;document.querySelectorAll('[data-diario-view]').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));controller.getState(fields.find(f=>f.apiKey==='grupo')).selected.clear();scroll.querySelector('tbody').replaceChildren();void load();});void load(true);
+ document.querySelectorAll('[data-diario-view]').forEach(button=>button.onclick=()=>{if(button.dataset.diarioView===view)return;view=button.dataset.diarioView;if(view==='alcance')alcanceSort={column:1,direction:1};document.querySelectorAll('[data-diario-view]').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));controller.getState(fields.find(f=>f.apiKey==='grupo')).selected.clear();scroll.querySelector('tbody').replaceChildren();void load();});void load(true);
 })();
