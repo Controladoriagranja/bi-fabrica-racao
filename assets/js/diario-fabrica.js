@@ -19,7 +19,7 @@
   if(data.contrato!=='diario-fabrica-v1'||!Array.isArray(data.periodos)||!Array.isArray(data.linhas))throw Error('Resposta incompatível com o Diário.');
   const table=document.querySelector('.diario-table-card table'),head=document.createElement('tr');
   for(const title of ['Indicador','Unidade',...(data.periodos.length?data.periodos.map(label):[labels[period]]),'Média','Total']){const th=node('th',title);th.scope='col';head.append(th);}table.tHead.replaceChildren(head);const body=table.tBodies[0];body.replaceChildren();
-  for(const item of data.linhas){if(item.section){const section=document.createElement('tr');section.className='diario-section';const heading=document.createElement('th');heading.colSpan=head.children.length;heading.scope='rowgroup';heading.append(node('span',item.section));section.append(heading);body.append(section);continue;}const row=document.createElement('tr');if(item.codigo==='total')row.className='diario-total';const th=node('th',item.codigo==='total'?'Total':item.rotulo||`${item.codigo} — ${item.descricao}`);th.scope='row';row.append(th,node('td',item.unidade));for(const p of data.periodos.length?data.periodos:[null]){const cell=node('td',item.estoque?'':p?number(item.valores[p]):'—');if(item.estoque){row.classList.add('diario-stock-row');row.dataset.stockProduct=item.codigo;cell.dataset.period=p||'';const group=document.createElement('div');group.className='diario-stock-values';for(const title of ['Inicial','Variação','Final']){const line=document.createElement('div');line.append(node('span',title),node('strong','—'));group.append(line);}cell.append(group);cell.title='Estoque em kg. Aguardando integração com a API; nenhum saldo foi presumido.';}row.append(cell);}const avg=node('td',number(item.media));avg.title=item.estoque?'Não se somam saldos de estoque. Consolidação aguardando integração.':`Média diária: ${item.dias_com_valor} dias com valor. Vazios excluídos; zeros incluídos.`;row.append(avg,node('td',number(item.total)));body.append(row);}
+  for(const item of data.linhas){if(item.section){const section=document.createElement('tr');section.className='diario-section';const heading=document.createElement('th');heading.colSpan=head.children.length;heading.scope='rowgroup';heading.append(node('span',item.section));section.append(heading);body.append(section);continue;}const row=document.createElement('tr');if(item.codigo==='total')row.className='diario-total';const th=node('th',item.codigo==='total'?'Total':item.rotulo||`${item.codigo} — ${item.descricao}`);th.scope='row';row.append(th,node('td',item.unidade));for(const p of data.periodos.length?data.periodos:[null]){const cell=node('td',item.estoque?'':p?number(item.valores[p]):'—');if(item.estoque){row.classList.add('diario-stock-row');row.dataset.stockProduct=item.codigo;cell.dataset.period=p||'';cell.textContent='—';cell.title='Estoque em Ton. Aguardando consulta.';}row.append(cell);}const avg=node('td',number(item.media));avg.title=item.estoque?'Média dos saldos diários disponíveis, em Ton; zeros incluídos e ausências excluídas.':`Média diária: ${item.dias_com_valor} dias com valor. Vazios excluídos; zeros incluídos.`;const totalCell=node('td',number(item.total));if(item.estoque){avg.dataset.stockSummary='media';totalCell.dataset.stockSummary='total';totalCell.title='Último saldo do período selecionado, em Ton; não é soma dos saldos diários.';}row.append(avg,totalCell);body.append(row);}
   table.style.minWidth=`calc(var(--indicator-width) + var(--unit-width) + 2 * var(--summary-width) + ${Math.max(160,data.periodos.length*120)}px)`;
   E('diarioTableTitle').textContent='Diário da Fábrica · '+labels[period].toLowerCase();E('diarioUpdated').textContent=data.ultima_importacao?new Date(data.ultima_importacao).toLocaleString('pt-BR'):'—';status(data.periodos.length?'Dados atualizados. Unidades indicadas por linha.':'Nenhum dado no período selecionado.',!data.periodos.length);
  }
@@ -28,13 +28,25 @@
   if(!document.querySelector('.diario-stock-row'))return;
   stockPending?.abort();const request=new AbortController();stockPending=request;const timer=setTimeout(()=>request.abort(),20000);stockStatus('carregando');
   try{
-   const data=await apiGet('/api/portal/fabrica_racao/diario',{...params,grupo:undefined,linhas:undefined,estoque:true},{signal:request.signal});
+   const data=await apiGet('/api/portal/fabrica_racao/diario',{...params,grupo:undefined,linhas:undefined,estoque:true,agrupamento:'dia'},{signal:request.signal});
    if(id!==generation||token!==getPortalToken())return;
    if(data.contrato!=='diario-estoque-v1'||data.unidade!=='kg'||!Array.isArray(data.linhas))throw Error('Resposta de estoque incompatível');
+   const dates=[...data.periodos].sort(),stocks=new Map(data.linhas.map(r=>[r.codigo,r]));
+   const all=dates.map(day=>{const values=stockProducts.map(([code])=>stocks.get(code)?.valores?.[day]?.final);return [day,values.every(v=>Number.isFinite(v))?values.reduce((a,b)=>a+b,0):null];});
    let found=false;
-   for(const row of document.querySelectorAll('.diario-stock-row')){const item=data.linhas.find(r=>r.codigo===row.dataset.stockProduct);for(const cell of row.querySelectorAll('[data-period]')){const values=item?.valores?.[cell.dataset.period];const strong=cell.querySelectorAll('strong');['inicial','variacao','final'].forEach((key,i)=>{const value=values?.[key];if(value!=null&&!Number.isFinite(value))throw Error('Saldo inválido');strong[i].textContent=number(value);if(value!=null)found=true;});cell.title='Saldos em kg. Dias sem movimento mantêm somente saldo conhecido; saldos não são somados.';}}
+   const bucket=day=>{if(period==='dia')return day;if(period==='mes')return day.slice(0,7)+'-01';const d=new Date(day+'T00:00:00Z');d.setUTCDate(d.getUTCDate()-(d.getUTCDay()+6)%7);return d.toISOString().slice(0,10);};
+   for(const row of document.querySelectorAll('.diario-stock-row')){
+    const code=row.dataset.stockProduct;
+    const daily=code==='total'?all:dates.map(day=>[day,stocks.get(code)?.valores?.[day]?.final??null]);
+    if(daily.some(([,v])=>v!==null&&!Number.isFinite(v)))throw Error('Saldo inválido');
+    const values=new Map();for(const [day,value] of daily)values.set(bucket(day),value);
+    for(const cell of row.querySelectorAll('[data-period]')){const value=values.get(cell.dataset.period);cell.textContent=number(value==null?null:value/1000);cell.title='kg ÷ 1.000 = Ton. Último saldo do período; saldos não são somados.';if(value!=null)found=true;}
+    const valid=daily.map(([,v])=>v).filter(v=>v!==null),mean=valid.length?valid.reduce((a,b)=>a+b,0)/valid.length/1000:null,last=daily.length?daily.at(-1)[1]:null;
+    row.querySelector('[data-stock-summary=media]').textContent=number(mean);
+    row.querySelector('[data-stock-summary=total]').textContent=number(last==null?null:last/1000);
+   }
    stockStatus(found?'':'sem dados no período');
-  }catch(error){if(id===generation){for(const cell of document.querySelectorAll('.diario-stock-values strong'))cell.textContent='—';stockStatus('consulta indisponível; tente Atualizar');}}
+  }catch(error){if(id===generation){for(const cell of document.querySelectorAll('.diario-stock-row [data-period],.diario-stock-row [data-stock-summary]'))cell.textContent='—';stockStatus('consulta indisponível; tente Atualizar');}}
   finally{clearTimeout(timer);}
  }
  async function load(defaults=false){
@@ -55,7 +67,7 @@
    const production=data.linhas;data.linhas=[];
    if(!sections.length||sections.includes('producao_produto'))data.linhas.push({section:'Produção de Ração'},...production);
    if(!sections.length||sections.includes('transporte')){data.linhas.push({section:'Transporte de Ração'});for(const id of transportIds){const r=extra.linhas.find(x=>x.id===id);if(r)data.linhas.push({...r,codigo:id,rotulo:r.descricao,media:r.media_diaria});}}
-   if(!sections.length||sections.includes('estoque'))data.linhas.push({section:'Estoque de Ração'},...stockProducts.map(([codigo,descricao])=>({codigo,descricao,estoque:true,unidade:'kg',valores:{},media:null,total:null})));
+   if(!sections.length||sections.includes('estoque'))data.linhas.push({section:'Estoque de Ração'},...stockProducts.map(([codigo,descricao])=>({codigo,descricao,estoque:true,unidade:'Ton',valores:{},media:null,total:null})),{codigo:'total',descricao:'Total',estoque:true,unidade:'Ton',valores:{},media:null,total:null});
    for(const g of data.opcoes.grupo)if(g.value==='producao_produto')g.label='Produção de Ração';
    data.opcoes.grupo.push({value:'transporte',label:'Transporte de Ração'},{value:'estoque',label:'Estoque de Ração'});if(id!==generation||token!==getPortalToken())return;
    available={...data.opcoes,mes:data.opcoes.mes.map(v=>({value:String(v),label:new Intl.DateTimeFormat('pt-BR',{month:'long'}).format(new Date(2024,v-1,1))})),dia:data.opcoes.dia.map(v=>({value:String(v),label:String(v).padStart(2,'0')}))};

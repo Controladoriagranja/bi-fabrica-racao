@@ -46,9 +46,9 @@
 
 .diario-table-card tbody tr:not(.diario-section)>th[scope=row]{font-family:inherit;font-size:12px;line-height:16px;font-weight:400;text-align:center;vertical-align:middle}
 .diario-table-card tbody tr.diario-total>th[scope=row]{font-weight:700}
-.diario-stock-values{display:grid;gap:3px;font-size:11px;line-height:15px;text-align:left}
-.diario-stock-values>div{display:flex;align-items:center;justify-content:space-between;gap:6px}
-.diario-stock-values span{color:var(--muted-foreground)}
-.diario-stock-values strong{font:inherit;color:var(--foreground);font-variant-numeric:tabular-nums}
-.diario-table-card tbody .diario-stock-row>td{padding-top:7px;padding-bottom:7px}
+.diario-table-heading{margin-bottom:12px}
+.diario-table-heading .if-button{min-height:34px;height:34px;width:34px;padding:5px}
+.diario-table-heading .diario-period button{padding-top:6px;padding-bottom:6px}
+.diario-table-card tbody .diario-stock-row>td{padding-top:4px;padding-bottom:4px;font-size:12px;line-height:16px;white-space:nowrap}
 @media(max-width:767px){.diario-table-card tbody tr:not(.diario-section)>th[scope=row]{font-size:11px}}
+@media(max-width:767px){.diario-table-card tbody .diario-stock-row>td{font-size:11px}}
