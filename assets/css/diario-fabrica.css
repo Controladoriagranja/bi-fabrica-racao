@@ -48,6 +48,11 @@
 .diario-table-card tbody tr.diario-total>th[scope=row]{font-weight:700}
 .diario-table-card tbody tr.diario-emphasis>*,.diario-table-card tbody tr.diario-emphasis>th[scope=row]{font-weight:700}
 .diario-table-card tbody tr.diario-separator>*{border-top:1px solid var(--primary)}
+.diario-table-card .diario-alcance tr>:nth-last-child(4){position:sticky;right:calc(3 * var(--summary-width));width:var(--summary-width);z-index:2;box-shadow:-3px 0 5px #0000000c}
+.diario-table-card .diario-alcance tr>:nth-last-child(3){position:sticky;right:calc(2 * var(--summary-width));width:var(--summary-width);z-index:2}
+.diario-table-card .diario-alcance thead tr>*{z-index:3}
+.diario-actions .diario-period{white-space:nowrap}
+@media(max-width:767px){.diario-table-scroll:has(.diario-alcance){--indicator-width:90px;--unit-width:24px;--summary-width:34px}}
 .diario-table-heading{margin-bottom:12px}
 .diario-table-heading .if-button{min-height:34px;height:34px;width:34px;padding:5px}
 .diario-table-heading .diario-period button{padding-top:6px;padding-bottom:6px}

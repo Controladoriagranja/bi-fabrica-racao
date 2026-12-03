@@ -31,7 +31,7 @@ def criar_router_diario_fabrica(banco):
     @router.get('/api/portal/fabrica_racao/diario')
     def diario(ano:str|None=None,mes:str|None=None,dia:str|None=None,unidade:str|None=None,
                grupo:str|None=None,agrupamento:Literal['dia','semana','mes']='dia',padrao:bool=False,
-               linhas:str|None=None,estoque:bool=False):
+               linhas:str|None=None,estoque:bool=False,alcance:bool=False):
         years,months,days=integers(ano,2000,2200),integers(mes,1,12),integers(dia,1,31)
         groups,selected=series(grupo),series(linhas)
         if groups==['producao_produto'] and not selected:groups=None
@@ -41,10 +41,15 @@ def criar_router_diario_fabrica(banco):
             raise HTTPException(422,'Padrão inicial não pode ser combinado com filtros explícitos.')
         if estoque and (groups is not None or selected is not None):
             raise HTTPException(422,'Consulta de estoque não pode ser combinada com seleção de séries.')
+        if alcance and (estoque or groups is not None or selected is not None):
+            raise HTTPException(422,'Consulta de alcance não pode ser combinada com estoque ou séries.')
         start=perf_counter()
         try:
             with banco() as conn:
-                if estoque:
+                if alcance:
+                    result=conn.execute('SELECT fabrica_racao.diario_fabrica_alcance_bi(%s::integer[],%s::integer[],%s::integer[],%s::text,%s::boolean) AS painel',
+                        (years,months,days,agrupamento,padrao)).fetchone()['painel']
+                elif estoque:
                     result=conn.execute('SELECT fabrica_racao.estoque_racao_painel_bi(%s::integer[],%s::integer[],%s::integer[],%s::text,%s::boolean) AS painel',
                         (years,months,days,agrupamento,padrao)).fetchone()['painel']
                 elif groups is None and selected is None:
@@ -55,7 +60,7 @@ def criar_router_diario_fabrica(banco):
                         (years,months,days,[unidade] if unidade else None,agrupamento,padrao,groups,selected)).fetchone()['painel']
         except Exception as error:
             if getattr(error,'sqlstate',None) in ('42883','42P01'):
-                raise HTTPException(503,'Instale estoque_racao_painel.sql.' if estoque else 'Instale os SQLs diario_fabrica_painel.sql e diario_fabrica_consulta.sql no banco bi_granja.') from None
+                raise HTTPException(503,'Instale diario_fabrica_alcance.sql.' if alcance else 'Instale estoque_racao_painel.sql.' if estoque else 'Instale os SQLs diario_fabrica_painel.sql e diario_fabrica_consulta.sql no banco bi_granja.') from None
             raise
         return JSONResponse(result,headers={'Cache-Control':'no-store','Server-Timing':f'diario_sql;dur={(perf_counter()-start)*1000:.1f}'})
     return router

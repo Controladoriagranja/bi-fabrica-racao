@@ -5,7 +5,7 @@
  const transport=['distancia_ida_volta','distancia_media_ida_volta','ocupacao_carga','numero_viagens','toneladas_media_viagens','frete_racao','custo_frete_por_tonelada','movimento_racao','valor_nf_remessas_transferencias_devolucoes_final_transi'];
  const stockProducts=[['256','Ração Inicial'],['257','Ração Pré-Inicial 1'],['258','Ração Crescimento'],['259','Ração Final'],['280','Ração Crescimento 2']];
  const transportIds=transport.map(k=>k==='movimento_racao'?'calculado:balanca:movimento_racao':'indicador:transporte:'+k);
- let activeDays=[],period='dia',available={},generation=0,pending,stockPending,resetDefault=false;
+ let view='producao',activeDays=[],period='dia',available={},generation=0,pending,stockPending,resetDefault=false;
  const labels={dia:'Dia',semana:'Semana',mes:'Mês'},number=v=>v==null?'—':new Intl.NumberFormat('pt-BR',{maximumFractionDigits:2}).format(v);
  const node=(tag,value)=>{const n=document.createElement(tag);n.textContent=value;return n;};
  class DiarioFilters extends FilterController {normalizeOptions(_field,items){return items;}clearMobileFilters(){this.clear();resetDefault=true;}}
@@ -49,11 +49,41 @@
   }catch(error){if(id===generation){for(const cell of document.querySelectorAll('.diario-stock-row [data-period],.diario-stock-row [data-stock-summary]'))cell.textContent='—';stockStatus('consulta indisponível; tente Atualizar');}}
   finally{clearTimeout(timer);}
  }
+ async function loadAlcance(defaults,filters,id,token,request){
+  const params=defaults?{padrao:true,agrupamento:'dia',alcance:true}:{...filters,grupo:undefined,agrupamento:'dia',alcance:true};
+  const data=await apiGet('/api/portal/fabrica_racao/diario',params,{signal:request.signal});
+  if(id!==generation||token!==getPortalToken())return;
+  if(data.contrato!=='diario-alcance-v1'||!Array.isArray(data.linhas))throw Error('Resposta de Alcance incompatível.');
+  const items=data.linhas.filter(r=>Object.values(r.valores||{}).some(v=>Number.isFinite(v)));
+  const days=[...data.periodos].filter(day=>items.some(r=>r.valores[day]!=null)).sort();
+  const bucket=day=>{if(period==='dia')return day;if(period==='mes')return day.slice(0,7)+'-01';const d=new Date(day+'T00:00:00Z');d.setUTCDate(d.getUTCDate()-(d.getUTCDay()+6)%7);return d.toISOString().slice(0,10);};
+  const periods=[...new Set(days.map(bucket))];
+  available={...data.opcoes,grupo:[],mes:data.opcoes.mes.map(v=>({value:String(v),label:new Intl.DateTimeFormat('pt-BR',{month:'long'}).format(new Date(2024,v-1,1))})),dia:data.opcoes.dia.map(v=>({value:String(v),label:String(v).padStart(2,'0')}))};
+  if(defaults){controller.clear();for(const k of ['ano','mes'])if(data.filtros_padrao[k])controller.getState(fields.find(f=>f.apiKey===k)).selected=new Set([String(data.filtros_padrao[k])]);}
+  await controller.loadOptions({preserve:true});if(id!==generation)return;
+  const currentFilters=Object.fromEntries(Object.entries(controller.values()).map(([k,v])=>[k,Array.isArray(v)?v.join(','):v]));
+  if(!defaults&&JSON.stringify(currentFilters)!==JSON.stringify(filters)){void load();return;}
+  const table=scroll.querySelector('table');table.classList.add('diario-alcance');const head=document.createElement('tr');
+  for(const title of ['Matéria-prima','Un',...(periods.length?periods.map(label):[labels[period]]),'Média','Alcanc. Est.','Alcanc. Est.+Comp.','Cons. Total']){const th=node('th',title);th.scope='col';head.append(th);}
+  const titles=['Média diária do consumo (kg)','Alcance do estoque (dias)','Alcance do estoque + compras (dias)','Consumo total do período (kg)'];titles.forEach((title,i)=>head.children[head.children.length-4+i].title=title);
+  table.tHead.replaceChildren(head);const body=table.tBodies[0];body.replaceChildren();
+  for(const r of items){const row=document.createElement('tr'),th=node('th',r.id.split(':').at(-1)+' — '+r.descricao);th.scope='row';row.append(th,node('td',r.unidade));const sums=new Map();for(const day of days){const k=bucket(day),v=r.valores[day];if(!sums.has(k))sums.set(k,null);if(v!=null)sums.set(k,(sums.get(k)??0)+v);}
+   for(const k of periods.length?periods:[null])row.append(node('td',number(k?sums.get(k):null)));
+   const daily=days.map(day=>r.valores[day]).filter(v=>v!=null),avg=daily.length?daily.reduce((a,b)=>a+b,0)/daily.length:null,total=daily.length?daily.reduce((a,b)=>a+b,0):null;
+   row.append(node('td',number(avg)));for(const value of [r.alcance_estoque,r.alcance_compra]){const cell=node('td',number(value));cell.title='Dias de alcance informados na extração: '+(r.posicao_extraida_em?new Date(r.posicao_extraida_em).toLocaleString('pt-BR'):'data não informada')+'. Não recalculado pelos filtros de dia.';row.append(cell);}row.append(node('td',number(total)));body.append(row);
+  }
+  table.style.minWidth=`calc(var(--indicator-width) + var(--unit-width) + 4 * var(--summary-width) + ${Math.max(160,periods.length*120)}px)`;
+  E('diarioTableTitle').textContent='Alcance · '+labels[period].toLowerCase();E('diarioUpdated').textContent=data.ultima_importacao?new Date(data.ultima_importacao).toLocaleString('pt-BR'):'—';
+  status(periods.length?'Consumo de matérias-primas atualizado.':'Nenhuma matéria-prima com consumo no período.',!periods.length);
+  scroll.scrollLeft=scroll.scrollWidth;requestAnimationFrame(()=>{if(id===generation)scroll.scrollLeft=scroll.scrollWidth;});document.fonts?.ready.then(()=>{if(id===generation)scroll.scrollLeft=scroll.scrollWidth;});
+ }
  async function load(defaults=false){
   defaults=defaults||resetDefault;resetDefault=false;
   const id=++generation;pending?.abort();stockPending?.abort();pending=new AbortController();const request=pending,timer=setTimeout(()=>request.abort(),25000),token=getPortalToken();document.querySelector('.diario-table-card').setAttribute('aria-busy','true');
   try{
    const filters=Object.fromEntries(Object.entries(controller.values()).map(([k,v])=>[k,Array.isArray(v)?v.join(','):v]));
+   if(view==='alcance'){await loadAlcance(defaults,filters,id,token,request);return;}
+   scroll.querySelector('table').classList.remove('diario-alcance');
    const params=defaults?{padrao:true,agrupamento:'dia'}:{...filters,grupo:undefined,agrupamento:'dia'};
    const [mainResult,transportResult]=await Promise.allSettled([apiGet('/api/portal/fabrica_racao/diario',params,{signal:request.signal}),apiGet('/api/portal/fabrica_racao/diario',{...params,linhas:transportIds.join(',')},{signal:request.signal})]);
    if(id!==generation||token!==getPortalToken())return;
@@ -88,5 +118,6 @@
   finally{clearTimeout(timer);if(id===generation)document.querySelector('.diario-table-card').setAttribute('aria-busy','false');}
  }
  E('limparDiarioFiltros').onclick=()=>{controller.clear();void load(true);};E('diarioAtualizar').onclick=()=>load();
- document.querySelectorAll('[data-period]').forEach(button=>button.onclick=()=>{period=button.dataset.period;document.querySelectorAll('[data-period]').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));void load();});void load(true);
+ document.querySelectorAll('[data-period]').forEach(button=>button.onclick=()=>{period=button.dataset.period;document.querySelectorAll('[data-period]').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));void load();});
+ document.querySelectorAll('[data-diario-view]').forEach(button=>button.onclick=()=>{if(button.dataset.diarioView===view)return;view=button.dataset.diarioView;document.querySelectorAll('[data-diario-view]').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));controller.getState(fields.find(f=>f.apiKey==='grupo')).selected.clear();scroll.querySelector('tbody').replaceChildren();void load();});void load(true);
 })();
