@@ -2,7 +2,7 @@
 (() => {
  'use strict';
  const E=id=>document.getElementById(id),fields=[['Grupo','grupo'],['Ano','ano'],['Mes','mes'],['Dia','dia']].map(([s,apiKey])=>({id:'diario'+s,apiKey,multi:true,search:true}));
- const transport=['numero_viagens','distancia_ida_volta','distancia_media_ida_volta','movimento_racao','toneladas_media_viagens','ocupacao_carga','frete_racao','custo_frete_por_tonelada','valor_nf_remessas_transferencias_devolucoes_final_transi'];
+ const transport=['movimento_racao','valor_nf_remessas_transferencias_devolucoes_final_transi','distancia_ida_volta','distancia_media_ida_volta','numero_viagens','ocupacao_carga','toneladas_media_viagens','frete_racao','custo_frete_por_tonelada'];
  const transportIds=transport.map(k=>k==='movimento_racao'?'calculado:balanca:movimento_racao':'indicador:transporte:'+k);
  let period='dia',available={},generation=0,pending,resetDefault=false;
  const labels={dia:'Dia',semana:'Semana',mes:'Mês'},number=v=>v==null?'—':new Intl.NumberFormat('pt-BR',{maximumFractionDigits:2}).format(v);
