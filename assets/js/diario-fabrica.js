@@ -1,28 +1,36 @@
-/* Esboço sem API: somente filtros e agrupamento visual da tabela vazia. */
+/* Produção por produto: cálculos SQL, transporte autenticado existente. */
 (() => {
-  'use strict';
-  const E=id=>document.getElementById(id);
-  const fields=[['Grupo','grupo'],['Ano','ano'],['Mes','mes'],['Dia','dia'],['Unidade','unidade']].map(([suffix,apiKey])=>({id:'diario'+suffix,apiKey,multi:true,search:true}));
-  const months=Array.from({length:12},(_,i)=>({value:String(i+1),label:new Intl.DateTimeFormat('pt-BR',{month:'long'}).format(new Date(2024,i,1))}));
-  const year=new Date().getFullYear();
-  function options(current={}){
-    const years=current.ano||[],selectedMonths=current.mes||[];
-    const maxDay=selectedMonths.length?Math.max(...selectedMonths.map(m=>Math.max(...(years.length?years:[year]).map(y=>new Date(Number(y),Number(m),0).getDate())))):31;
-    // Calendário apenas. Grupos e unidades aguardam os cadastros reais da integração.
-    return {grupo:[],unidade:[],ano:Array.from({length:11},(_,i)=>({value:String(year-5+i),label:String(year-5+i)})),mes:months,dia:Array.from({length:maxDay},(_,i)=>({value:String(i+1),label:String(i+1).padStart(2,'0')}))};
-  }
-  class DiarioFilters extends FilterController { normalizeOptions(_field,items){return items;} }
-  const controller=new DiarioFilters({fields,optionsProvider:async current=>options(current),onChange:()=>updateStatus()});
-  controller.register();void controller.loadOptions({preserve:false});
-  let period='dia';
-  function updateStatus(){E('diarioStatus').textContent='Filtros atualizados. Tabela por '+({dia:'dia',semana:'semana',mes:'mês'}[period])+', sem dados vinculados.';}
-  E('limparDiarioFiltros').onclick=()=>{controller.clear();void controller.loadOptions({preserve:false});updateStatus();};
-  E('diarioAtualizar').onclick=()=>{void controller.loadOptions({preserve:true});updateStatus();};
-  document.querySelectorAll('[data-period]').forEach(button=>button.onclick=()=>{
-    period=button.dataset.period;
-    document.querySelectorAll('[data-period]').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));
-    E('diarioTableTitle').textContent={dia:'Indicadores por dia',semana:'Indicadores por semana',mes:'Indicadores por mês'}[period];
-    E('diarioPeriodHeading').textContent={dia:'Dia',semana:'Semana',mes:'Mês'}[period];
-    updateStatus();
-  });
+ 'use strict';
+ const E=id=>document.getElementById(id),fields=[['Grupo','grupo'],['Ano','ano'],['Mes','mes'],['Dia','dia'],['Unidade','unidade']].map(([s,apiKey])=>({id:'diario'+s,apiKey,multi:true,search:true}));
+ let period='dia',available={},generation=0,pending,resetDefault=false;
+ const labels={dia:'Dia',semana:'Semana',mes:'Mês'},number=v=>v==null?'—':new Intl.NumberFormat('pt-BR',{maximumFractionDigits:2}).format(v);
+ const node=(tag,value)=>{const n=document.createElement(tag);n.textContent=value;return n;};
+ class DiarioFilters extends FilterController {normalizeOptions(_field,items){return items;}clearMobileFilters(){this.clear();resetDefault=true;}}
+ const controller=new DiarioFilters({fields,includeDependentRefresh:false,optionsProvider:async()=>available,onChange:()=>load()});controller.register();
+ function status(message,error=false){const el=E('diarioStatus');el.textContent=message;el.classList.toggle('diario-sr-only',!error);el.setAttribute('role',error?'alert':'status');}
+ function label(value){const [y,m,d]=value.split('-');if(period==='mes')return `${m}/${y}`;if(period==='dia')return `${d}/${m}/${y}`;const dt=new Date(Date.UTC(+y,+m-1,+d));dt.setUTCDate(dt.getUTCDate()+3);const start=new Date(Date.UTC(dt.getUTCFullYear(),0,1));return `Semana ${Math.ceil((((dt-start)/86400000)+1)/7)} · ${dt.getUTCFullYear()}`;}
+ function render(data){
+  if(data.contrato!=='diario-fabrica-v1'||!Array.isArray(data.periodos)||data.linhas?.length!==6)throw Error('Resposta incompatível com o Diário.');
+  const table=document.querySelector('.diario-table-card table'),head=document.createElement('tr');
+  for(const title of ['Indicador','Unidade',...(data.periodos.length?data.periodos.map(label):[labels[period]]),'Média','Total']){const th=node('th',title);th.scope='col';head.append(th);}table.tHead.replaceChildren(head);const body=table.tBodies[0];body.replaceChildren();
+  for(const item of data.linhas){const row=document.createElement('tr');if(item.codigo==='total')row.className='diario-total';const th=node('th',item.codigo==='total'?'Total':`${item.codigo} — ${item.descricao}`);th.scope='row';row.append(th,node('td',item.unidade));for(const p of data.periodos.length?data.periodos:[null])row.append(node('td',p?number(item.valores[p]):'—'));const avg=node('td',number(item.media));avg.title=`Média diária: ${item.dias_com_valor} dias com valor. Vazios excluídos; zeros incluídos.`;row.append(avg,node('td',number(item.total)));body.append(row);}
+  table.style.minWidth=`calc(var(--indicator-width) + var(--unit-width) + 2 * var(--summary-width) + ${Math.max(160,data.periodos.length*120)}px)`;
+  E('diarioTableTitle').textContent='Produção por produto · '+labels[period].toLowerCase();E('diarioUpdated').textContent=data.ultima_importacao?new Date(data.ultima_importacao).toLocaleString('pt-BR'):'—';status(data.periodos.length?'Dados atualizados. Unidade: toneladas.':'Nenhum dado no período selecionado.',!data.periodos.length);
+ }
+ async function load(defaults=false){
+  defaults=defaults||resetDefault;resetDefault=false;
+  const id=++generation;pending?.abort();pending=new AbortController();const request=pending,timer=setTimeout(()=>request.abort(),25000),token=getPortalToken();document.querySelector('.diario-table-card').setAttribute('aria-busy','true');
+  try{
+   const filters=Object.fromEntries(Object.entries(controller.values()).map(([k,v])=>[k,Array.isArray(v)?v.join(','):v]));
+   const data=await apiGet('/api/portal/fabrica_racao/diario',defaults?{padrao:true,agrupamento:period}:{...filters,agrupamento:period},{signal:request.signal});if(id!==generation||token!==getPortalToken())return;
+   available={...data.opcoes,mes:data.opcoes.mes.map(v=>({value:String(v),label:new Intl.DateTimeFormat('pt-BR',{month:'long'}).format(new Date(2024,v-1,1))})),dia:data.opcoes.dia.map(v=>({value:String(v),label:String(v).padStart(2,'0')}))};
+   if(defaults){controller.clear();for(const k of ['ano','mes'])if(data.filtros_padrao[k])controller.getState(fields.find(f=>f.apiKey===k)).selected=new Set([String(data.filtros_padrao[k])]);}
+   await controller.loadOptions({preserve:true});if(id!==generation)return;
+   const normalized=Object.fromEntries(Object.entries(controller.values()).map(([k,v])=>[k,Array.isArray(v)?v.join(','):v]));
+   if(!defaults&&JSON.stringify(normalized)!==JSON.stringify(filters)){void load();return;}render(data);
+  }catch(error){if(id===generation){document.querySelector('.diario-table-card tbody').replaceChildren();E('diarioUpdated').textContent='—';status(error.name==='AbortError'?'A consulta demorou demais. Clique em Atualizar.':error.message||'Não foi possível consultar o Diário.',true);}}
+  finally{clearTimeout(timer);if(id===generation)document.querySelector('.diario-table-card').setAttribute('aria-busy','false');}
+ }
+ E('limparDiarioFiltros').onclick=()=>{controller.clear();void load(true);};E('diarioAtualizar').onclick=()=>load();
+ document.querySelectorAll('[data-period]').forEach(button=>button.onclick=()=>{period=button.dataset.period;document.querySelectorAll('[data-period]').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));void load();});void load(true);
 })();
