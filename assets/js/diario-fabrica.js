@@ -71,7 +71,7 @@
    const sections=controller.values().grupo||[];
    const production=data.linhas;data.linhas=[];
    if(!sections.length||sections.includes('producao_produto'))data.linhas.push({section:'Produção de Ração'},...production);
-   if(!sections.length||sections.includes('transporte')){data.linhas.push({section:'Transporte de Ração'});for(const id of transportIds){const r=extra.linhas.find(x=>x.id===id);if(r)data.linhas.push({...r,codigo:id,rotulo:r.descricao,media:r.media_diaria,highlight:['frete_racao','custo_frete_por_tonelada','movimento_racao','valor_nf_remessas_transferencias_devolucoes_final_transi'].some(k=>id.endsWith(':'+k)),separator:id.endsWith(':frete_racao')});}}
+   if(!sections.length||sections.includes('transporte')){data.linhas.push({section:'Transporte de Ração'});for(const id of transportIds){let r=extra.linhas.find(x=>x.id===id);if(r&&id.endsWith(':valor_nf_remessas_transferencias_devolucoes_final_transi')){const convert=v=>v==null?null:v/1000;r={...r,unidade:'R$/Ton',media_diaria:convert(r.media_diaria),total:convert(r.total),valores:Object.fromEntries(Object.entries(r.valores).map(([k,v])=>[k,convert(v)]))};}if(r)data.linhas.push({...r,codigo:id,rotulo:r.descricao,media:r.media_diaria,highlight:['frete_racao','custo_frete_por_tonelada','movimento_racao','valor_nf_remessas_transferencias_devolucoes_final_transi'].some(k=>id.endsWith(':'+k)),separator:id.endsWith(':frete_racao')});}}
    if(!sections.length||sections.includes('estoque'))data.linhas.push({section:'Estoque de Ração'},...stockProducts.map(([codigo,descricao])=>({codigo,descricao,estoque:true,unidade:'Ton',valores:{},media:null,total:null})),{codigo:'total',descricao:'Total',estoque:true,unidade:'Ton',valores:{},media:null,total:null});
    for(const g of data.opcoes.grupo)if(g.value==='producao_produto')g.label='Produção de Ração';
    data.opcoes.grupo.push({value:'transporte',label:'Transporte de Ração'},{value:'estoque',label:'Estoque de Ração'});if(id!==generation||token!==getPortalToken())return;
@@ -80,7 +80,7 @@
    await controller.loadOptions({preserve:true});if(id!==generation)return;
    const normalized=Object.fromEntries(Object.entries(controller.values()).map(([k,v])=>[k,Array.isArray(v)?v.join(','):v]));
    if(!defaults&&JSON.stringify(normalized)!==JSON.stringify(filters)){void load();return;}render(data);
-   scroll.scrollLeft=scroll.scrollWidth;
+   scroll.scrollLeft=scroll.scrollWidth;requestAnimationFrame(()=>{if(id===generation)scroll.scrollLeft=scroll.scrollWidth;});document.fonts?.ready.then(()=>{if(id===generation)scroll.scrollLeft=scroll.scrollWidth;});
    const stockParams=defaults?{agrupamento:period,ano:data.filtros_padrao.ano,mes:data.filtros_padrao.mes}:{...filters,grupo:undefined,agrupamento:period};
    void loadStock(stockParams,id,token);
    if(transportUnavailable)status('Produção consultada. Transporte de Ração indisponível: a nova consulta da API falhou ou ainda não está instalada. Nenhum valor de Transporte foi preenchido. Clique em Atualizar para tentar novamente.',true);
