@@ -2,10 +2,10 @@
 (() => {
  'use strict';
  const E=id=>document.getElementById(id),fields=[['Grupo','grupo'],['Ano','ano'],['Mes','mes'],['Dia','dia']].map(([s,apiKey])=>({id:'diario'+s,apiKey,multi:true,search:true}));
- const transport=['movimento_racao','valor_nf_remessas_transferencias_devolucoes_final_transi','distancia_ida_volta','distancia_media_ida_volta','numero_viagens','ocupacao_carga','toneladas_media_viagens','frete_racao','custo_frete_por_tonelada'];
+ const transport=['distancia_ida_volta','distancia_media_ida_volta','ocupacao_carga','numero_viagens','toneladas_media_viagens','frete_racao','custo_frete_por_tonelada','movimento_racao','valor_nf_remessas_transferencias_devolucoes_final_transi'];
  const stockProducts=[['256','Ração Inicial'],['257','Ração Pré-Inicial 1'],['258','Ração Crescimento'],['259','Ração Final'],['280','Ração Crescimento 2']];
  const transportIds=transport.map(k=>k==='movimento_racao'?'calculado:balanca:movimento_racao':'indicador:transporte:'+k);
- let period='dia',available={},generation=0,pending,stockPending,resetDefault=false;
+ let activeDays=[],period='dia',available={},generation=0,pending,stockPending,resetDefault=false;
  const labels={dia:'Dia',semana:'Semana',mes:'Mês'},number=v=>v==null?'—':new Intl.NumberFormat('pt-BR',{maximumFractionDigits:2}).format(v);
  const node=(tag,value)=>{const n=document.createElement(tag);n.textContent=value;return n;};
  class DiarioFilters extends FilterController {normalizeOptions(_field,items){return items;}clearMobileFilters(){this.clear();resetDefault=true;}}
@@ -19,7 +19,7 @@
   if(data.contrato!=='diario-fabrica-v1'||!Array.isArray(data.periodos)||!Array.isArray(data.linhas))throw Error('Resposta incompatível com o Diário.');
   const table=document.querySelector('.diario-table-card table'),head=document.createElement('tr');
   for(const title of ['Indicador','Unidade',...(data.periodos.length?data.periodos.map(label):[labels[period]]),'Média','Total']){const th=node('th',title);th.scope='col';head.append(th);}table.tHead.replaceChildren(head);const body=table.tBodies[0];body.replaceChildren();
-  for(const item of data.linhas){if(item.section){const section=document.createElement('tr');section.className='diario-section';const heading=document.createElement('th');heading.colSpan=head.children.length;heading.scope='rowgroup';heading.append(node('span',item.section));section.append(heading);body.append(section);continue;}const row=document.createElement('tr');if(item.codigo==='total')row.className='diario-total';const th=node('th',item.codigo==='total'?'Total':item.rotulo||`${item.codigo} — ${item.descricao}`);th.scope='row';row.append(th,node('td',item.unidade));for(const p of data.periodos.length?data.periodos:[null]){const cell=node('td',item.estoque?'':p?number(item.valores[p]):'—');if(item.estoque){row.classList.add('diario-stock-row');row.dataset.stockProduct=item.codigo;cell.dataset.period=p||'';cell.textContent='—';cell.title='Estoque em Ton. Aguardando consulta.';}row.append(cell);}const avg=node('td',number(item.media));avg.title=item.estoque?'Média dos saldos diários disponíveis, em Ton; zeros incluídos e ausências excluídas.':`Média diária: ${item.dias_com_valor} dias com valor. Vazios excluídos; zeros incluídos.`;const totalCell=node('td',number(item.total));if(item.estoque){avg.dataset.stockSummary='media';totalCell.dataset.stockSummary='total';totalCell.title='Último saldo do período selecionado, em Ton; não é soma dos saldos diários.';}row.append(avg,totalCell);body.append(row);}
+  for(const item of data.linhas){if(item.section){const section=document.createElement('tr');section.className='diario-section';const heading=document.createElement('th');heading.colSpan=head.children.length;heading.scope='rowgroup';heading.append(node('span',item.section));section.append(heading);body.append(section);continue;}const row=document.createElement('tr');if(item.codigo==='total')row.className='diario-total';if(item.highlight)row.classList.add('diario-emphasis');if(item.separator)row.classList.add('diario-separator');const th=node('th',item.codigo==='total'?'Total':item.rotulo||`${item.codigo} — ${item.descricao}`);th.scope='row';row.append(th,node('td',item.unidade));for(const p of data.periodos.length?data.periodos:[null]){const cell=node('td',item.estoque?'':p?number(item.valores[p]):'—');if(item.estoque){row.classList.add('diario-stock-row');row.dataset.stockProduct=item.codigo;cell.dataset.period=p||'';cell.textContent='—';cell.title='Estoque em Ton. Aguardando consulta.';}row.append(cell);}const avg=node('td',number(item.media));avg.title=item.estoque?'Média dos saldos diários disponíveis, em Ton; zeros incluídos e ausências excluídas.':`Média diária: ${item.dias_com_valor} dias com valor. Vazios excluídos; zeros incluídos.`;const totalCell=node('td',number(item.total));if(item.estoque){avg.dataset.stockSummary='media';totalCell.dataset.stockSummary='total';totalCell.title='Último saldo do período selecionado, em Ton; não é soma dos saldos diários.';}row.append(avg,totalCell);body.append(row);}
   table.style.minWidth=`calc(var(--indicator-width) + var(--unit-width) + 2 * var(--summary-width) + ${Math.max(160,data.periodos.length*120)}px)`;
   E('diarioTableTitle').textContent='Diário da Fábrica · '+labels[period].toLowerCase();E('diarioUpdated').textContent=data.ultima_importacao?new Date(data.ultima_importacao).toLocaleString('pt-BR'):'—';status(data.periodos.length?'Dados atualizados. Unidades indicadas por linha.':'Nenhum dado no período selecionado.',!data.periodos.length);
  }
@@ -31,7 +31,7 @@
    const data=await apiGet('/api/portal/fabrica_racao/diario',{...params,grupo:undefined,linhas:undefined,estoque:true,agrupamento:'dia'},{signal:request.signal});
    if(id!==generation||token!==getPortalToken())return;
    if(data.contrato!=='diario-estoque-v1'||data.unidade!=='kg'||!Array.isArray(data.linhas))throw Error('Resposta de estoque incompatível');
-   const dates=[...data.periodos].sort(),stocks=new Map(data.linhas.map(r=>[r.codigo,r]));
+   const dates=[...data.periodos].filter(day=>activeDays.includes(day)).sort(),stocks=new Map(data.linhas.map(r=>[r.codigo,r]));
    const all=dates.map(day=>{const values=stockProducts.map(([code])=>stocks.get(code)?.valores?.[day]?.final);return [day,values.every(v=>Number.isFinite(v))?values.reduce((a,b)=>a+b,0):null];});
    let found=false;
    const bucket=day=>{if(period==='dia')return day;if(period==='mes')return day.slice(0,7)+'-01';const d=new Date(day+'T00:00:00Z');d.setUTCDate(d.getUTCDate()-(d.getUTCDay()+6)%7);return d.toISOString().slice(0,10);};
@@ -54,7 +54,7 @@
   const id=++generation;pending?.abort();stockPending?.abort();pending=new AbortController();const request=pending,timer=setTimeout(()=>request.abort(),25000),token=getPortalToken();document.querySelector('.diario-table-card').setAttribute('aria-busy','true');
   try{
    const filters=Object.fromEntries(Object.entries(controller.values()).map(([k,v])=>[k,Array.isArray(v)?v.join(','):v]));
-   const params=defaults?{padrao:true,agrupamento:period}:{...filters,grupo:undefined,agrupamento:period};
+   const params=defaults?{padrao:true,agrupamento:'dia'}:{...filters,grupo:undefined,agrupamento:'dia'};
    const [mainResult,transportResult]=await Promise.allSettled([apiGet('/api/portal/fabrica_racao/diario',params,{signal:request.signal}),apiGet('/api/portal/fabrica_racao/diario',{...params,linhas:transportIds.join(',')},{signal:request.signal})]);
    if(id!==generation||token!==getPortalToken())return;
    if(mainResult.status!=='fulfilled')throw mainResult.reason;
@@ -62,11 +62,16 @@
    let extra=transportResult.status==='fulfilled'?transportResult.value:null;
    const transportUnavailable=!extra||extra.contrato!=='diario-fabrica-series-v1'||!Array.isArray(extra.linhas)||!Array.isArray(extra.periodos);
    if(transportUnavailable)extra={periodos:[],linhas:[]};
-   data.periodos=[...new Set([...data.periodos,...extra.periodos])].sort();
+   const candidates=[...new Set([...data.periodos,...extra.periodos])].sort();
+   activeDays=candidates.filter(day=>transportUnavailable||[...data.linhas,...extra.linhas].some(r=>r.valores?.[day]!=null));
+   const bucket=day=>{if(period==='dia')return day;if(period==='mes')return day.slice(0,7)+'-01';const d=new Date(day+'T00:00:00Z');d.setUTCDate(d.getUTCDate()-(d.getUTCDay()+6)%7);return d.toISOString().slice(0,10);};
+   data.periodos=[...new Set(activeDays.map(bucket))];
+   for(const r of [...data.linhas,...extra.linhas]){const grouped={};for(const day of activeDays){const key=bucket(day),value=r.valores?.[day];if(!(key in grouped))grouped[key]=null;if(value!=null&&(period==='dia'||r.regra_agregacao!=='pendente'))grouped[key]=(grouped[key]??0)+value;}r.valores=grouped;}
+
    const sections=controller.values().grupo||[];
    const production=data.linhas;data.linhas=[];
    if(!sections.length||sections.includes('producao_produto'))data.linhas.push({section:'Produção de Ração'},...production);
-   if(!sections.length||sections.includes('transporte')){data.linhas.push({section:'Transporte de Ração'});for(const id of transportIds){const r=extra.linhas.find(x=>x.id===id);if(r)data.linhas.push({...r,codigo:id,rotulo:r.descricao,media:r.media_diaria});}}
+   if(!sections.length||sections.includes('transporte')){data.linhas.push({section:'Transporte de Ração'});for(const id of transportIds){const r=extra.linhas.find(x=>x.id===id);if(r)data.linhas.push({...r,codigo:id,rotulo:r.descricao,media:r.media_diaria,highlight:['frete_racao','custo_frete_por_tonelada','movimento_racao','valor_nf_remessas_transferencias_devolucoes_final_transi'].some(k=>id.endsWith(':'+k)),separator:id.endsWith(':frete_racao')});}}
    if(!sections.length||sections.includes('estoque'))data.linhas.push({section:'Estoque de Ração'},...stockProducts.map(([codigo,descricao])=>({codigo,descricao,estoque:true,unidade:'Ton',valores:{},media:null,total:null})),{codigo:'total',descricao:'Total',estoque:true,unidade:'Ton',valores:{},media:null,total:null});
    for(const g of data.opcoes.grupo)if(g.value==='producao_produto')g.label='Produção de Ração';
    data.opcoes.grupo.push({value:'transporte',label:'Transporte de Ração'},{value:'estoque',label:'Estoque de Ração'});if(id!==generation||token!==getPortalToken())return;
@@ -75,6 +80,7 @@
    await controller.loadOptions({preserve:true});if(id!==generation)return;
    const normalized=Object.fromEntries(Object.entries(controller.values()).map(([k,v])=>[k,Array.isArray(v)?v.join(','):v]));
    if(!defaults&&JSON.stringify(normalized)!==JSON.stringify(filters)){void load();return;}render(data);
+   scroll.scrollLeft=scroll.scrollWidth;
    const stockParams=defaults?{agrupamento:period,ano:data.filtros_padrao.ano,mes:data.filtros_padrao.mes}:{...filters,grupo:undefined,agrupamento:period};
    void loadStock(stockParams,id,token);
    if(transportUnavailable)status('Produção consultada. Transporte de Ração indisponível: a nova consulta da API falhou ou ainda não está instalada. Nenhum valor de Transporte foi preenchido. Clique em Atualizar para tentar novamente.',true);
