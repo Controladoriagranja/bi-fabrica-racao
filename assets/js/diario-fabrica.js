@@ -25,8 +25,13 @@
   try{
    const filters=Object.fromEntries(Object.entries(controller.values()).map(([k,v])=>[k,Array.isArray(v)?v.join(','):v]));
    const params=defaults?{padrao:true,agrupamento:period}:{...filters,grupo:undefined,agrupamento:period};
-   const [data,extra]=await Promise.all([apiGet('/api/portal/fabrica_racao/diario',params,{signal:request.signal}),apiGet('/api/portal/fabrica_racao/diario',{...params,linhas:transportIds.join(',')},{signal:request.signal})]);
-   if(extra.contrato!=='diario-fabrica-series-v1'||!Array.isArray(extra.linhas))throw Error('Resposta incompatível com Transporte.');
+   const [mainResult,transportResult]=await Promise.allSettled([apiGet('/api/portal/fabrica_racao/diario',params,{signal:request.signal}),apiGet('/api/portal/fabrica_racao/diario',{...params,linhas:transportIds.join(',')},{signal:request.signal})]);
+   if(id!==generation||token!==getPortalToken())return;
+   if(mainResult.status!=='fulfilled')throw mainResult.reason;
+   const data=mainResult.value;
+   let extra=transportResult.status==='fulfilled'?transportResult.value:null;
+   const transportUnavailable=!extra||extra.contrato!=='diario-fabrica-series-v1'||!Array.isArray(extra.linhas)||!Array.isArray(extra.periodos);
+   if(transportUnavailable)extra={periodos:[],linhas:[]};
    data.periodos=[...new Set([...data.periodos,...extra.periodos])].sort();
    const sections=controller.values().grupo||[];
    const production=data.linhas;data.linhas=[];
@@ -38,6 +43,7 @@
    await controller.loadOptions({preserve:true});if(id!==generation)return;
    const normalized=Object.fromEntries(Object.entries(controller.values()).map(([k,v])=>[k,Array.isArray(v)?v.join(','):v]));
    if(!defaults&&JSON.stringify(normalized)!==JSON.stringify(filters)){void load();return;}render(data);
+   if(transportUnavailable)status('Produção consultada. Transporte de Ração indisponível: a nova consulta da API falhou ou ainda não está instalada. Nenhum valor de Transporte foi preenchido. Clique em Atualizar para tentar novamente.',true);
   }catch(error){if(id===generation){document.querySelector('.diario-table-card tbody').replaceChildren();E('diarioUpdated').textContent='—';status(error.name==='AbortError'?'A consulta demorou demais. Clique em Atualizar.':error.message||'Não foi possível consultar o Diário.',true);}}
   finally{clearTimeout(timer);if(id===generation)document.querySelector('.diario-table-card').setAttribute('aria-busy','false');}
  }
