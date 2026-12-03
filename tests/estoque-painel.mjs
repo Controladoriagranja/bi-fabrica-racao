@@ -1,0 +1,14 @@
+import fs from 'node:fs';import assert from 'node:assert/strict';import {pathToFileURL} from 'node:url';
+const {PGlite}=await import(pathToFileURL(process.argv[2]));const db=new PGlite();await db.exec('CREATE SCHEMA fabrica_racao');
+await db.exec(fs.readFileSync('../_entregas/estoque-racao-novembro-2026/01_importar_estoque_racao.sql','utf8'));
+const sql=fs.readFileSync('sql/estoque_racao_painel.sql','utf8');await db.exec(sql);await db.exec(sql);
+const query=async(mode='dia',years=[2026],months=[11],days=null,defaults=false)=>(await db.query('SELECT fabrica_racao.estoque_racao_painel_bi($1::integer[],$2::integer[],$3::integer[],$4,$5) p',[years,months,days,mode,defaults])).rows[0].p;
+const start=performance.now(),data=await query();assert.equal(data.linhas.length,5);assert.equal(data.periodos.length,30);
+const r=data.linhas[0].valores;assert.deepEqual(r['2026-11-30'],{inicial:117660.79,variacao:-87280.41,final:30380.38});
+assert.equal(r['2026-11-29'].final,r['2026-11-28'].final);assert.equal(r['2026-11-29'].variacao,0);
+assert.equal(r['2026-11-01'].inicial,null);assert.equal(r['2026-11-01'].final,null);
+const monthly=await query('mes');assert.equal(monthly.linhas[0].valores['2026-11-01'].final,30380.38);assert.equal(monthly.linhas[0].valores['2026-11-01'].inicial,null);
+assert.equal((await query('dia',[2025])).periodos.length,0);assert.equal((await query('dia',null,null,null,true)).periodos.length,30);
+assert.equal((await query('dia',[2026],[11],[30])).periodos.length,1);
+fs.writeFileSync('../_tmp/estoque-painel-fixture.json',JSON.stringify(data));
+console.log('PASS balances, no-movement carry, unknown opening preserved, filters, default month, monthly closing, no sum of balances; local ms',Math.round(performance.now()-start));await db.close();
