@@ -1,0 +1,29 @@
+.diario-report .app-shell{width:calc(100% - 32px);max-width:none;padding:16px 0}
+.diario-report .page-header{align-items:center;margin-bottom:18px}
+.diario-report .page-header h1{font-size:24px;margin:4px 0;letter-spacing:-.035em}
+.diario-report .eyebrow{font-size:10px;color:var(--accent);text-transform:uppercase;font-weight:750;letter-spacing:.06em}
+.diario-report .filter-card{display:flex;align-items:flex-end;gap:12px;padding:14px 12px;overflow:visible}
+.diario-report .filter-card-top{margin:0;align-self:center}
+.diario-report .filter-card h2{font-size:12px;margin:0}
+.diario-report .filters-grid{flex:1;min-width:0;grid-template-columns:1.1fr .6fr .9fr .8fr 1.3fr;gap:12px}
+.diario-report .filter-field{min-width:0}
+.diario-report .filter-field>span{display:block;font-size:11px;margin-bottom:5px;color:var(--muted-foreground)}
+.diario-report .checkbox-multiselect-trigger{min-height:36px;font-size:12px}
+.diario-actions{display:flex;gap:10px;align-items:center}
+.diario-actions .button{min-height:36px;padding:8px 12px;font-size:12px;white-space:nowrap}
+.diario-table-card{margin-top:20px;padding:12px;overflow:hidden}
+.diario-table-heading{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:14px}
+.diario-table-heading h2{font-size:12px;margin:0;color:var(--primary);font-weight:650}
+.diario-period{display:inline-flex;padding:3px;gap:2px;border:1px solid var(--border);border-radius:9px;background:var(--secondary)}
+.diario-period button{border:0;background:transparent;color:var(--muted-foreground);font:inherit;font-size:12px;padding:8px 13px;border-radius:6px;cursor:pointer}
+.diario-period button[aria-pressed=true]{background:var(--card);color:var(--primary);font-weight:650;box-shadow:0 1px 3px #00000012}
+.diario-period button:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+.diario-table-scroll{overflow:auto}
+.diario-table-card table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:12px}
+.diario-table-card th{padding:12px;border-top:1px solid var(--primary);border-bottom:1px solid var(--primary);background:var(--secondary);text-align:center}
+.diario-table-card th:first-child{width:22%}.diario-table-card th:nth-child(2){width:13%}
+.diario-empty{height:340px}.diario-empty td{border-bottom:1px solid var(--border)}
+.diario-sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+:root[data-theme=dark] .diario-table-heading h2,:root[data-theme=dark] .diario-period button[aria-pressed=true]{color:var(--foreground)}
+@media(max-width:1150px){.diario-report .filter-card{flex-wrap:wrap}.diario-report .filters-grid{flex-basis:85%}.diario-actions{margin-left:auto}}
+@media(max-width:767px){.diario-report .app-shell{width:calc(100% - 24px);padding:12px 0}.diario-report .page-header h1{font-size:20px}.diario-report .filters-grid{grid-template-columns:1fr}.diario-report .filter-card{justify-content:space-between}.diario-report .diario-table-heading{gap:8px;flex-wrap:wrap}.diario-table-card th:first-child{width:38%}.diario-table-card th:nth-child(2){width:30%}.diario-period button{padding:8px 10px}.diario-empty{height:300px}}

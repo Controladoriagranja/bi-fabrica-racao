@@ -1,0 +1,107 @@
+DIÁRIO DA FÁBRICA - PRIMEIRA CARGA MANUAL
+
+Escopo desta etapa
+Criar estrutura e importar o Resumo Gerencial wfr800r. Sem tela, API nova,
+robô, agendador, alteração nas tabelas existentes ou publicação do portal.
+Banco existente: bi_granja. Schema: fabrica_racao.
+Todas as novas tabelas possuem origem = 'diario_da_fabrica'.
+
+ORGANIZAÇÃO EM SEIS TABELAS
+
+1. diario_fabrica_cargas
+   Uma carga por arquivo/escopo/versão de tratamento. Guarda empresa, unidade,
+   planta, turno, período solicitado, data da extração, data da importação,
+   nome e SHA-256 do arquivo, conferência e cópia das células originais em JSONB.
+   O JSONB é a trilha de auditoria; as consultas analíticas usam tabelas tipadas.
+
+2. diario_fabrica_indicadores_diarios
+   Uma linha por carga, dia, seção e indicador. Seções: produção, indicadores,
+   transporte, balança e o total da seção de produtos. O total da produção por
+   produto é mantido identificado separadamente para conferência da origem.
+
+3. diario_fabrica_producao_produtos_diaria
+   Uma linha por carga, dia e código do produto. Quantidade na unidade original.
+   Não somar este detalhamento ao indicador geral de produção: duplica o volume.
+
+4. diario_fabrica_consumo_mp_diario
+   Uma linha por carga, dia e código de matéria-prima, com grupo e unidade.
+
+5. diario_fabrica_posicoes_mp
+   Uma linha por carga e matéria-prima: disponível, em compra e alcances em dias.
+   data_posicao permanece NULL porque o relatório não comprova a data do saldo.
+   A extração está registrada na carga, separada do período do consumo.
+   Não tratar este saldo como fechamento de 30/11 nem replicá-lo nos 30 dias.
+
+6. diario_fabrica_resumos_origem
+   Médias e totais impressos, por série e período da carga, fora dos fatos diários.
+   Não adicionar estes totais aos dias, somar percentuais ou somar médias.
+
+TRATAMENTO E HISTÓRICO
+
+- Célula vazia é NULL; zero explícito continua zero. Não inventar dados.
+- Números são numeric(24,8); códigos são texto. Unidades e sinais preservados.
+- Campos percentuais continuam em pontos percentuais da origem.
+- Não converter a linha 'Custo MP(Milhões)' sem confirmar seu significado.
+- As linhas da seção 'Indicadores' estão vazias neste arquivo. Não inferir
+  horas trabalhadas, horas paradas, plano, realizado ou eficiência a partir delas.
+- Não há neste arquivo eventos detalhados/motivos de parada. A classificação
+  CEMIG/Campo/Integração/Manutenção/Indústria será aplicada à fonte apropriada.
+- Reimportar o mesmo arquivo não duplica a carga ou os fatos.
+- Arquivos corrigidos são novas cargas, preservando as versões anteriores.
+- As views *_atuais escolhem a extração mais recente por escopo, dia e série.
+  Uma extração antiga importada depois não substitui uma extração mais recente.
+- Não somar diretamente versões de cargas sobrepostas. Usar as views atuais.
+- Turno 'Todos' é um agregado da origem, não um turno adicional a somar aos outros.
+- A estratégia para séries removidas de relatórios futuros deverá ser definida
+  antes de automatizar exclusões; esta carga não apaga dados existentes.
+- Semana/mês e fórmulas da futura tela ainda serão definidos. Preservamos os
+  fatos diários para permitir somas, razões ponderadas e saldos corretamente.
+
+ARQUIVO CONFIRMADO
+
+relatorio (5).xlsx: empresa 1, unidade 53, planta 3 (Igaratinga), turno Todos,
+01/11/2026 a 30/11/2026. Extraído em 03/12/2026 às 09:41, horário de Brasília.
+O relatorio (6).xlsx foi excluído desta carga por orientação do usuário.
+
+Contagens incluindo os dias sem valor (NULL):
+1.020 linhas de indicadores (34 séries x 30 dias).
+150 linhas de produção por produto (5 produtos x 30 dias).
+1.260 linhas de consumo de MP (42 matérias-primas x 30 dias).
+42 posições de MP.
+81 resumos da origem.
+1 carga auditada.
+
+O arquivo tem oito diferenças entre somas diárias e totais impressos em séries
+aditivas. São registradas em conferencia.divergencias_origem, sem correção.
+Exemplo: produção diária soma 20.804,10 t e a origem totaliza 20.804,12 t.
+As pequenas diferenças são compatíveis com arredondamento, mas essa causa não
+foi comprovada; ambos os valores permanecem preservados.
+
+COMO GERAR A CARGA
+
+Requer Python e openpyxl. Não lê senha dos arquivos Excel nem do frontend.
+Na pasta do projeto:
+
+python backend/importar_diario_fabrica.py "C:\Users\vchaves\Downloads\relatorio (5).xlsx" --saida "..\_entregas\diario-fabrica-novembro-2026"
+
+Gera 01_importar_diario_da_fabrica.sql e CONFERENCIA.json. O SQL inclui tabelas,
+views e a carga em uma transação. Executar inteiro no banco bi_granja com o
+responsável pelo banco. Não executar apenas um trecho com INSERTs.
+O commit só ocorre se as contagens finais conferirem. Em erro, não continuar
+com fragmentos do script; corrigir a causa e executar novamente inteiro.
+
+O script não altera permissões. granjabiadmin continua somente leitura.
+Não usar esse usuário para criar tabelas ou importar os dados.
+Opcionalmente, --aplicar usa a configuração PGHOST, PGPORT, PGDATABASE, PGUSER e
+PGPASSWORD existente no backend, com usuário de carga autorizado. Sem configuração
+completa, o script somente prepara o SQL e não efetua a carga.
+Nunca publicar os SQLs gerados com os dados da empresa na pasta do site/GitHub Pages.
+
+TESTES LOCAIS
+
+tests/diario-fabrica.py confere cada valor diário com a célula do XLSX original,
+inclusive vazios, zeros, escopo, período e posições sem data inferida.
+tests/diario-fabrica-sql.mjs executa o SQL em PostgreSQL local (PGlite), testa
+reimportação, contagens e extrações sobrepostas sem duplicar os dados atuais.
+
+Não há conexão com o banco real durante esses testes.
