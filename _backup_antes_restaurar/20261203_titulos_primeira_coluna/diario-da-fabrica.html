@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Diário da Fábrica — Fábrica de Ração</title>
+  <link rel="icon" href="assets/img/favicon-granja.png">
+  <script>try{const t=localStorage.getItem('bi-fabrica-racao-theme');if(t)document.documentElement.dataset.theme=t;}catch(_){}</script>
+  <link rel="stylesheet" href="assets/vendor/geist/index.css">
+  <link rel="stylesheet" href="assets/css/app.css?v=20261118-filtros-indicador">
+  <link rel="stylesheet" href="assets/css/mobile-filters.css?v=20261118-cabecalhos">
+  <link rel="stylesheet" href="assets/css/indicator-formulas.css?v=20261106-fx">
+  <link rel="stylesheet" href="assets/css/diario-fabrica.css?v=fad27c9c3ad8">
+</head>
+<body data-page="diario-fabrica" class="diario-report">
+<main class="app-shell">
+  <header class="page-header">
+    <div><div class="eyebrow">Fábrica de Ração</div><h1>Diário da Fábrica</h1></div>
+    <div class="header-toolbar"><div class="update-meta"><span>Última atualização</span><strong id="diarioUpdated">—</strong></div><button class="icon-button" type="button" data-theme-toggle aria-label="Alternar tema"><span data-theme-icon>☾</span></button></div>
+  </header>
+  <section class="card filter-card" aria-label="Filtros do diário">
+    <div class="filter-card-top"><h2>Filtros</h2></div>
+    <div class="filters-grid" id="diarioFilters">
+      <div class="filter-field"><span id="diarioGrupoLabel">Grupo</span><div id="diarioGrupo" class="checkbox-multiselect" aria-labelledby="diarioGrupoLabel"></div></div>
+      <div class="filter-field"><span id="diarioAnoLabel">Ano</span><div id="diarioAno" class="checkbox-multiselect" aria-labelledby="diarioAnoLabel"></div></div>
+      <div class="filter-field"><span id="diarioMesLabel">Mês</span><div id="diarioMes" class="checkbox-multiselect" aria-labelledby="diarioMesLabel"></div></div>
+      <div class="filter-field"><span id="diarioDiaLabel">Dia</span><div id="diarioDia" class="checkbox-multiselect" aria-labelledby="diarioDiaLabel"></div></div>
+    </div>
+    <div class="diario-actions"><button class="button" id="diarioAtualizar" type="button">Atualizar</button><button class="button button-ghost-danger" id="limparDiarioFiltros" type="button">Limpar filtros</button></div>
+  </section>
+  <section class="card diario-table-card" aria-labelledby="diarioTableTitle">
+    <header class="diario-table-heading"><h2 id="diarioTableTitle">Indicadores por dia</h2><div><span data-formula-mount="df.producao df.transporte df.movimento df.taxas"></span><div class="diario-period" role="group" aria-label="Agrupar tabela por período"><button type="button" data-period="dia" aria-pressed="true">Dia</button><button type="button" data-period="semana" aria-pressed="false">Semana</button><button type="button" data-period="mes" aria-pressed="false">Mês</button></div></div></header>
+    <div class="diario-table-scroll" tabindex="0" role="region" aria-label="Tabela do diário da fábrica"><table><caption class="diario-sr-only">Estrutura do diário, ainda sem indicadores ou dados vinculados</caption><thead><tr><th scope="col">Indicador</th><th scope="col">Unidade</th><th scope="col" id="diarioPeriodHeading">Dia</th><th scope="col">Média</th><th scope="col">Total</th></tr></thead><tbody><tr><th scope="row">256 — Ração Inicial</th><td>Ton</td><td></td><td></td><td></td></tr><tr><th scope="row">257 — Ração Pré-Inicial 1</th><td>Ton</td><td></td><td></td><td></td></tr><tr><th scope="row">258 — Ração Crescimento</th><td>Ton</td><td></td><td></td><td></td></tr><tr><th scope="row">259 — Ração Final</th><td>Ton</td><td></td><td></td><td></td></tr><tr><th scope="row">280 — Ração Crescimento 2</th><td>Ton</td><td></td><td></td><td></td></tr><tr class="diario-total"><th scope="row">Total</th><td>Ton</td><td></td><td></td><td></td></tr></tbody></table></div>
+    <p id="diarioStatus" class="diario-sr-only" role="status" aria-live="polite">Tabela sem dados vinculados.</p>
+  </section>
+</main>
+<script src="assets/js/config.js"></script><script src="assets/js/api.js?v=40f94d0519fd"></script><script src="assets/js/theme.js"></script>
+<script src="assets/js/mobile-filters.js?v=6912dc69ab34"></script><script src="assets/js/filters.js"></script>
+<script src="assets/js/diario-fabrica-formulas.js?v=e781f0145760"></script><script src="assets/js/indicator-formulas.js?v=98741218c67d"></script>
+<script src="assets/js/diario-fabrica.js?v=8d82a77359f6"></script><script src="assets/js/sidebar.js?v=406922befbbd"></script>
+</body></html>
