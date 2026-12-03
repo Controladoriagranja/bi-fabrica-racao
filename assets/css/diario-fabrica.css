@@ -5,7 +5,7 @@
 .diario-report .filter-card{display:flex;align-items:flex-end;gap:12px;padding:14px 12px;overflow:visible}
 .diario-report .filter-card-top{margin:0;align-self:center}
 .diario-report .filter-card h2{font-size:12px;margin:0}
-.diario-report .filters-grid{flex:1;min-width:0;grid-template-columns:1.1fr .6fr .9fr .8fr 1.3fr;gap:12px}
+.diario-report .filters-grid{flex:1;min-width:0;grid-template-columns:1.3fr .7fr 1fr .9fr;gap:12px}
 .diario-report .filter-field{min-width:0}
 .diario-report .filter-field>span{display:block;font-size:11px;margin-bottom:5px;color:var(--muted-foreground)}
 .diario-report .checkbox-multiselect-trigger{min-height:36px;font-size:12px}
@@ -37,3 +37,9 @@
 @media(max-width:1150px){.diario-report .filter-card{flex-wrap:wrap}.diario-report .filters-grid{flex-basis:85%}.diario-actions{margin-left:auto}}
 @media(max-width:767px){.diario-report .app-shell{width:calc(100% - 24px);padding:12px 0}.diario-report .page-header h1{font-size:20px}.diario-report .filters-grid{grid-template-columns:1fr}.diario-report .filter-card{justify-content:space-between}.diario-report .diario-table-heading{gap:8px;flex-wrap:wrap}.diario-table-card th:first-child{width:38%}.diario-table-card th:nth-child(2){width:30%}.diario-period button{padding:8px 10px}.diario-empty{height:300px}}
 @media(max-width:767px){.diario-table-scroll{--indicator-width:125px;--unit-width:35px;--summary-width:52px}.diario-table-card tr>:first-child{width:var(--indicator-width)}.diario-table-card tr>:nth-child(2){width:var(--unit-width)}.diario-table-card th,.diario-table-card tbody tr>*{padding:10px 4px;font-size:11px;overflow-wrap:anywhere}}
+.diario-table-card thead th{padding-top:6px;padding-bottom:6px}
+.diario-table-card tbody tr:not(.diario-section)>*{padding-top:4px;padding-bottom:4px;line-height:16px}
+.diario-table-card tr:not(.diario-section)>*{border-right:1px solid var(--border)}
+.diario-table-card tbody .diario-section>th{position:static;width:auto;padding:6px 0;background:#edf2f4;color:#47606e;border-top:1px solid var(--border);border-bottom:1px solid var(--border);text-align:center;line-height:18px}
+.diario-section>th>span{display:block;position:sticky;left:0;width:var(--diario-visible-width,100%);max-width:100%;text-align:center}
+:root[data-theme=dark] .diario-table-card tbody .diario-section>th{background:#222e34;color:#b9cbd5}
