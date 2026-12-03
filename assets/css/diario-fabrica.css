@@ -29,6 +29,8 @@
 .diario-table-card tbody tr:nth-child(even)>*{background:var(--secondary)}
 .diario-table-card tbody .diario-total>*{font-weight:700;background:var(--secondary);border-top:1px solid var(--primary)}
 .diario-table-card thead tr>*{z-index:3}
+.diario-table-card tbody .diario-section>*{background:var(--secondary);border-top:2px solid var(--border);border-bottom:1px solid var(--border);padding-top:16px;padding-bottom:10px;font-weight:700}
+.diario-table-heading>div{display:flex;align-items:center;gap:10px}
 .diario-empty{height:340px}.diario-empty td{border-bottom:1px solid var(--border)}
 .diario-sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 :root[data-theme=dark] .diario-table-heading h2,:root[data-theme=dark] .diario-period button[aria-pressed=true]{color:var(--foreground)}
