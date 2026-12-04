@@ -176,7 +176,15 @@
       itemStyle:{color:color('--feed-chart-total'),opacity:1},
       label:{show:true,position:'top',distance:10,color:isTotal?color('--feed-chart-total'):colors[D.phases.findIndex(p=>p.key===selectedPhase)],fontFamily:font,fontSize:11,lineHeight:14,fontWeight:700,formatter:p=>`${phaseName}:\n${num(periods[p.dataIndex].total,chartDigits)}\n${numUnit}`},
       data:periods.map(item=>item.height)});
-    if(!isTotal&&goalValues.some(v=>v!=null))series.push({name:'Meta',type:'line',silent:true,symbol:'none',connectNulls:false,z:10,tooltip:{show:false},lineStyle:{color:dark?'#F6C453':'#B36B00',type:'dashed',width:2,opacity:1},endLabel:{show:true,distance:8,color:dark?'#F6C453':'#B36B00',backgroundColor:color('--card'),padding:[3,4],fontWeight:600,fontSize:11,formatter:p=>'Meta: '+num(goalValues[p.dataIndex],chartDigits)+' '+numUnit},labelLayout:{moveOverlap:'shiftY'},data:goalValues.map(v=>v==null?null:v/physicalScale)});
+    if(!isTotal&&goalValues.some(v=>v!=null)){
+      const goal=goalValues.filter(v=>v!=null).at(-1);
+      series.push({name:'Meta',type:'line',silent:true,data:[],tooltip:{show:false},
+        markLine:{silent:true,symbol:['none','none'],z:10,
+          lineStyle:{color:'#000000',type:'dotted',width:2},
+          label:{show:true,position:'end',distance:8,color:dark?'#ffffff':'#000000',fontSize:11,fontWeight:600,
+            formatter:()=> 'Meta: '+num(goal,chartDigits)+' '+numUnit},
+          data:[{yAxis:goal/physicalScale}]}});
+    }
     phaseChart.setOption({animation:false,textStyle:{fontFamily:font},
       grid:{left:20,right:goalValues.some(v=>v!=null)?145:20,top:55,bottom:matchMedia('(max-width:767px)').matches?110:85},
       legend:{bottom:34,data:[...D.phases.map(phase=>phase.label),'Total'],selected:Object.fromEntries([...D.phases.map(phase=>[phase.label,isTotal||phase.key===selectedPhase]),['Total',true]]),textStyle:{color:color('--foreground'),fontSize:11}},
