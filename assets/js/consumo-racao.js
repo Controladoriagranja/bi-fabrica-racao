@@ -169,8 +169,9 @@
         formatter:items=>{const item=periods[items[0].dataIndex];return `${labels[items[0].dataIndex]}${grouping==='semana'?' (início da semana)':''}\n${D.phases.map((phase,i)=>isTotal||phase.key===selectedPhase?`${phase.label}: ${num(item.values[i],chartDigits)} ${numUnit}`:null).filter(Boolean).join('\n')}\n${phaseName}: ${num(item.total,chartDigits)} ${numUnit}\nRegistros: ${num(item.records,0)}\nAves: ${num(item.birds,0)}`;}},
       xAxis:{type:'category',data:labels,axisTick:{show:false},axisLabel:{color:color('--foreground'),fontSize:11,hideOverlap:true},axisLine:{lineStyle:{color:color('--border')}}},
       yAxis:{type:'value',min:0,max:1.12,show:false},
-      dataZoom:[{type:'slider',...zoomTheme,height:18,bottom:8,startValue:0,endValue:visible-1,maxValueSpan:visible-1,minValueSpan:0,borderColor:color('--border'),textStyle:{color:color('--foreground')},labelFormatter:(_,label)=>label},{type:'inside',maxValueSpan:visible-1,minValueSpan:0,zoomOnMouseWheel:false,moveOnMouseWheel:false}],series
+      dataZoom:[{type:'slider',show:false,...zoomTheme,height:18,bottom:8,startValue:0,endValue:visible-1,maxValueSpan:visible-1,minValueSpan:0,borderColor:color('--border'),textStyle:{color:color('--foreground')},labelFormatter:(_,label)=>label},{type:'inside',maxValueSpan:visible-1,minValueSpan:0,zoomOnMouseWheel:false,moveOnMouseWheel:false}],series
     },true);
+    window.ChartNativeScroll?.attach(phaseChart);
     phaseChart.off('click');phaseChart.on('click',event=>{
       if(event.componentType==='series')FeedPhase.set(event.seriesName==='Total'?'consumo_total':D.phases.find(phase=>phase.label===event.seriesName)?.key);
     });
