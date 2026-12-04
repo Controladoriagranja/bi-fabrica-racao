@@ -138,7 +138,7 @@
       tooltip:{...tooltip,formatter:params=>{const row=days[params[0].dataIndex],m=row.eficiencia_mistura;return `${date(row.data)}\nEficiência: ${percent(m.value)}\nOrdens: ${m.totalOrders}\nAprovadas: ${m.approvedOrders}\nReprovadas: ${m.rejectedOrders}\nSem base e sem erro comprovado: ${m.unavailableOrders}\nMeta: ${D.efficiencyTarget}%\n${occurrenceText(row.occurrences)}\nSem base: ${row.occurrences.invalid}`;}},
       xAxis:{...axis,type:'category',data:days.map(row=>date(row.data))},yAxis:{...axis,type:'value',min:0,max:efficiencyMax,axisLabel:{...axis.axisLabel,formatter:v=>percent(v)}},
       dataZoom:[{type:'slider',show:false,height:16,bottom:10,...zoom,...(dark?{fillerColor:'rgba(183,182,232,.2)',handleStyle:{color:neutral}}:{})},{type:'inside',zoomOnMouseWheel:false,moveOnMouseWheel:false,moveOnMouseMove:false}],
-      series:[{name:'Eficiência de Mistura',type:'line',smooth:.25,smoothMonotone:'x',connectNulls:false,symbolSize:6,lineStyle:{color:neutral},itemStyle:{color:neutral},markLine:{silent:true,symbol:['none','none'],label:{show:true,formatter:`Meta: ${D.efficiencyTarget}%`,position:'insideEndBottom',color:color('--foreground')},lineStyle:{color:color('--muted-foreground'),type:'dotted'},data:D.efficiencyTarget<=efficiencyMax?[{yAxis:D.efficiencyTarget}]:[]},data:days.map(row=>({value:row.eficiencia_mistura.value,itemStyle:{color:bandColor(D.classifyEfficiency(row.eficiencia_mistura.value).status)||color('--muted-foreground')}}))}]},true);
+      series:[{name:'Eficiência de Dosagem',type:'line',smooth:.25,smoothMonotone:'x',connectNulls:false,symbolSize:6,lineStyle:{color:neutral},itemStyle:{color:neutral},markLine:{silent:true,symbol:['none','none'],label:{show:true,formatter:`Meta: ${D.efficiencyTarget}%`,position:'insideEndBottom',color:color('--foreground')},lineStyle:{color:color('--muted-foreground'),type:'dotted'},data:D.efficiencyTarget<=efficiencyMax?[{yAxis:D.efficiencyTarget}]:[]},data:days.map(row=>({value:row.eficiencia_mistura.value,itemStyle:{color:bandColor(D.classifyEfficiency(row.eficiencia_mistura.value).status)||color('--muted-foreground')}}))}]},true);
     window.ChartNativeScroll?.attach(mixEvolutionChart);
     const ranked=visibleIngredients.filter(i=>i.stats.valid).sort((a,b)=>b.stats.absoluteMean-a.stats.absoluteMean||a.codigo_item.localeCompare(b.codigo_item));
     const distribution=[...ranked].sort((a,b)=>b.stats.percentages.alert-a.stats.percentages.alert||b.stats.percentages.outside-a.stats.percentages.outside||a.codigo_item.localeCompare(b.codigo_item));
@@ -171,7 +171,7 @@
       filters.clear();if(previous)for(const field of fields)filters.set(field.apiKey,previous[field.apiKey]||[]);
       await filters.loadOptions({preserve:!!previous});if(id!==loadId)return;enabled(true);
       if(!c.fim){clear();state('Nenhuma ordem importada para empresa 1 e unidade 53.');return;}
-      await render();console.info('[Eficiência de Mistura] tempos em ms',window.ProducaoFormulaPerformance.read());
+      await render();console.info('[Eficiência de Dosagem] tempos em ms',window.ProducaoFormulaPerformance.read());
     }catch(error){if(id===loadId&&error.name!=='AbortError')fail(error);}
     finally{finish();if(id===loadId)E('pfReload').disabled=false;}
   }

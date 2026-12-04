@@ -135,7 +135,7 @@
       if(!result.demonstration&&ConsumoRacaoConfig.targetsEndpoint){
         try{
           const loaded=await ConsumoRacaoMetas.load(ConsumoRacaoConfig.targetsEndpoint,{signal:request.signal});
-          if(id!==loadId)return;adapter.assertSession();metas=loaded;renderDetails();document.dispatchEvent(new CustomEvent('feed:ranking-data',{detail:{rows:selected,metas}}));
+          if(id!==loadId)return;adapter.assertSession();metas=loaded;renderDetails();drawCharts();document.dispatchEvent(new CustomEvent('feed:ranking-data',{detail:{rows:selected,metas}}));
           E('feedTargetsStatus').textContent=loaded.length?'Metas em kg/ave · verde: até ±1% · laranja: acima de ±1% até ±3% · vermelho: acima de ±3%. Meta de Crescimento = Crescimento + Crescimento 2; total = soma das fases vigentes.':'Nenhuma meta aplicável cadastrada.';
         }catch(error){
           if(id!==loadId||error?.name==='AbortError')return;
@@ -163,15 +163,20 @@
     const visible=ConsumoRacaoStacked.visibleCount(E('feedPhasesChart').clientWidth,metric,periods.length);
     const selectedPhase=FeedPhase.get(),isTotal=selectedPhase==='consumo_total';
     const phaseName=isTotal?'Total':D.phases.find(phase=>phase.key===selectedPhase).label;
+    const goals=ConsumoRacaoMetas.periodGoals(metas,selected,selectedPhase,grouping,metric);
+    const goalValues=periods.map(p=>goals.get(p.name)??null);
+    const physicalScale=isTotal?1:Math.max(1e-9,...periods.map(p=>p.total),...goalValues.filter(v=>v!=null));
+    if(!isTotal)for(const p of periods)p.height=p.total/physicalScale;
     const series=D.phases.map((phase,index)=>({name:phase.label,type:'bar',stack:'consumo',barMaxWidth:130,
       itemStyle:{color:colors[index]},label:{show:true,position:'inside',fontFamily:font,fontSize:11,fontWeight:600,
         color:color(index===2?'--feed-bar-yellow-text':'--feed-bar-text'),formatter:p=>num(periods[p.dataIndex].values[index],chartDigits)},labelLayout:{hideOverlap:true},
       data:periods.map(item=>isTotal?item.blocks[index]:D.phases[index].key===selectedPhase?item.height:null)}));
     // The total is a label at the top of the existing stack, never an extra segment.
     series.push({name:'Total',type:'scatter',symbolSize:0,silent:true,tooltip:{show:false},
-      ...(dark?{itemStyle:{color:color('--feed-chart-total'),opacity:1}}:{}),
-      label:{show:true,position:'top',distance:10,color:color('--feed-chart-total'),fontFamily:font,fontSize:11,lineHeight:14,fontWeight:700,formatter:p=>`${phaseName}:\n${num(periods[p.dataIndex].total,chartDigits)}\n${numUnit}`},
+      itemStyle:{color:color('--feed-chart-total'),opacity:1},
+      label:{show:true,position:'top',distance:10,color:isTotal?color('--feed-chart-total'):colors[D.phases.findIndex(p=>p.key===selectedPhase)],fontFamily:font,fontSize:11,lineHeight:14,fontWeight:700,formatter:p=>`${phaseName}:\n${num(periods[p.dataIndex].total,chartDigits)}\n${numUnit}`},
       data:periods.map(item=>item.height)});
+    if(!isTotal&&goalValues.some(v=>v!=null))series.push({name:'Meta',type:'line',silent:true,symbol:'none',connectNulls:false,z:10,tooltip:{show:false},lineStyle:{color:'#000000',type:'dotted',width:1,opacity:.65,cap:'round',shadowColor:dark?'#ffffffaa':'transparent',shadowBlur:dark?1:0},label:{show:true,position:'top',color:'#000000',backgroundColor:'#ffffff',padding:[2,4],formatter:p=>p.dataIndex===periods.length-1&&goalValues[p.dataIndex]!=null?'Meta: '+num(goalValues[p.dataIndex],chartDigits)+' '+numUnit:''},data:goalValues.map(v=>v==null?null:v/physicalScale)});
     phaseChart.setOption({animation:false,textStyle:{fontFamily:font},
       grid:{left:20,right:20,top:55,bottom:matchMedia('(max-width:767px)').matches?110:85},
       legend:{bottom:34,data:[...D.phases.map(phase=>phase.label),'Total'],selected:Object.fromEntries([...D.phases.map(phase=>[phase.label,isTotal||phase.key===selectedPhase]),['Total',true]]),textStyle:{color:color('--foreground'),fontSize:11}},

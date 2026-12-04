@@ -181,5 +181,5 @@ window.ConsumoRacaoData = (() => {
       total_registros:detailCount,dados:rows,periodo_disponivel:{inicio:dates[0]??'',fim:dates.at(-1)??''},
       atualizado_em:updated,unidade_consumo:config.consumptionUnit??null};
   }
-  return Object.freeze({phases,dimensions,number,day,normalize,matches,options,aggregate,group,evolution,ordered,create});
+  return Object.freeze({phases,dimensions,number,day,normalize,matches,options,aggregate,group,evolution,periodKey,ordered,create});
 })();
