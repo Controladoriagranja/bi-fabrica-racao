@@ -51,3 +51,8 @@ const pagination=(table,data,page,total)=>({esquema:'fabrica_racao',tabela:table
 
 for(const [value,status] of [[50,'within'],[49.5,'within'],[50.5,'within'],[49,'acceptable'],[51,'acceptable'],[48,'outside'],[52,'outside'],[47.49,'alert'],[52.51,'alert'],[0,'alert'],[100,'alert'],[null,'unavailable']])assert.equal(D.classifyEfficiency(value).status,status);
 for(const value of [-5.01,5.01])assert.equal(D.classify(value).status,'alert');
+
+assert.equal(D.efficiencyAxisMax([0,15,null]),17.25);
+assert.equal(D.efficiencyAxisMax([100]),115);
+assert.equal(D.efficiencyAxisMax([0,0]),1);
+assert.equal(D.efficiencyAxisMax([null,NaN]),1);

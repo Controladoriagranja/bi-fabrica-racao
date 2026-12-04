@@ -39,7 +39,7 @@ async function scenario(mobile){
   const headers=[...el('pfIngredients').closest('table').querySelectorAll('thead th')];assert.equal(headers.filter(h=>h.querySelector('button')).length,14);
   for(const header of headers){header.querySelector('button').click();const first=header.getAttribute('aria-sort');assert.ok(['ascending','descending'].includes(first));header.querySelector('button').click();assert.notEqual(header.getAttribute('aria-sort'),first);assert.equal(headers.filter(h=>h.getAttribute('aria-sort')!=='none').length,1);}
   el('pfIngredientSort').value='usage';el('pfIngredientSort').dispatchEvent(new w.Event('change'));assert.equal(headers[4].getAttribute('aria-sort'),'descending');
-  assert.equal(charts[0].option.series[0].markLine.data[0].yAxis,50);assert.equal(charts[0].option.yAxis.min,0);assert.equal(charts[0].option.yAxis.max,100);assert.match(w.document.title,/Eficiência/);assert.equal(charts[0].option.series[0].markArea,undefined);assert.equal(charts[0].option.series[0].smooth,.25);assert.equal(charts[0].option.series[0].smoothMonotone,'x');
+  assert.equal(charts[0].option.series[0].markLine.data[0].yAxis,50);assert.equal(charts[0].option.yAxis.min,0);assert.equal(charts[0].option.yAxis.max,115);assert.match(w.document.title,/Eficiência/);assert.equal(charts[0].option.series[0].markArea,undefined);assert.equal(charts[0].option.series[0].smooth,.25);assert.equal(charts[0].option.series[0].smoothMonotone,'x');
   const formulaButton=el('pfMixHero').querySelector('button[data-formula-id="pf.mixing"]');
   assert.ok(formulaButton);assert.equal(el('pfMixDialog'),null);assert.equal(el('pfMixExplain'),null);
   formulaButton.click();assert.equal(el('indicatorFormulaDialog').open,true);
