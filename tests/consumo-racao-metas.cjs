@@ -21,6 +21,12 @@ assert.equal(M.grouped(full,[{data:'2026-11-26',qtde_aves:100,consumo_total:512}
 assert.throws(()=>M.normalize([record,record]),/duplicada/);assert.throws(()=>M.normalize([{...record,unidade:'g/ave'}]),/unidade/);
 const rows=[{data:'2026-11-26',qtde_aves:100,fase_pre_menos_inicial:22},{data:'2026-11-26',qtde_aves:900,fase_pre_menos_inicial:198}];
 assert.equal(M.grouped(metas,rows,'fase_pre_menos_inicial').tier,'green');
+for(const grouping of ['dia','semana','mes']){
+  const chartRows=[...rows,{data:'2026-11-27',qtde_aves:20,fase_pre_menos_inicial:7}];
+  for(const value of M.periodGoals(full,chartRows,'fase_pre_menos_inicial',grouping,'ave').values())assert.ok(Math.abs(value-.22)<1e-12);
+  assert.equal(M.periodGoals(full,chartRows,'fase_pre_menos_inicial',grouping,'total').size,0);
+  assert.equal(M.periodGoals(full,chartRows,'consumo_total',grouping,'ave').size,0);
+}
 assert.equal(M.grouped(metas,[...rows,{data:'2025-12-31',qtde_aves:1,fase_pre_menos_inicial:.22}],'fase_pre_menos_inicial'),null);
 assert.equal(M.detail(metas,rows[0],'fase_pre_menos_inicial').tier,'green');assert.equal(M.detail(metas,rows[0],'fase_pre_menos_inicial_cons_dia'),null);
 console.log(JSON.stringify({result:'PASS',absoluteThresholds:true,validFromJanuary2026:true,weightedDenominator:true,growthTarget:2,totalTarget:5.12,incompleteTargetsUncolored:true,nullUncolored:true}));

@@ -37,9 +37,9 @@ window.ConsumoRacaoMetas=(()=>{
     return compare(actual/birds,expected/birds);
   }
   function periodGoals(metas,rows,phase,grouping,metric){
-    const groups=new Map();if(phase==='consumo_total'||!mapping[phase])return groups;
+    const groups=new Map();if(metric==='total'||phase==='consumo_total'||!mapping[phase])return groups;
     for(const row of rows){if(!Number.isFinite(row[phase])||(metric!=='total'&&!(row.qtde_aves>0)))continue;const key=ConsumoRacaoData.periodKey(row.data,grouping);const state=groups.get(key)||{birds:0,expected:0,valid:true};const goal=find(metas,phase,row.data);if(goal==null||!(row.qtde_aves>0))state.valid=false;else{state.birds+=row.qtde_aves;state.expected+=goal*row.qtde_aves;}groups.set(key,state);}
-    return new Map([...groups].map(([key,s])=>[key,s.valid&&s.birds>0?(metric==='total'?s.expected:s.expected/s.birds):null]));
+    return new Map([...groups].map(([key,s])=>[key,s.valid&&s.birds>0?s.expected/s.birds:null]));
   }
   function detail(metas,row,column){
     const phase=['consumo_total','consumo_ave'].includes(column)?'consumo_total':Object.keys(mapping).find(key=>column===key||column===key+'_cons_ave');
