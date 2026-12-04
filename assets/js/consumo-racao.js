@@ -9,6 +9,7 @@
   for(const field of fields){const host=document.createElement('div');host.className='filter-field';
     const label=document.createElement('span');label.textContent=field.label;const control=document.createElement('div');control.className='checkbox-multiselect';control.id=field.id;host.append(label,control);E('feedFilters').append(host);}
   class FeedFilters extends FeedFilterController {
+    clearMobileFilters(){super.clearMobileFilters();resetPeriod();}
     normalizeOptions(field,items){return (items||[]).map(item=>({value:String(item.value),label:String(item.label)}));}
     loadOptions(options){return FeedActivity.run(()=>super.loadOptions(options));}
   }
@@ -113,6 +114,15 @@
     state(error.code==='INTEGRATION_PENDING'?'pending':'error',error.code==='INTEGRATION_PENDING'?'Aguardando conexão dos dados':'Não foi possível carregar o relatório',error.message||'Tente novamente.');
     if(error.code==='INTEGRATION_PENDING'||!snapshot)enabled(false);
   }
+  function resetPeriod(){
+    if(!snapshot)return;
+    const end=snapshot.period.fim;
+    if(!end||!snapshot.period.inicio){E('feedStart').value='';E('feedEnd').value='';return;}
+    const start=new Date(end+'T00:00:00Z');
+    start.setUTCDate(start.getUTCDate()-29);
+    E('feedStart').value=[snapshot.period.inicio,start.toISOString().slice(0,10)].sort().at(-1);
+    E('feedEnd').value=end;
+  }
   async function load(){
     const id=++loadId;request?.abort();request=new AbortController();snapshot=null;metas=[];enabled(false);clearDisplay('Carregando dados…');E('feedDetailTable').setAttribute('aria-busy','true');
     state('loading','Carregando dados…','Os indicadores serão calculados após a consulta completa.');
@@ -120,7 +130,7 @@
       const result=await adapter.load({signal:request.signal});if(id!==loadId)return;snapshot=result;
       E('feedDemo').hidden=!result.demonstration;
       for(const [name,value]of [['feedStart',result.period.inicio],['feedEnd',result.period.fim]]){E(name).min=result.period.inicio;E(name).max=result.period.fim;E(name).value=value;}
-      filters.clear();await filters.loadOptions({preserve:false});if(id!==loadId)return;enabled(true);renderNow();
+      filters.clear();resetPeriod();await filters.loadOptions({preserve:false});if(id!==loadId)return;enabled(true);renderNow();
       E('feedTargetsStatus').textContent='Metas: aguardando consulta.';
       if(!result.demonstration&&ConsumoRacaoConfig.targetsEndpoint){
         try{
@@ -169,7 +179,7 @@
         formatter:items=>{const item=periods[items[0].dataIndex];return `${labels[items[0].dataIndex]}${grouping==='semana'?' (início da semana)':''}\n${D.phases.map((phase,i)=>isTotal||phase.key===selectedPhase?`${phase.label}: ${num(item.values[i],chartDigits)} ${numUnit}`:null).filter(Boolean).join('\n')}\n${phaseName}: ${num(item.total,chartDigits)} ${numUnit}\nRegistros: ${num(item.records,0)}\nAves: ${num(item.birds,0)}`;}},
       xAxis:{type:'category',data:labels,axisTick:{show:false},axisLabel:{color:color('--foreground'),fontSize:11,hideOverlap:true},axisLine:{lineStyle:{color:color('--border')}}},
       yAxis:{type:'value',min:0,max:1.12,show:false},
-      dataZoom:[{type:'slider',show:false,...zoomTheme,height:18,bottom:8,startValue:0,endValue:visible-1,maxValueSpan:visible-1,minValueSpan:0,borderColor:color('--border'),textStyle:{color:color('--foreground')},labelFormatter:(_,label)=>label},{type:'inside',maxValueSpan:visible-1,minValueSpan:0,zoomOnMouseWheel:false,moveOnMouseWheel:false}],series
+      dataZoom:[{type:'slider',show:false,...zoomTheme,height:18,bottom:8,startValue:Math.max(0,periods.length-visible),endValue:periods.length-1,maxValueSpan:visible-1,minValueSpan:0,borderColor:color('--border'),textStyle:{color:color('--foreground')},labelFormatter:(_,label)=>label},{type:'inside',maxValueSpan:visible-1,minValueSpan:0,zoomOnMouseWheel:false,moveOnMouseWheel:false}],series
     },true);
     window.ChartNativeScroll?.attach(phaseChart);
     phaseChart.off('click');phaseChart.on('click',event=>{
@@ -185,7 +195,7 @@
   E('feedNext').onclick=()=>{if(!E('feedNext').disabled){page++;renderDetails();}};
   E('feedPageSize').onchange=()=>{pageSize=Number(E('feedPageSize').value);page=1;renderDetails();};
   E('feedReload').onclick=load;
-  E('limparFeedFiltros').onclick=async()=>{if(!snapshot)return;filters.clear();E('feedStart').value=snapshot.period.inicio;E('feedEnd').value=snapshot.period.fim;
+  E('limparFeedFiltros').onclick=async()=>{if(!snapshot)return;filters.clear();resetPeriod();
     try{await filters.loadOptions({preserve:false});FeedPhase.set('consumo_total');await render();}catch(error){fail(error);}};
   for(const id of ['feedStart','feedEnd'])E(id).addEventListener('change',async()=>{
     if(!snapshot||matchMedia('(max-width:767px)').matches)return;
