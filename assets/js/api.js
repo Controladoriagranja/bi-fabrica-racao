@@ -27,7 +27,7 @@ const ApiActivity = (() => {
     if (!notice) {
       notice = document.createElement("div");
       notice.id = "apiFilterProgress";
-      notice.className = "api-filter-progress hidden";
+      notice.className = "api-filter-progress api-filter-progress-header hidden";
       notice.setAttribute("role", "status");
       notice.setAttribute("aria-live", "polite");
       notice.textContent = "Aplicando filtros…";
@@ -40,10 +40,15 @@ const ApiActivity = (() => {
       } else document.body.appendChild(notice);
     }
     const date = notice.parentElement?.querySelector('.update-meta strong');
-    if (date && typeof getComputedStyle === 'function') notice.style.fontSize = getComputedStyle(date).fontSize;
+    if (date && typeof getComputedStyle === 'function') notice.style.setProperty('--api-activity-font-size', getComputedStyle(date).fontSize);
     notice.classList.toggle("hidden", pending === 0);
   }
   if (typeof window !== 'undefined') window.addEventListener('resize', () => { if (notice) update(); });
+  // Reserve the header space before the first operation, including deferred loads.
+  if (typeof document !== 'undefined') {
+    if (document.body) update();
+    if (!document.body || document.readyState === 'loading') document.addEventListener?.('DOMContentLoaded', update, {once:true});
+  }
   return { begin() {
     pending++; update();
     let finished = false;

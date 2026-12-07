@@ -9,9 +9,15 @@ const root=path.resolve(__dirname,'..');
     const dom=new JSDOM(html,{runScripts:'outside-only',pretendToBeVisual:true});
     const ctx=dom.getInternalVMContext(),w=dom.window;
     vm.runInContext(fs.readFileSync(path.join(root,'assets/js/api.js'),'utf8'),ctx);
+    assert.equal(w.document.querySelector('#apiFilterProgress').classList.contains('hidden'),true,'space reserved before first request: '+page);
     vm.runInContext(`
       const finishes=[];
-      requestApi=()=>new Promise((resolve,reject)=>finishes.push({resolve,reject}));
+      requestApi=(endpoint,params,options)=>new Promise((resolve,reject)=>{
+        finishes.push({resolve,reject});
+        const abort=()=>reject(new DOMException('Cancelled','AbortError'));
+        options.signal?.addEventListener('abort',abort,{once:true});
+        if(options.signal?.aborted)abort();
+      });
       window.first=apiGet('/test'); window.second=apiGet('/test');
       window.failSecond=second.catch(error=>error.message);
       window.tasks=finishes;
@@ -27,7 +33,24 @@ const root=path.resolve(__dirname,'..');
     assert.equal(w.document.querySelectorAll('#apiFilterProgress').length,1,page);
     vm.runInContext('const done=ApiActivity.begin();done();done();',ctx);
     assert.equal(notice.classList.contains('hidden'),true,page);
+    vm.runInContext(`
+      window.abortController=new AbortController();
+      window.cancelled=apiGet('/cancel',{}, {signal:abortController.signal}).catch(error=>error.name);
+      window.other=apiGet('/other');
+      abortController.abort();
+    `,ctx);
+    assert.equal(await w.cancelled,'AbortError');
+    assert.equal(notice.classList.contains('hidden'),false,'peer still pending: '+page);
+    w.tasks[3].resolve({ok:true});await w.other;
+    assert.equal(notice.classList.contains('hidden'),true,page);
+    vm.runInContext(`
+      window.alreadyCancelled=apiGet('/pre-aborted',{}, {signal:abortController.signal}).catch(error=>error.name);
+    `,ctx);
+    assert.equal(await w.alreadyCancelled,'AbortError');
+    assert.equal(notice.classList.contains('hidden'),true,page);
+    vm.runInContext('window.dispatchEvent(new Event("resize"))',ctx);
+    assert.equal(w.document.querySelectorAll('#apiFilterProgress').length,1,page);
     dom.window.close();
   }
-  console.log('PASS: all seven pages reuse the header notice; concurrent requests, errors and idempotent completion.');
+  console.log('PASS: seven pages; initial space reservation, concurrent requests, errors, cancellation, pre-aborted requests, resize and idempotent completion.');
 })().catch(error=>{console.error(error);process.exitCode=1;});

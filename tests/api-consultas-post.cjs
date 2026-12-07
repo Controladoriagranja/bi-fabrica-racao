@@ -1,6 +1,6 @@
 // Confere que a extensão POST não muda os GETs existentes nem expõe credenciais.
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),assert=require('node:assert/strict');
-const context={URL,URLSearchParams,Headers,setTimeout,clearTimeout,DOMException,console,sessionStorage:{getItem:()=> 'test-session'},document:{body:null}};
+const context={URL,URLSearchParams,Headers,setTimeout,clearTimeout,DOMException,console,FactoryPageAccess:{authorizeCurrentPage:async()=>{}},sessionStorage:{getItem:()=> 'test-session'},document:{body:null}};
 vm.createContext(context);vm.runInContext("const APP_CONFIG={API_URL:'https://api.example.test',endpoints:{filtros:'/api/filtros',detalhes:'/api/detalhes'}};",context);vm.runInContext(fs.readFileSync(path.join(__dirname,'../assets/js/api.js'),'utf8'),context);
 const requests=[];context.fetch=async(url,options)=>{requests.push({url,options});return {ok:true,json:async()=>({ok:true})};};
 (async()=>{

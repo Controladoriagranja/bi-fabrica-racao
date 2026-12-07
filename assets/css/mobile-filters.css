@@ -56,7 +56,6 @@
   .mobile-filter-footer .button { min-height:44px; padding:0 12px; border-radius:12px; font-size:12px; }
   .mobile-filter-footer .mobile-filter-apply { display:flex; flex:1; justify-content:center; align-items:center; gap:8px; background:var(--primary); color:var(--primary-foreground); border:1px solid var(--primary); }
   .mobile-filter-shell :focus-visible { outline:2px solid var(--primary); outline-offset:2px; }
-  .mobile-bi-page .api-filter-progress { bottom:calc(84px + env(safe-area-inset-bottom,0px)); max-width:calc(100% - 32px); }
   .mobile-bi-page:has(.lotes-galpao-drawer:not(.hidden)) .mobile-filter-shell,
   .mobile-bi-page:has(.side-nav-root.open) .mobile-filter-shell,
   .mobile-bi-page:has(#formulaModalLotes:not(.hidden)) .mobile-filter-shell { visibility:hidden; pointer-events:none; }
