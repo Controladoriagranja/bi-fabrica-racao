@@ -2,7 +2,7 @@
  * MAPA DE FÓRMULAS: ./FORMULAS.md
  * Navegação, sem fórmulas de indicadores.
  */
-(() => {
+(async () => {
     const current = document.body.dataset.page || "";
 
     const items = [
@@ -12,6 +12,16 @@
         { id: "diario-fabrica", label: "Diário da Fábrica", href: "diario-da-fabrica.html" }
     ];
 
+    let permitted;
+    try { permitted = await FactoryPageAccess.load(); }
+    catch (error) {
+        const notice = document.createElement('p');
+        notice.setAttribute('role', 'alert');
+        notice.textContent = error.message || 'Não foi possível validar as telas disponíveis.';
+        document.body.prepend(notice);
+        return;
+    }
+    const visibleItems = items.filter(item => permitted.pageIds.includes(item.id));
     const root = document.createElement("div");
     root.className = "side-nav-root";
     root.innerHTML = `
@@ -28,7 +38,7 @@
                 <div class="side-nav-section-title">FÁBRICA DE RAÇÃO</div>
             </div>
             <nav class="side-nav-links">
-                ${items.map(item => `
+                ${visibleItems.map(item => `
                     <a class="side-nav-link ${current === item.id ? "active" : ""}" href="${item.href}" ${current === item.id ? 'aria-current="page"' : ""}>
                         <span>${item.label}</span>
                     </a>

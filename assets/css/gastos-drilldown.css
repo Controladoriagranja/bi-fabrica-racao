@@ -1,0 +1,10 @@
+/* Restrito à tabela de Gastos; os estilos compartilhados permanecem intactos. */
+.expense-navigation{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 16px;margin:0 0 10px;font-size:12px}
+.expense-navigation nav{display:flex;align-items:center;flex-wrap:wrap;gap:8px;min-width:0}
+.expense-navigation .button{font-size:12px;min-height:32px;padding:5px 12px}
+.expense-navigation [hidden]{display:none!important}
+.expense-navigation a,.expense-drilldown .expense-account-link{color:inherit;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.expense-navigation a:hover,.expense-drilldown .expense-account-link:hover{color:var(--primary)}
+.expense-navigation a:focus-visible,.expense-drilldown .expense-account-link:focus-visible{outline:2px solid var(--primary);outline-offset:3px;border-radius:2px}
+.expense-drilldown th:first-child,.expense-drilldown td:first-child{text-align:left;min-width:220px;overflow-wrap:anywhere}
+.expense-drilldown td:not(:first-child),.expense-drilldown th:not(:first-child){white-space:nowrap!important}

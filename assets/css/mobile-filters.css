@@ -93,7 +93,5 @@
   .mobile-bi-page :is(.page-header,.lotes-compact-header) [data-theme-toggle] {
     position:absolute; top:0; right:0; width:40px; min-width:40px; height:40px; margin:0;
   }
-  .mobile-bi-page .api-filter-progress { left:16px; right:auto; bottom:calc(88px + env(safe-area-inset-bottom,0px)); padding:9px 12px; font-size:12px; z-index:1000; }
-  .mobile-bi-page:has(.mobile-filter-shell.is-open) .api-filter-progress { visibility:hidden; }
   .mobile-bi-page:has(.dialog-layer:not(.hidden),dialog[open],.mortality-lots-dialog[open]) .mobile-filter-shell { visibility:hidden; pointer-events:none; }
 }

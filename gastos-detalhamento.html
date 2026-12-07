@@ -6,10 +6,11 @@
   <link rel="icon" href="assets/img/favicon-granja.png">
   <script>try{const t=localStorage.getItem('bi-fabrica-racao-theme');if(t)document.documentElement.dataset.theme=t;}catch(_){}</script>
   <link rel="stylesheet" href="assets/vendor/geist/index.css">
-  <link rel="stylesheet" href="assets/css/app.css?v=20261118-filtros-indicador">
+  <link rel="stylesheet" href="assets/css/app.css?v=47a63bf6a55b">
   <link rel="stylesheet" href="assets/css/custo-producao.css?v=20261127-5"><link rel="stylesheet" href="assets/css/movimentacao-materiais.css?v=20261127-2">
 <link rel="stylesheet" href="assets/css/frete-detalhamento.css?v=20261201-1">
 <link rel="stylesheet" href="assets/css/gastos-mensal.css?v=20261201-1">
+<link rel="stylesheet" href="assets/css/gastos-drilldown.css?v=d18abc4d9c6d">
 </head>
 <body data-page="custo-producao">
 <main class="app-shell">
@@ -27,12 +28,13 @@
   <section id="freightCheck" class="freight-checks" aria-label="Conferência dos valores"></section>
   <section class="card cost-section"><h2 id="materialTitle">Composição dos gastos operacionais</h2>
     <label class="material-search">Pesquisar lançamento <input id="materialSearch" type="search" placeholder="Conta, analítico ou centro de custo"></label>
+    <div class="expense-navigation"><nav id="expenseBreadcrumb" aria-label="Navegação das contas"></nav><button class="button" type="button" id="expenseBack" hidden>Voltar</button></div>
     <div class="cost-scroll material-scroll"><table class="cost-table material-table"><thead><tr id="materialHeaders"></tr></thead><tbody id="materialRows"></tbody><tfoot id="materialTotals"></tfoot></table></div>
     <p id="materialCount"></p>
   </section>
 </main>
-<script src="assets/js/config.js"></script><script src="assets/js/api.js"></script>
+<script src="assets/js/config.js"></script><script src="assets/js/factory-access.js?v=20261207-1"></script><script src="assets/js/api.js?v=20261207-acesso"></script>
 <script src="assets/js/date-time.js"></script><script src="assets/js/theme.js"></script>
-<script src="assets/js/filters.js"></script><script src="assets/js/gastos-mensal.js?v=b9c616c7b112"></script><script src="assets/js/gastos-detalhamento.js?v=a675fffcccc5"></script>
-<script src="assets/js/sidebar.js?v=844e51f31640"></script>
+<script src="assets/js/filters.js"></script><script src="assets/js/gastos-mensal.js?v=b9c616c7b112"></script><script src="assets/js/gastos-drilldown.js?v=767f999e5d66"></script><script src="assets/js/gastos-detalhamento.js?v=c0f84bdc5dd4"></script>
+<script src="assets/js/sidebar.js?v=20261207-acesso"></script>
 </body></html>

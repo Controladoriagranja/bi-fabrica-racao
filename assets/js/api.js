@@ -31,10 +31,19 @@ const ApiActivity = (() => {
       notice.setAttribute("role", "status");
       notice.setAttribute("aria-live", "polite");
       notice.textContent = "Aplicando filtros…";
-      document.body.appendChild(notice);
+      const meta = document.querySelector('.page-header .update-meta');
+      if (meta) {
+        const group = document.createElement('div');
+        group.className = 'api-header-status';
+        meta.before(group);
+        group.append(notice, meta);
+      } else document.body.appendChild(notice);
     }
+    const date = notice.parentElement?.querySelector('.update-meta strong');
+    if (date && typeof getComputedStyle === 'function') notice.style.fontSize = getComputedStyle(date).fontSize;
     notice.classList.toggle("hidden", pending === 0);
   }
+  if (typeof window !== 'undefined') window.addEventListener('resize', () => { if (notice) update(); });
   return { begin() {
     pending++; update();
     let finished = false;
@@ -136,6 +145,7 @@ async function requestApi(endpoint, params = {}, options = {}) {
   }
 
   const token = getPortalToken();
+  await FactoryPageAccess.authorizeCurrentPage(token);
 
   if (!token) {
     throw new ApiError("Sessão da CENTRAL não encontrada. Entre pela CENTRAL e abra o relatório novamente.", 401, "SESSION_MISSING");
@@ -203,7 +213,7 @@ async function requestApi(endpoint, params = {}, options = {}) {
     const messages = {
       400: "Consulta inválida. Confira o indicador e os filtros.",
       401: "Sessão inválida ou expirada. Entre novamente pela CENTRAL.",
-      403: "Sem permissão para estes dados. Confira o acesso à Integração e o vínculo do técnico com o administrador.",
+      403: "Sem permissão para esta tela ou seus dados. Confira o acesso à Fábrica de Ração com o administrador.",
       404: "Consulta indisponível no serviço de dados.",
       422: "Filtros inválidos. Confira as datas e seleções.",
       500: "Não foi possível concluir a consulta. Tente novamente.",
