@@ -30,24 +30,45 @@ async function scenario(multi){
  assert.ok(E('materialTotals').textContent.includes('100,00%'));
  assert.equal(E('materialTotals').lastElementChild.lastElementChild.textContent,multi?'0,2000':'0,5000');
  const rootHeader=E('materialHeaders').firstChild;rootHeader.firstChild.click();assert.equal(E('materialHeaders').firstChild.getAttribute('aria-sort'),'ascending');
- const search=E('materialSearch');search.value='Extrusora';search.dispatchEvent(new w.Event('input'));
- assert.equal(rows().length,1);assert.equal(rows()[0].firstChild.textContent,'CONSUMO OPERACIONAL');
+ assert.equal(E('materialSearch'),null);
+ assert.equal(rows().length,2);assert.equal(rows()[0].firstChild.textContent,'CONSUMO OPERACIONAL');
  const rootTotal=E('materialTotals').textContent;
  rows()[0].querySelector('a').click();
- assert.equal(search.value,'Extrusora');assert.equal(E('expenseBack').hidden,false);
+ assert.equal(E('expenseBack').hidden,false);
  assert.equal(E('expenseBreadcrumb').textContent,'Todas as contas›CONSUMO OPERACIONAL');
- assert.equal(rows().length,2);assert.equal(E('materialRows').querySelector('a'),null);
+ assert.equal(rows().length,2);assert.equal(E('materialRows').querySelectorAll('a').length,freight?0:2);
  assert.equal(rows()[0].firstChild.textContent,'Energia Eletrica');
  assert.equal(cells(rows()[0]).at(-2),multi?'33,33%':'30,00%');
  assert.equal(cells(rows()[0]).at(-1),multi?'0,0667':'0,1500');
  assert.equal(E('materialTotals').lastElementChild.children[1].textContent,'180,00');
  assert.equal(E('materialTotals').lastElementChild.children[multi?3:1].textContent,multi?'230,00':'180,00');
+ if(!freight){
+  const analyticSubtotal=rows()[0].children[multi?3:1].textContent;
+  const analyticFoot=E('materialTotals').textContent;
+  const sortBefore=E('materialHeaders').children[multi?3:1].getAttribute('aria-sort');
+  rows()[0].querySelector('a').click();
+  assert.equal(E('materialRows').querySelector('a'),null);
+  assert.equal(rows().length,multi?3:2,'each original record must remain separate');
+  assert.equal(E('materialHeaders').children.length,multi?12:10);
+  assert.equal(E('expenseBreadcrumb').textContent,'Todas as contas›CONSUMO OPERACIONAL›Energia Eletrica');
+  assert.ok(E('materialCount').textContent.startsWith((multi?3:2)+' lançamento(s)'));
+  assert.equal(E('materialTotals').firstChild.children[multi?3:1].textContent,analyticSubtotal);
+  assert.equal(E('materialTotals').firstChild.children[0].colSpan,7);
+  assert.equal(cells(rows()[0]).at(-2),multi?'16,67%':'20,00%');
+  E('materialHeaders').firstChild.firstChild.click();
+  E('expenseBack').click();
+  assert.equal(E('expenseBreadcrumb').textContent,'Todas as contas›CONSUMO OPERACIONAL');
+  assert.equal(E('materialTotals').textContent,analyticFoot);
+  assert.equal(E('materialHeaders').children[multi?3:1].getAttribute('aria-sort'),sortBefore);
+  rows()[0].querySelector('a').click();
+  E('expenseBreadcrumb').querySelectorAll('a')[1].click();
+  assert.equal(E('expenseBreadcrumb').textContent,'Todas as contas›CONSUMO OPERACIONAL');
+ }
  E('materialHeaders').lastChild.firstChild.click();
- E('expenseBack').click();assert.equal(search.value,'Extrusora');assert.equal(E('materialHeaders').firstChild.getAttribute('aria-sort'),'ascending');
+ E('expenseBack').click();assert.equal(E('materialHeaders').firstChild.getAttribute('aria-sort'),'ascending');
  assert.equal(E('materialTotals').textContent,rootTotal);
  rows()[0].querySelector('a').click();E('expenseBreadcrumb').querySelector('a').click();assert.equal(E('expenseBack').hidden,true);
- search.value='inexistente';search.dispatchEvent(new w.Event('input'));assert.ok(E('materialRows').textContent.includes('Nenhum lançamento'));assert.equal(E('materialTotals').textContent,rootTotal);
- search.value='';search.dispatchEvent(new w.Event('input'));assert.ok(E('materialCount').textContent.startsWith('2 conta(s)'));
+ assert.ok(E('materialCount').textContent.startsWith('2 conta(s)'));
  for(const name of ['CONSUMO OPERACIONAL','REMUNERACAO DE PESSOAL']){
   [...E('materialRows').querySelectorAll('a')].find(a=>a.textContent===name).click();
   const accountTotal=E('materialTotals').lastElementChild.children[multi?3:1].textContent;
@@ -55,7 +76,7 @@ async function scenario(multi){
   assert.equal(rows().reduce((sum,r)=>sum+cents(r.children[multi?3:1].textContent),0),cents(accountTotal));
   E('expenseBack').click();
  }
- assert.equal(requests,2,'navigation, search and sorting must not query API');
+ assert.equal(requests,2,'navigation and sorting must not query API');
  dom.window.close();
 }
-(async()=>{await scenario(false);await scenario(true);console.log('PASS: single/multiple months, grouped values, sort/search preservation, breadcrumb/back, footers, percentages, precision and unchanged request count.');})().catch(error=>{console.error(error);process.exitCode=1;});
+(async()=>{await scenario(false);await scenario(true);console.log('PASS: single/multiple months, grouped values, sort preservation, search removed, breadcrumb/back, footers, percentages, precision and unchanged request count.');})().catch(error=>{console.error(error);process.exitCode=1;});

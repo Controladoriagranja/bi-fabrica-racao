@@ -14,7 +14,7 @@ function options(initial){for(const f of fields){const state=filters.getState(f)
 if(query.has(f.apiKey)&&!map.has(query.get(f.apiKey)))map.set(query.get(f.apiKey),f.apiKey==='mes'?months[Number(query.get(f.apiKey))-1]:f.apiKey==='planta_codigo'?(query.get(f.apiKey)==='5'?'Fabrica Racao Salome':'Fabrica Racao Igaratinga'):query.get(f.apiKey));
 const list=[...map].map(([value,label])=>({value,label})).sort((a,b)=>f.apiKey==='mes'||f.apiKey==='ano'?Number(a.value)-Number(b.value):a.label.localeCompare(b.label,'pt-BR',{numeric:true}));filters.renderMultiOptions(f,list,initial&&query.has(f.apiKey)?[query.get(f.apiKey)]:!initial&&!all?old:list.map(x=>x.value));}}
 function render(){
- const selected=filters.values(),matches=r=>fields.every(f=>!selected[f.apiKey]?.length||selected[f.apiKey].includes(String(r[f.apiKey]))),search=E('materialSearch').value.trim().toLocaleLowerCase('pt-BR');
+ const selected=filters.values(),matches=r=>fields.every(f=>!selected[f.apiKey]?.length||selected[f.apiKey].includes(String(r[f.apiKey])));
  const selectedChecks=checks.filter(matches).sort((a,b)=>a.ano-b.ano||a.mes-b.mes||String(a.planta_codigo).localeCompare(String(b.planta_codigo)));
  const details=rows.filter(r=>r.quadro==='analitico'&&r.tipo_linha==='detalhe'&&matches(r));
  const model=ExpenseDrilldown.build(details,selectedChecks),periods=model.periods;
@@ -25,7 +25,7 @@ function render(){
  if(sort==='valor'||!tableColumns.some(([k])=>k===sort))sort=periods.length>1?'total':monthly[0]?.[0]||'description';
  const amount=(r,key)=>key==='total'?r.total:key.startsWith('month:')?r.values[key.slice(6)]:ExpenseDrilldown.metrics(r,model.total.total,model.kg)[key];
  const numeric=key=>key!=='description';
- const grouped=active.filter(r=>ExpenseDrilldown.matches(r,search));
+ const grouped=active.slice();
  grouped.sort((a,b)=>{const x=numeric(sort)?amount(a,sort):a[sort],y=numeric(sort)?amount(b,sort):b[sort];if(x==null)return y==null?0:1;if(y==null)return -1;const comparison=numeric(sort)?x-y:String(x).localeCompare(String(y),'pt-BR',{numeric:true});return direction*comparison||a.identity.localeCompare(b.identity);});
  const display=(r,key)=>{const value=amount(r,key);return key==='percentage'?value==null?'—':num(value)+'%':key==='cost'?num(value,4):num(value==null?null:value/100);};
  E('expenseBack').hidden=account===null;E('expenseBreadcrumb').replaceChildren();
@@ -57,10 +57,10 @@ function render(){
   E('freightCheck').append(card);
  }
  E('materialTitle').textContent=selectedChecks.length===1?'Frete · '+selectedChecks[0].planta+' · '+period(selectedChecks[0]):'Frete · Valores por mês';
- E('materialCount').textContent=grouped.length+(account===null?' conta(s)':' analítico(s)')+' · '+periods.length+' mês(es). — indica ausência de lançamento.'+(search?' A pesquisa filtra os grupos; os totais mantêm o nível completo.':'');
+ E('materialCount').textContent=grouped.length+(account===null?' conta(s)':' analítico(s)')+' · '+periods.length+' mês(es). — indica ausência de lançamento.';
  E('costStatus').textContent='CS_FRM_FRETE · Gerencial · Valores mensais em colunas · '+selectedChecks.length+' período(s) de fábrica no recorte.';
 }
 async function read(table,signal,params={}){const result=[],ids=new Set();let pages=1,total;for(let page=1;page<=pages;page++){const p=await apiGet('/api/portal/fabrica_racao/dados/'+table,{...params,pagina:page,tamanho:500},{signal});if(p.esquema!=='fabrica_racao'||p.tabela!==table||!Array.isArray(p.dados)||p.pagina!==page||!Number.isSafeInteger(p.total)||p.total>100000||p.tamanho!==500||p.total_paginas!==Math.ceil(p.total/500))throw Error('Resposta incompatível da consulta de frete.');if(page===1){total=p.total;pages=p.total_paginas;}if(p.total!==total)throw Error('A base mudou durante a consulta. Atualize novamente.');for(const r of p.dados){if(!r.chave_hash||ids.has(r.chave_hash))throw Error('Registro duplicado na consulta.');ids.add(r.chave_hash);result.push(r);}}if(result.length!==total)throw Error('Consulta incompleta. Atualize novamente.');return result;}
 async function load(initial=false){const id=++version;controller?.abort();controller=new AbortController();E('costReload').disabled=true;E('costStatus').textContent='Consultando composição do frete…';try{const [data,summary]=await Promise.all([read('frete_detalhes',controller.signal),read('frete_conferencia',controller.signal)]);if(id!==version)return;rows=data;checks=summary;const revisions=new Set(checks.map(r=>String(r.carga_id)));if(rows.some(r=>r.planta_codigo&&!revisions.has(String(r.carga_id))))throw Error('A base mudou durante a consulta. Atualize novamente.');options(initial);render();const latest=checks.map(r=>r.importado_em).filter(Boolean).sort().at(-1);E('costUpdated').textContent=latest?formatarDataHoraBR(latest):'—';}catch(e){if(e.name!=='AbortError'&&id===version){E('costStatus').textContent=e.message;}}finally{if(id===version)E('costReload').disabled=false;}}
-E('expenseBack').onclick=()=>navigate(null);E('materialSearch').oninput=render;E('costReload').onclick=()=>load();E('costClear').onclick=()=>{for(const f of fields)query.delete(f.apiKey);account=null;({sort,direction}=levelSort.accounts);E('materialSearch').value='';for(const f of fields)filters.getState(f).selected=new Set(filters.getState(f).options.map(o=>String(o.value)));options(false);render();};const back=new URL('custo-producao.html',location.href);for(const f of fields)if(query.has(f.apiKey))back.searchParams.set(f.apiKey,query.get(f.apiKey));E('materialsBack').href=back.href;load(true);
+E('expenseBack').onclick=()=>navigate(null);E('costReload').onclick=()=>load();E('costClear').onclick=()=>{for(const f of fields)query.delete(f.apiKey);account=null;({sort,direction}=levelSort.accounts);for(const f of fields)filters.getState(f).selected=new Set(filters.getState(f).options.map(o=>String(o.value)));options(false);render();};const back=new URL('custo-producao.html',location.href);for(const f of fields)if(query.has(f.apiKey))back.searchParams.set(f.apiKey,query.get(f.apiKey));E('materialsBack').href=back.href;load(true);
 })();
