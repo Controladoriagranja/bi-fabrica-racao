@@ -2,6 +2,7 @@
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),assert=require('node:assert/strict');
 const {JSDOM}=require(path.resolve(process.argv[2]));
 const root=path.resolve(__dirname,'..'),read=f=>fs.readFileSync(path.join(root,f),'utf8');
+const freight=process.argv[3]==='frete',prefix=freight?'frete':'gastos';
 const source={empresa_codigo:'1',unidade_codigo:'53',unidade:'Fabrica de Racao',planta_codigo:'3',planta:'Fabrica Racao Igaratinga',ano:2026,mes:10,carga_id:1,quadro:'analitico',tipo_linha:'detalhe'};
 const details=[
  {...source,conta_codigo:19,conta:'CONSUMO OPERACIONAL',analitico_codigo:70,analitico:'Energia Eletrica',centro_custo_codigo:224,centro_custo:'Peletizacao',valor:100},
@@ -15,14 +16,15 @@ const details=[
 const checks=[{...source,soma_detalhes:500,total_destino:500,total_custo_producao:500,producao_kg:1000,gastos_operacionais_kg:.5,diferenca_custo:0,diferenca_detalhes:0,chave_hash:'check-1'},
  {...source,mes:11,soma_detalhes:100,total_destino:100,total_custo_producao:100,producao_kg:2000,gastos_operacionais_kg:.05,diferenca_custo:0,diferenca_detalhes:0,chave_hash:'check-2'}];
 async function scenario(multi){
- const dom=new JSDOM(read('gastos-detalhamento.html'),{url:'http://localhost/gastos-detalhamento.html?ano=2026&planta_codigo=3'+(multi?'':'&mes=10'),runScripts:'outside-only',pretendToBeVisual:true}),w=dom.window,ctx=dom.getInternalVMContext();
+ const dom=new JSDOM(read(prefix+'-detalhamento.html'),{url:'http://localhost/'+prefix+'-detalhamento.html?ano=2026&planta_codigo=3'+(multi?'':'&mes=10'),runScripts:'outside-only',pretendToBeVisual:true}),w=dom.window,ctx=dom.getInternalVMContext();
  let requests=0;
- w.apiGet=async endpoint=>{requests++;const table=endpoint.split('/').at(-1),dados=table==='gastos_detalhes'?details:checks;return {esquema:'fabrica_racao',tabela:table,dados,pagina:1,tamanho:500,total:dados.length,total_paginas:1};};
+ w.apiGet=async endpoint=>{requests++;const table=endpoint.split('/').at(-1);assert.ok([prefix+'_detalhes',prefix+'_conferencia'].includes(table));const dados=table===prefix+'_detalhes'?details:checks.map(r=>({...r,frete_kg:r.gastos_operacionais_kg}));return {esquema:'fabrica_racao',tabela:table,dados,pagina:1,tamanho:500,total:dados.length,total_paginas:1};};
  w.formatarDataHoraBR=v=>v;
- for(const file of ['config','filters','gastos-mensal','gastos-drilldown','gastos-detalhamento'])vm.runInContext(read('assets/js/'+file+'.js'),ctx);
+ for(const file of ['config','filters','gastos-mensal','gastos-drilldown',prefix+'-detalhamento'])vm.runInContext(read('assets/js/'+file+'.js'),ctx);
  for(let i=0;i<30&&w.document.querySelectorAll('.expense-account-link').length!==2;i++)await new Promise(r=>setImmediate(r));
  const E=id=>w.document.getElementById(id),cells=tr=>[...tr.children].map(td=>td.textContent),rows=()=>[...E('materialRows').children];
  assert.equal(requests,2);assert.equal(rows().length,2);
+ if(!multi)assert.ok(E('freightCheck').textContent.includes(freight?'Frete no Custo Produção':'Gastos Operacionais no Custo Produção'));
  assert.equal(rows()[0].firstChild.textContent,'REMUNERACAO DE PESSOAL');
  assert.equal(E('materialHeaders').children.length,multi?6:4);
  assert.ok(E('materialTotals').textContent.includes('100,00%'));
