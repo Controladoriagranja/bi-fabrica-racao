@@ -5,7 +5,7 @@
  const transport=['distancia_ida_volta','distancia_media_ida_volta','ocupacao_carga','numero_viagens','toneladas_media_viagens','frete_racao','custo_frete_por_tonelada','movimento_racao','valor_nf_remessas_transferencias_devolucoes_final_transi'];
  const stockProducts=[['256','Ração Inicial'],['257','Ração Pré-Inicial 1'],['258','Ração Crescimento'],['259','Ração Final'],['280','Ração Crescimento 2']];
  const transportIds=transport.map(k=>k==='movimento_racao'?'calculado:balanca:movimento_racao':'indicador:transporte:'+k);
- let alcanceSort={column:1,direction:1},view='producao',activeDays=[],period='dia',available={},generation=0,pending,stockPending,resetDefault=false;
+ let alcanceSort={column:1,direction:1},view='producao',activeDays=[],period='dia',available={},generation=0,pending,stockPending,stopsPending,resetDefault=false;
  const labels={dia:'Dia',semana:'Semana',mes:'Mês'},number=v=>v==null?'—':new Intl.NumberFormat('pt-BR',{maximumFractionDigits:2}).format(v);
  const node=(tag,value)=>{const n=document.createElement(tag);n.textContent=value;return n;};
  class DiarioFilters extends FilterController {normalizeOptions(_field,items){return items;}clearMobileFilters(){this.clear();resetDefault=true;}}
@@ -22,6 +22,29 @@
   for(const item of data.linhas){if(item.section){const section=document.createElement('tr');section.className='diario-section';const heading=document.createElement('th');heading.colSpan=head.children.length;heading.scope='rowgroup';heading.append(node('span',item.section));section.append(heading);body.append(section);continue;}const row=document.createElement('tr');if(item.codigo==='total')row.className='diario-total';if(item.highlight)row.classList.add('diario-emphasis');if(item.separator)row.classList.add('diario-separator');const th=node('th',item.codigo==='total'?'Total':item.rotulo||`${item.codigo} — ${item.descricao}`);th.scope='row';row.append(th,node('td',item.unidade));for(const p of data.periodos.length?data.periodos:[null]){const cell=node('td',item.estoque?'':p?number(item.valores[p]):'—');if(item.estoque){row.classList.add('diario-stock-row');row.dataset.stockProduct=item.codigo;cell.dataset.period=p||'';cell.textContent='—';cell.title='Estoque em Ton. Aguardando consulta.';}row.append(cell);}const avg=node('td',number(item.media));avg.title=item.estoque?'Média dos saldos diários disponíveis, em Ton; zeros incluídos e ausências excluídas.':`Média diária: ${item.dias_com_valor} dias com valor. Vazios excluídos; zeros incluídos.`;const totalCell=node('td',number(item.total));if(item.estoque){avg.dataset.stockSummary='media';totalCell.dataset.stockSummary='total';totalCell.title='Último saldo do período selecionado, em Ton; não é soma dos saldos diários.';}row.append(avg,totalCell);body.append(row);}
   table.style.minWidth=`calc(var(--indicator-width) + var(--unit-width) + 2 * var(--summary-width) + ${Math.max(160,data.periodos.length*120)}px)`;
   E('diarioTableTitle').textContent='Diário da Fábrica · '+labels[period].toLowerCase();E('diarioUpdated').textContent=data.ultima_importacao?new Date(data.ultima_importacao).toLocaleString('pt-BR'):'—';status(data.periodos.length?'Dados atualizados. Unidades indicadas por linha.':'Nenhum dado no período selecionado.',!data.periodos.length);
+ }
+ async function loadStops(data,id,token){
+  const index=data.linhas.findIndex(item=>item.codigo==='total'&&!item.estoque);
+  if(index<0)return;
+  const row=document.createElement('tr');row.className='diario-paradas-row';
+  const title=node('th','Paradas de produção');title.scope='row';row.append(title,node('td','min'));
+  for(const key of data.periodos.length?data.periodos:[null]){const cell=node('td','—');cell.dataset.stopsPeriod=key||'';row.append(cell);}
+  const average=node('td','—'),total=node('td','—');row.append(average,total);
+  scroll.querySelector('tbody').children[index].after(row);
+  if(!activeDays.length)return;
+  const days=[...activeDays],grouping=period,request=new AbortController();stopsPending=request;
+  const timer=setTimeout(()=>request.abort(),20000);row.setAttribute('aria-busy','true');row.title='Consultando paradas de produção.';
+  try{
+   const result=await DiarioParadas.load(days,grouping,request.signal);
+   if(id!==generation||token!==getPortalToken()||!row.isConnected)return;
+   for(const cell of row.querySelectorAll('[data-stops-period]'))cell.textContent=number(result.values.get(cell.dataset.stopsPeriod)??null);
+   average.textContent=number(result.average);total.textContent=number(result.total);
+   const coverage=`${result.covered} de ${result.selected} dias selecionados com cobertura de paradas.`;
+   row.title=coverage;average.title='Média diária dos dias com cobertura. Zeros confirmados incluídos. '+coverage;
+   total.title='Soma dos dias selecionados; requer cobertura de todos eles. '+coverage;
+  }catch(error){
+   if(id===generation&&row.isConnected)row.title=error.name==='AbortError'?'Consulta de paradas cancelada ou expirada. Clique em Atualizar.':'Paradas indisponíveis ou ainda sem acesso pela API. Os demais indicadores foram preservados.';
+  }finally{clearTimeout(timer);row.setAttribute('aria-busy','false');}
  }
  function stockStatus(message){for(const section of document.querySelectorAll('.diario-section')){const span=section.querySelector('span');if(span?.textContent.startsWith('Estoque de Ração'))span.textContent='Estoque de Ração'+(message?' · '+message:'');}}
  async function loadStock(params,id,token){
@@ -86,7 +109,7 @@
  }
  async function load(defaults=false){
   defaults=defaults||resetDefault;resetDefault=false;
-  const id=++generation;pending?.abort();stockPending?.abort();pending=new AbortController();const request=pending,timer=setTimeout(()=>request.abort(),25000),token=getPortalToken();document.querySelector('.diario-table-card').setAttribute('aria-busy','true');
+  const id=++generation;pending?.abort();stockPending?.abort();stopsPending?.abort();pending=new AbortController();const request=pending,timer=setTimeout(()=>request.abort(),25000),token=getPortalToken();document.querySelector('.diario-table-card').setAttribute('aria-busy','true');
   try{
    const filters=Object.fromEntries(Object.entries(controller.values()).map(([k,v])=>[k,Array.isArray(v)?v.join(','):v]));
    if(view==='alcance'){await loadAlcance(defaults,filters,id,token,request);return;}
@@ -116,7 +139,7 @@
    if(defaults){controller.clear();for(const k of ['ano','mes'])if(data.filtros_padrao[k])controller.getState(fields.find(f=>f.apiKey===k)).selected=new Set([String(data.filtros_padrao[k])]);}
    await controller.loadOptions({preserve:true});if(id!==generation)return;
    const normalized=Object.fromEntries(Object.entries(controller.values()).map(([k,v])=>[k,Array.isArray(v)?v.join(','):v]));
-   if(!defaults&&JSON.stringify(normalized)!==JSON.stringify(filters)){void load();return;}render(data);
+   if(!defaults&&JSON.stringify(normalized)!==JSON.stringify(filters)){void load();return;}render(data);void loadStops(data,id,token);
    scroll.scrollLeft=scroll.scrollWidth;requestAnimationFrame(()=>{if(id===generation)scroll.scrollLeft=scroll.scrollWidth;});document.fonts?.ready.then(()=>{if(id===generation)scroll.scrollLeft=scroll.scrollWidth;});
    const stockParams=defaults?{agrupamento:period,ano:data.filtros_padrao.ano,mes:data.filtros_padrao.mes}:{...filters,grupo:undefined,agrupamento:period};
    void loadStock(stockParams,id,token);
