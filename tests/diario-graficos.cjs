@@ -1,0 +1,12 @@
+const fs=require('node:fs'),vm=require('node:vm'),path=require('node:path'),assert=require('node:assert/strict');
+const ctx={};ctx.window=ctx;vm.createContext(ctx);vm.runInContext(fs.readFileSync(path.join(__dirname,'../assets/js/diario-graficos.js'),'utf8'),ctx);
+const days=['2026-11-02','2026-11-03','2026-11-04','2026-11-09'],daily=Object.fromEntries(days.map((d,i)=>[d,[10,20,0,5][i]]));
+const values=(aggregation,period,raw=daily)=>Array.from(ctx.DiarioGraficos.series({daily:raw,aggregation},days,period).values);
+assert.deepEqual(values('sum','dia'),[10,20,0,5]);assert.deepEqual(values('sum','semana'),[30,5]);assert.deepEqual(values('sum','mes'),[35]);
+assert.deepEqual(values('last','semana'),[0,5]);assert.deepEqual(values('last','mes'),[5]);
+assert.deepEqual(values('daily-only','semana'),[null,null]);assert.deepEqual(values('daily-only','dia'),[10,20,0,5]);
+const missing={...daily};delete missing[days[1]];
+assert.deepEqual(values('complete-sum','semana',missing),[null,5]);assert.deepEqual(values('complete-sum','mes',missing),[null]);
+delete missing[days[3]];assert.deepEqual(values('last','mes',missing),[null]);
+assert.deepEqual(values('sum','mes',{}),[null]);
+console.log('PASS: charts preserve sums, final stock balances, pending ratios, coverage, zero and missing values.');

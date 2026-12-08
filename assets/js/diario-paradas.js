@@ -23,7 +23,7 @@ window.DiarioParadas=(()=>{
   const known=selected.filter(day=>daily.has(day)),sum=known.reduce((total,day)=>total+daily.get(day),0);
   return {values:new Map([...groups].map(([key,state])=>[key,state.complete?state.sum:null])),
    average:known.length?sum/known.length:null,total:selected.length&&known.length===selected.length?sum:null,
-   covered:known.length,selected:selected.length};
+   daily:Object.fromEntries(daily),covered:known.length,selected:selected.length};
  }
  async function load(days,period,signal){
   const records=[];let pages=1,total;
