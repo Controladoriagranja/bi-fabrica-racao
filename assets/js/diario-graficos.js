@@ -1,12 +1,12 @@
-/* Evolucao dos indicadores do Diario: reutiliza os dados ja consultados, sem API. */
+/* Evolucao dos indicadores do Diario: filtros sincronizados com o controlador do Diario. */
 window.DiarioGraficos=(()=>{
  'use strict';
  const models=new WeakMap(),names={dia:'Dia',semana:'Semana',mes:'Mês'};
  const icon='<svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 2v15h15M5 12l4-5 4 3 4-7" stroke-linecap="round" stroke-linejoin="round"/></svg>';
  const node=(tag,text,cls)=>{const el=document.createElement(tag);if(text!=null)el.textContent=text;if(cls)el.className=cls;return el;};
  const number=value=>value==null?'—':Number(value).toLocaleString('pt-BR',{maximumFractionDigits:2});
- let dialog,chart,active,filters,observer,opener,locks=[];
- const fields=[['Ano','ano'],['Mes','mes'],['Dia','dia']].map(([suffix,apiKey])=>({id:'diarioGrafico'+suffix,apiKey,multi:true,search:true}));
+ let dialog,chart,active,filters,observer,opener,bridge,locks=[];
+ const fields=[['Grupo','grupo'],['Ano','ano'],['Mes','mes'],['Dia','dia']].map(([suffix,apiKey])=>({id:'diarioGrafico'+suffix,apiKey,multi:true,search:true}));
  function bucket(day,period){if(period==='dia')return day;if(period==='mes')return day.slice(0,7)+'-01';const d=new Date(day+'T00:00:00Z');d.setUTCDate(d.getUTCDate()-(d.getUTCDay()+6)%7);return d.toISOString().slice(0,10);}
  function series(data,days,period){
   const grouped=new Map();
@@ -23,7 +23,7 @@ window.DiarioGraficos=(()=>{
  const find=selector=>dialog.querySelector(selector);
  function draw(){
   if(!active||!dialog?.open)return;
-  const data=active.data,days=data.days.filter(day=>fields.every(field=>filters.getState(field).selected.has(field.apiKey==='ano'?day.slice(0,4):String(Number(day.slice(field.apiKey==='mes'?5:8,field.apiKey==='mes'?7:10))))));
+  const data=active.data,days=data.days.filter(day=>fields.filter(field=>field.apiKey!=='grupo').every(field=>!filters.getState(field).selected.size||filters.getState(field).selected.has(field.apiKey==='ano'?day.slice(0,4):String(Number(day.slice(field.apiKey==='mes'?5:8,field.apiKey==='mes'?7:10))))));
   const result=series(data,days,active.period),style=getComputedStyle(document.body),color=name=>style.getPropertyValue(name).trim();
   const labels=result.periods.map(day=>label(day,active.period)),hasValues=result.values.some(v=>v!=null);
   find('.diario-chart-context').textContent=(data.view==='alcance'?'Alcance':'Produção')+' · '+names[active.period]+' · '+data.unit;
@@ -43,31 +43,30 @@ window.DiarioGraficos=(()=>{
  function ensure(){
   if(dialog)return;
   dialog=node('dialog',null,'diario-chart-dialog');dialog.setAttribute('aria-labelledby','diarioChartTitle');
-  dialog.innerHTML='<header class="diario-chart-header"><div><h2 id="diarioChartTitle"></h2><p class="diario-chart-context"></p></div><button type="button" class="button diario-chart-close">Fechar</button></header><div class="diario-chart-body"><div class="diario-chart-filters"><label class="diario-chart-group">Grupo<input readonly aria-label="Grupo herdado do Diário"></label><div><span>Ano</span><div id="diarioGraficoAno" class="checkbox-multiselect"></div></div><div><span>Mês</span><div id="diarioGraficoMes" class="checkbox-multiselect"></div></div><div><span>Dia</span><div id="diarioGraficoDia" class="checkbox-multiselect"></div></div></div><div class="diario-chart-actions"><button type="button" class="button diario-chart-reset">Restaurar filtros do Diário</button><div class="diario-period" role="group" aria-label="Agrupar gráfico"><button type="button" data-chart-period="dia">Dia</button><button type="button" data-chart-period="semana">Semana</button><button type="button" data-chart-period="mes">Mês</button></div></div><p class="diario-chart-status" role="status"></p><div class="diario-chart-host" role="img"></div><p class="diario-chart-note"></p></div>';
+  dialog.innerHTML='<header class="diario-chart-header"><div><h2 id="diarioChartTitle"></h2><p class="diario-chart-context"></p></div><button type="button" class="button diario-chart-close">Fechar</button></header><div class="diario-chart-body"><div class="diario-chart-filters"><div><span>Grupo</span><div id="diarioGraficoGrupo" class="checkbox-multiselect"></div></div><div><span>Ano</span><div id="diarioGraficoAno" class="checkbox-multiselect"></div></div><div><span>Mês</span><div id="diarioGraficoMes" class="checkbox-multiselect"></div></div><div><span>Dia</span><div id="diarioGraficoDia" class="checkbox-multiselect"></div></div></div><div class="diario-chart-actions"><button type="button" class="button diario-chart-reset">Restaurar filtros do Diário</button><div class="diario-period" role="group" aria-label="Agrupar gráfico"><button type="button" data-chart-period="dia">Dia</button><button type="button" data-chart-period="semana">Semana</button><button type="button" data-chart-period="mes">Mês</button></div></div><p class="diario-chart-status" role="status"></p><div class="diario-chart-host" role="img"></div><p class="diario-chart-note"></p></div>';
   document.body.append(dialog);
-  class ChartFilters extends FilterController{normalizeOptions(_field,items){return items;}summary(state){if(state.selected.size===1)return super.summary(state);return state.selected.size===state.options.length?'Todos':state.selected.size?super.summary(state):'Nenhum';}}
-  filters=new ChartFilters({fields,includeDependentRefresh:false,onChange:draw});
-  find('.diario-chart-close').onclick=()=>dialog.close();find('.diario-chart-reset').onclick=resetFilters;
-  dialog.querySelectorAll('[data-chart-period]').forEach(button=>button.onclick=()=>{active.period=button.dataset.chartPeriod;draw();});
+  class ChartFilters extends FilterController{normalizeOptions(_field,items){return items;}}
+  filters=new ChartFilters({fields,includeDependentRefresh:false,onChange:()=>bridge?.change(filters.values(),active.period)});
+  find('.diario-chart-close').onclick=()=>dialog.close();find('.diario-chart-reset').textContent='Limpar filtros';find('.diario-chart-reset').onclick=()=>bridge?.clear();
+  dialog.querySelectorAll('[data-chart-period]').forEach(button=>button.onclick=()=>{bridge?.change(filters.values(),button.dataset.chartPeriod);});
   dialog.addEventListener('close',()=>{filters.closeAll();chart?.dispose();chart=null;observer?.disconnect();active=null;locks.forEach(([el,value])=>el.style.overflow=value);locks=[];opener?.isConnected&&opener.focus({preventScroll:true});});
   dialog.addEventListener('click',event=>{if(event.target!==dialog)return;const r=dialog.getBoundingClientRect();if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)dialog.close();});
   window.addEventListener('resize',()=>{if(dialog.open){chart?.resize();draw();}});
   document.addEventListener('dashboard:theme-changed',()=>{if(dialog.open)draw();});
  }
  function resetFilters(){
-  const data=active.data;
-  for(const field of fields){const values=[...new Set(data.days.map(day=>field.apiKey==='ano'?day.slice(0,4):String(Number(day.slice(field.apiKey==='mes'?5:8,field.apiKey==='mes'?7:10)))))].sort((a,b)=>Number(a)-Number(b));
-   const options=values.map(value=>({value,label:field.apiKey==='mes'?new Intl.DateTimeFormat('pt-BR',{month:'long'}).format(new Date(2024,Number(value)-1,1)):value}));
-   const inherited=data.filters[field.apiKey]||[],selected=inherited.length?values.filter(v=>inherited.includes(v)):values;
-   filters.renderMultiOptions(field,options,selected);
+  if(!active)return;
+  const state=bridge?.snapshot()||{filters:active.data.filters,period:active.data.period,options:{}};
+  for(const field of fields){
+   const options=(state.options[field.apiKey]||[]).map(item=>typeof item==='object'?{value:String(item.value),label:String(item.label)}:{value:String(item),label:String(item)});
+   filters.renderMultiOptions(field,options,state.filters[field.apiKey]||[]);
   }
-  active.period=data.period;draw();
+  active.period=state.period;draw();
  }
  function open(row,source){
   ensure();if(!models.has(row))return;
   opener=source;active={row,data:models.get(row),period:models.get(row).period};
   find('#diarioChartTitle').textContent=active.data.title;find('.diario-chart-host').setAttribute('aria-label','Evolução de '+active.data.title);
-  find('.diario-chart-group input').value=active.data.groupLabel||'Todos';
   resetFilters();
   if(!dialog.open){locks=[document.documentElement,document.body].map(el=>[el,el.style.overflow]);locks.forEach(([el])=>el.style.overflow='hidden');dialog.showModal();}
   draw();find('.diario-chart-close').focus();
@@ -77,7 +76,9 @@ window.DiarioGraficos=(()=>{
   models.set(row,{...models.get(row),...data});
   const th=row.querySelector('th[scope=row]');if(!th)return;
   if(!th.querySelector('.diario-chart-trigger')){const button=node('button',null,'diario-chart-trigger');button.type='button';button.innerHTML=icon;button.title='Ver evolução: '+data.title;button.setAttribute('aria-label',button.title);button.setAttribute('aria-haspopup','dialog');button.onclick=()=>open(row,button);th.prepend(button);row.classList.add('diario-chart-row');}
-  if(active?.row===row){active.data=models.get(row);draw();}
+  if(active&&(active.row===row||active.data.key===data.key)){active.row=row;active.data=models.get(row);active.bound=true;opener=th.querySelector('.diario-chart-trigger');resetFilters();}
  }
- return Object.freeze({bind,series,close:()=>{if(dialog?.open)dialog.close();}});
+ function loading(){if(active){active.bound=false;active.data={...active.data,daily:{},status:'Aplicando filtros…'};resetFilters();}}
+ function finish(){if(active&&!active.bound){active.data={...active.data,days:[],daily:{},status:'Indicador sem dados ou indisponível para os filtros selecionados.'};resetFilters();}}
+ return Object.freeze({configure:config=>{bridge=config;},loading,finish,bind,series,close:()=>{if(dialog?.open)dialog.close();}});
 })();

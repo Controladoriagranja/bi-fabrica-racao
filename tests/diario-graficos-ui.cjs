@@ -10,7 +10,7 @@ const wait=async predicate=>{for(let i=0;i<150;i++){if(predicate())return;await 
  w.HTMLDialogElement.prototype.showModal=function(){this.setAttribute('open','')};w.HTMLDialogElement.prototype.close=function(){this.removeAttribute('open');this.dispatchEvent(new w.Event('close'))};
  const charts=[];w.echarts={init(host,theme,options){assert.equal(options.renderer,'svg');const chart={setOption(o){this.option=o},resize(){},dispose(){this.disposed=true}};charts.push(chart);return chart;}};
  let requests=0;
- w.apiGet=async(endpoint,params)=>{requests++;if(endpoint.endsWith('/paradas_producao_dias_atuais')){const dados=main.periodos.map(data_referencia=>({empresa_codigo:'1',unidade_codigo:'53',data_referencia,minutos:10}));return {esquema:'fabrica_racao',tabela:'paradas_producao_dias_atuais',pagina:1,tamanho:500,total:dados.length,total_paginas:1,dados};}return structuredClone(params.alcance?alcance:params.estoque?stock:params.linhas?transport:main);};
+ w.apiGet=async(endpoint,params)=>{requests++;if(endpoint.endsWith('/paradas_producao_dias_atuais')){const dados=main.periodos.map(data_referencia=>({empresa_codigo:'1',unidade_codigo:'53',data_referencia,minutos:10}));return {esquema:'fabrica_racao',tabela:'paradas_producao_dias_atuais',pagina:1,tamanho:500,total:dados.length,total_paginas:1,dados};}const response=structuredClone(params.alcance?alcance:params.estoque?stock:params.linhas?transport:main);if(response.opcoes)response.opcoes.mes=Array.from({length:12},(_,i)=>i+1);if(params.mes){const months=String(params.mes).split(',');response.periodos=response.periodos.filter(day=>months.includes(String(Number(day.slice(5,7)))));for(const row of response.linhas)row.valores=Object.fromEntries(Object.entries(row.valores||{}).filter(([day])=>response.periodos.includes(day)));}return response;};
  for(const file of ['config','filters','diario-graficos','diario-paradas','diario-fabrica'])vm.runInContext(fs.readFileSync(path.join(root,'assets/js/'+file+'.js'),'utf8'),ctx);
  await wait(()=>w.document.querySelector('.diario-stock-row [data-stock-summary=total]')?.textContent!=='—'&&w.document.querySelector('.diario-paradas-row')?.getAttribute('aria-busy')==='false');
  const doc=w.document,rows=()=>[...doc.querySelectorAll('.diario-table-scroll tbody tr:not(.diario-section)')],parent=()=>doc.querySelector('.diario-table-scroll').textContent;
@@ -24,13 +24,6 @@ const wait=async predicate=>{for(let i=0;i<150;i++){if(predicate())return;await 
   const chart=charts.at(-1),numeric=[...row.children].slice(2,-2).map(c=>c.textContent);
   const rendered=Array.from(chart.option.series[0].data,v=>v==null?'—':new Intl.NumberFormat('pt-BR',{maximumFractionDigits:2}).format(v));
   assert.deepEqual(rendered,numeric,'chart values must exactly match table cells: '+row.firstChild.textContent);
-  const dayOption=dialog.querySelector('#diarioGraficoDia input[value]');
-  dayOption.checked=false;dayOption.dispatchEvent(new w.Event('change',{bubbles:true}));
-  await new Promise(r=>setTimeout(r,1));
-  assert.ok(chart.option.series[0].data.length<rendered.length,'graph calendar filter applies locally');
-  dialog.querySelector('.diario-chart-reset').click();
-  dialog.querySelector('[data-chart-period=semana]').click();assert.equal(dialog.querySelector('[data-chart-period=semana]').getAttribute('aria-pressed'),'true');
-  dialog.querySelector('.diario-chart-reset').click();assert.equal(dialog.querySelector('[data-chart-period=dia]').getAttribute('aria-pressed'),'true');
   dialog.querySelector('.diario-chart-close').click();assert.equal(chart.disposed,true);
  }
  assert.equal(requests,count);assert.equal(parent(),initial);
@@ -40,7 +33,22 @@ const wait=async predicate=>{for(let i=0;i<150;i++){if(predicate())return;await 
  const alcanceCount=requests,table=parent();assert.equal(doc.querySelectorAll('.diario-chart-trigger').length,rows().length);
  rows()[0].querySelector('.diario-chart-trigger').click();assert.equal(doc.querySelector('[data-chart-period=semana]').getAttribute('aria-pressed'),'true');
  assert.ok(doc.querySelector('.diario-chart-context').textContent.includes('Alcance'));
- doc.querySelector('[data-chart-period=mes]').click();assert.equal(requests,alcanceCount);assert.equal(parent(),table);
+ doc.querySelector('[data-chart-period=mes]').click();
+ await wait(()=>doc.querySelector('#diarioTableTitle').textContent.endsWith('mês')&&doc.querySelector('.diario-table-card').getAttribute('aria-busy')==='false');
+ assert.equal(doc.querySelector('.diario-chart-dialog').open,true);
+ assert.equal(doc.querySelector('[data-period=mes]').getAttribute('aria-pressed'),'true');
+ assert.ok(requests>alcanceCount,'shared grouping reloads the parent through its normal API');
+ const choose=(host,values)=>{const checks=[...doc.querySelectorAll(host+' input[value]')];for(const input of checks){input.checked=values.includes(input.value);input.dispatchEvent(new w.Event('change',{bubbles:true}));}};
+ choose('#diarioGraficoMes',['12']);
+ await wait(()=>doc.querySelector('.diario-table-card').getAttribute('aria-busy')==='false'&&doc.querySelector('#diarioMes .checkbox-multiselect-label').textContent==='dezembro');
+ assert.equal(doc.querySelector('.diario-chart-dialog').open,true);
+ assert.equal(doc.querySelector('#diarioGraficoMes .checkbox-multiselect-label').textContent,'dezembro');
+ assert.equal(charts.at(-1).option.series[0].data.length,0,'empty period must not keep old chart values');
+ choose('#diarioMes',['11']);
+ await wait(()=>doc.querySelector('.diario-table-card').getAttribute('aria-busy')==='false'&&doc.querySelector('#diarioGraficoMes .checkbox-multiselect-label').textContent==='novembro');
+ assert.equal(doc.querySelector('.diario-chart-dialog').open,true);
+ doc.querySelector('[data-period=dia]').click();
+ await wait(()=>doc.querySelector('.diario-table-card').getAttribute('aria-busy')==='false'&&doc.querySelector('[data-chart-period=dia]').getAttribute('aria-pressed')==='true');
  doc.querySelector('.diario-chart-close').click();dom.window.close();
- console.log('PASS: all rows/totals/stock/stops/materials have icons; exact table values; inherited grouping/year/month/day; independent filters, SVG, disposal and zero extra API calls.');
+ console.log('PASS: all rows/totals/stock/stops/materials have icons; exact table values; inherited grouping/year/month/day; bidirectional calendar/grouping filters, all available months, modal remains open, SVG and disposal.');
 })().catch(error=>{console.error(error);process.exitCode=1;});

@@ -13,10 +13,18 @@
  const sizeSections=()=>scroll.style.setProperty('--diario-visible-width',scroll.clientWidth+'px');
  if(window.ResizeObserver)new ResizeObserver(sizeSections).observe(scroll);else window.addEventListener('resize',sizeSections);sizeSections();
  const controller=new DiarioFilters({fields,includeDependentRefresh:false,optionsProvider:async()=>available,onChange:()=>load()});controller.register();
+ window.DiarioGraficos?.configure({
+  snapshot:()=>({filters:controller.values(),period,options:Object.fromEntries(fields.map(f=>[f.apiKey,controller.getState(f).options]))}),
+  change:(values,grouping)=>{
+   for(const field of fields){const state=controller.getState(field);controller.renderMultiOptions(field,state.options,values[field.apiKey]||[]);}
+   period=grouping;document.querySelectorAll('[data-period]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.period===period)));void load();
+  },
+  clear:()=>{controller.clear();void load(true);}
+ });
  function bindChart(row,{title,unit,days=activeDays,daily={},aggregation='sum',status=''}){
   const values=controller.values(),selected=Object.fromEntries(fields.map(f=>[f.apiKey,[...(values[f.apiKey]||[])].map(String)]));
   const state=controller.getState(fields[0]),groupLabel=selected.grupo.length?selected.grupo.map(v=>state.options.find(o=>String(o.value)===v)?.label||v).join(', '):'Todos';
-  window.DiarioGraficos?.bind(row,{title,unit,days:[...days],daily:{...daily},aggregation,status,view,period,filters:selected,groupLabel});
+  window.DiarioGraficos?.bind(row,{key:view+':'+(row.dataset.stockProduct?'estoque:':'')+row.firstChild.textContent,title,unit,days:[...days],daily:{...daily},aggregation,status,view,period,filters:selected,groupLabel});
  }
  function status(message,error=false){const el=E('diarioStatus');el.textContent=message;el.classList.toggle('diario-sr-only',!error);el.setAttribute('role',error?'alert':'status');}
  function label(value){const [y,m,d]=value.split('-');if(period==='mes')return `${m}/${y}`;if(period==='dia')return `${d}/${m}/${y}`;const dt=new Date(Date.UTC(+y,+m-1,+d));dt.setUTCDate(dt.getUTCDate()+3);const start=new Date(Date.UTC(dt.getUTCFullYear(),0,1));return `Semana ${Math.ceil((((dt-start)/86400000)+1)/7)} · ${dt.getUTCFullYear()}`;}
@@ -118,7 +126,7 @@
  }
  async function load(defaults=false){
   defaults=defaults||resetDefault;resetDefault=false;
-  window.DiarioGraficos?.close();const id=++generation;pending?.abort();stockPending?.abort();stopsPending?.abort();pending=new AbortController();const request=pending,timer=setTimeout(()=>request.abort(),25000),token=getPortalToken();document.querySelector('.diario-table-card').setAttribute('aria-busy','true');
+  window.DiarioGraficos?.loading();const id=++generation;pending?.abort();stockPending?.abort();stopsPending?.abort();pending=new AbortController();const request=pending,timer=setTimeout(()=>request.abort(),25000),token=getPortalToken();document.querySelector('.diario-table-card').setAttribute('aria-busy','true');
   try{
    const filters=Object.fromEntries(Object.entries(controller.values()).map(([k,v])=>[k,Array.isArray(v)?v.join(','):v]));
    if(view==='alcance'){await loadAlcance(defaults,filters,id,token,request);return;}
@@ -154,7 +162,7 @@
    void loadStock(stockParams,id,token);
    if(transportUnavailable)status('Produção consultada. Transporte de Ração indisponível: a nova consulta da API falhou ou ainda não está instalada. Nenhum valor de Transporte foi preenchido. Clique em Atualizar para tentar novamente.',true);
   }catch(error){if(id===generation){document.querySelector('.diario-table-card tbody').replaceChildren();E('diarioUpdated').textContent='—';status(error.name==='AbortError'?'A consulta demorou demais. Clique em Atualizar.':error.message||'Não foi possível consultar o Diário.',true);}}
-  finally{clearTimeout(timer);if(id===generation)document.querySelector('.diario-table-card').setAttribute('aria-busy','false');}
+  finally{clearTimeout(timer);if(id===generation){document.querySelector('.diario-table-card').setAttribute('aria-busy','false');window.DiarioGraficos?.finish();}}
  }
  E('limparDiarioFiltros').onclick=()=>{controller.clear();void load(true);};E('diarioAtualizar').onclick=()=>load();
  document.querySelectorAll('[data-period]').forEach(button=>button.onclick=()=>{period=button.dataset.period;document.querySelectorAll('[data-period]').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));void load();});
