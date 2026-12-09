@@ -21,3 +21,6 @@
 .diario-stops-table thead th{position:sticky;top:0;background:var(--card);border-bottom:1px solid var(--primary);z-index:1}
 .diario-stops-table tbody tr:nth-child(even){background:var(--secondary)}.diario-stops-table .diario-stops-total{font-weight:700;border-top:2px solid var(--primary)}
 @media(max-width:767px){.diario-stops-dialog .diario-chart-header{align-items:flex-start}.diario-stops-actions{max-width:145px}.diario-stops-table{max-height:60dvh}}
+
+/* Mesmo destaque dos links de descricao no resumo do PCP. */
+.diario-stops-dialog .diario-stops-link{color:var(--primary,#7a1726);text-decoration:underline}
