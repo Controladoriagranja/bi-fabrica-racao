@@ -54,6 +54,7 @@
    for(const cell of row.querySelectorAll('[data-stops-period]'))cell.textContent=number(result.values.get(cell.dataset.stopsPeriod)??null);
    average.textContent=number(result.average);total.textContent=number(result.total);
    bindChart(row,{title:'Paradas de produção',unit:'min',days,daily:result.daily,aggregation:'complete-sum'});
+   window.DiarioParadasDetalhes?.bind(row,{days,period:grouping,result});
    const coverage=`${result.covered} de ${result.selected} dias selecionados com cobertura de paradas.`;
    row.title=coverage;average.title='Média diária dos dias com cobertura. Zeros confirmados incluídos. '+coverage;
    total.title='Soma dos dias selecionados; requer cobertura de todos eles. '+coverage;
@@ -126,7 +127,7 @@
  }
  async function load(defaults=false){
   defaults=defaults||resetDefault;resetDefault=false;
-  window.DiarioGraficos?.loading();const id=++generation;pending?.abort();stockPending?.abort();stopsPending?.abort();pending=new AbortController();const request=pending,timer=setTimeout(()=>request.abort(),25000),token=getPortalToken();document.querySelector('.diario-table-card').setAttribute('aria-busy','true');
+  window.DiarioParadasDetalhes?.close();window.DiarioGraficos?.loading();const id=++generation;pending?.abort();stockPending?.abort();stopsPending?.abort();pending=new AbortController();const request=pending,timer=setTimeout(()=>request.abort(),25000),token=getPortalToken();document.querySelector('.diario-table-card').setAttribute('aria-busy','true');
   try{
    const filters=Object.fromEntries(Object.entries(controller.values()).map(([k,v])=>[k,Array.isArray(v)?v.join(','):v]));
    if(view==='alcance'){await loadAlcance(defaults,filters,id,token,request);return;}

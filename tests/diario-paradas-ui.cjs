@@ -20,12 +20,12 @@ async function scenario(mode){
   }
   return structuredClone(params.estoque?stock:params.linhas?transport:production);
  };
- for(const file of ['config','filters','diario-paradas','diario-fabrica'])vm.runInContext(fs.readFileSync(path.join(root,'assets/js/'+file+'.js'),'utf8'),ctx);
+ for(const file of ['config','filters','diario-paradas','diario-paradas-detalhes','diario-fabrica'])vm.runInContext(fs.readFileSync(path.join(root,'assets/js/'+file+'.js'),'utf8'),ctx);
  await wait(()=>requests===1);await new Promise(r=>setTimeout(r,20));
  const row=()=>w.document.querySelector('.diario-paradas-row');
  assert.ok(row());assert.equal(row().previousElementSibling.className,'diario-total');
  assert.ok(row().nextElementSibling.textContent.includes('Transporte de Ração'));assert.equal(row().children[1].textContent,'min');
- assert.equal(row().querySelector('a,button'),null);assert.equal(w.document.querySelectorAll('.diario-section').length,3);
+ assert.equal(Boolean(row().querySelector('.diario-stops-link')),(mode==='success'||mode==='empty'));assert.equal(w.document.querySelectorAll('.diario-section').length,3);
  assert.equal(w.document.querySelectorAll('.diario-emphasis').length,4);
  const numericCells=()=>[...row().children].slice(2).map(c=>c.textContent);
  if(mode==='error'||mode==='empty')assert.ok(numericCells().every(v=>v==='—'));
@@ -46,4 +46,4 @@ async function scenario(mode){
  assert.ok(w.document.querySelector('.diario-stock-row'));
  dom.window.close();
 }
-(async()=>{for(const mode of ['success','empty','error','stale'])await scenario(mode);console.log('PASS: exact row position, min unit, day/week/month, no click/modal, zero/missing, isolated failure, stale-request cancellation and existing sections preserved.');})().catch(error=>{console.error(error);process.exitCode=1;});
+(async()=>{for(const mode of ['success','empty','error','stale'])await scenario(mode);console.log('PASS: exact row position, min unit, day/week/month, lazy detail links, zero/missing, isolated failure, stale-request cancellation and existing sections preserved.');})().catch(error=>{console.error(error);process.exitCode=1;});

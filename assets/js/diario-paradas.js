@@ -37,5 +37,5 @@ window.DiarioParadas=(()=>{
   }
   return aggregate(records,days,period);
  }
- return Object.freeze({aggregate,load});
+ return Object.freeze({aggregate,load,bucket});
 })();

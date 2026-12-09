@@ -11,3 +11,13 @@
 .diario-chart-actions{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-top:12px}.diario-chart-dialog .button{font-size:12px;min-height:34px}
 .diario-chart-host{height:420px;min-width:0}.diario-chart-status,.diario-chart-note{font-size:12px;color:var(--muted-foreground);margin:10px 0;line-height:1.5}
 @media(max-width:767px){.diario-chart-header,.diario-chart-body{padding:12px}.diario-chart-header h2{font-size:16px}.diario-chart-filters{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.diario-chart-host{height:350px}.diario-chart-dialog{max-height:calc(100dvh - 16px);width:calc(100% - 16px)}}
+
+.diario-stops-link{border:0;background:transparent;color:inherit;font:inherit;text-decoration:underline;text-underline-offset:2px;padding:0;cursor:pointer}
+.diario-stops-link:hover{color:var(--primary)}.diario-stops-link:focus-visible{outline:2px solid var(--primary);outline-offset:3px}
+.diario-stops-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}.diario-stops-dialog [hidden]{display:none!important}
+.diario-stops-heading{font-size:14px;margin:12px 0}.diario-stops-status{font-size:12px;color:var(--muted-foreground)}
+.diario-stops-table{overflow:auto;max-height:65dvh;scrollbar-width:thin}.diario-stops-table table{width:100%;border-collapse:collapse;font-size:12px}
+.diario-stops-table th,.diario-stops-table td{padding:6px 9px;border-bottom:1px solid var(--border);text-align:left;white-space:nowrap}
+.diario-stops-table thead th{position:sticky;top:0;background:var(--card);border-bottom:1px solid var(--primary);z-index:1}
+.diario-stops-table tbody tr:nth-child(even){background:var(--secondary)}.diario-stops-table .diario-stops-total{font-weight:700;border-top:2px solid var(--primary)}
+@media(max-width:767px){.diario-stops-dialog .diario-chart-header{align-items:flex-start}.diario-stops-actions{max-width:145px}.diario-stops-table{max-height:60dvh}}
