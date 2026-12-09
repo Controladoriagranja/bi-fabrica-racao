@@ -24,3 +24,7 @@
 
 /* Mesmo destaque dos links de descricao no resumo do PCP. */
 .diario-stops-dialog .diario-stops-link{color:var(--primary,#7a1726);text-decoration:underline}
+
+.diario-stops-table .diario-stops-summary-table th,.diario-stops-table .diario-stops-summary-table td{padding-top:10px;padding-bottom:10px}
+.diario-stops-sort{border:0;background:transparent;color:inherit;font:inherit;font-weight:inherit;padding:0;min-height:0;height:auto;cursor:pointer;text-align:inherit}
+.diario-stops-sort span{font-size:10px;color:var(--muted-foreground)}.diario-stops-sort:focus-visible{outline:2px solid var(--primary);outline-offset:3px}

@@ -3,7 +3,7 @@ window.DiarioParadasDetalhes=(()=>{
  'use strict';
  const table='paradas_producao_ocorrencias_atuais',number=v=>v==null?'—':Number(v).toLocaleString('pt-BR',{maximumFractionDigits:2}),date=v=>String(v).slice(0,10).split('-').reverse().join('/');
  const node=(tag,text)=>{const el=document.createElement(tag);if(text!=null)el.textContent=text;return el;};
- let dialog,request,generation=0,opener,locks=[],rows=[],context;
+ let dialog,request,generation=0,opener,locks=[],rows=[],context,summarySort={column:1,direction:-1};
  function group(records,days){
   const wanted=new Set(days),groups=new Map(),seen=new Set();
   for(const r of records){if(String(r.empresa_codigo)!=='1'||String(r.unidade_codigo)!=='53'||!wanted.has(r.data_referencia))continue;
@@ -14,17 +14,29 @@ window.DiarioParadasDetalhes=(()=>{
   }return [...groups.values()].sort((a,b)=>b.minutes-a.minutes||a.description.localeCompare(b.description,'pt-BR'));
  }
  function makeTable(head,values){const t=node('table'),thead=t.createTHead(),tr=thead.insertRow();for(const h of head){const th=node('th',h);th.scope='col';tr.append(th);}const body=t.createTBody();for(const value of values){const row=body.insertRow();for(const v of value)row.append(node('td',v??'—'));}return t;}
+ function sortable(table,values,state){
+  const body=table.tBodies[0],items=[...body.rows].filter(row=>!row.classList.contains('diario-stops-total')).map((row,i)=>({row,keys:values[i],index:i})),headers=[...table.tHead.rows[0].cells];
+  function sort(){
+   items.sort((a,b)=>{const x=a.keys[state.column],y=b.keys[state.column];if(x==null||y==null)return x==null?(y==null?a.index-b.index:1):-1;return (typeof x==='number'&&typeof y==='number'?x-y:String(x).localeCompare(String(y),'pt-BR',{numeric:true,sensitivity:'base'}))*state.direction||a.index-b.index;});
+   const total=body.querySelector('.diario-stops-total');for(const item of items)body.insertBefore(item.row,total);
+   headers.forEach((th,i)=>{const selected=i===state.column;th.setAttribute('aria-sort',selected?(state.direction===1?'ascending':'descending'):'none');th.querySelector('span').textContent=selected?(state.direction===1?' ↑':' ↓'):' ↕';});
+  }
+  headers.forEach((th,i)=>{const text=th.textContent,button=node('button',text),arrow=node('span');button.type='button';button.className='diario-stops-sort';button.title='Ordenar por '+text;arrow.setAttribute('aria-hidden','true');button.append(arrow);button.onclick=()=>{state.direction=state.column===i?-state.direction:1;state.column=i;sort();};th.replaceChildren(button);});sort();
+ }
  function hours(v){const m=Math.round(v);return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');}
  function summary(){
   const total=rows.reduce((sum,r)=>sum+r.minutes,0),valid=context.expected!=null,percent=v=>valid&&total?number(100*v/total)+'%':valid&&total===0?'0%':'—';
   const t=makeTable(['Descrição','Tempo total (minutos)','Tempo total (horas)','%'],rows.map(r=>[r.description,number(r.minutes),hours(r.minutes),percent(r.minutes)]));
   rows.forEach((item,i)=>{const button=node('button',item.description);button.type='button';button.className='diario-stops-link';button.onclick=()=>detail(item);t.tBodies[0].rows[i].cells[0].replaceChildren(button);});
+  t.classList.add('diario-stops-summary-table');
   const totalRow=t.tBodies[0].insertRow();totalRow.className='diario-stops-total';for(const v of ['TOTAL',number(valid?total:null),valid?hours(total):'—',valid?(total?'100%':'0%'):'—'])totalRow.append(node('td',v));
+  sortable(t,rows.map(r=>[r.description,r.minutes,r.minutes,valid?r.minutes:null]),summarySort);
   dialog.querySelector('.diario-stops-table').replaceChildren(t);dialog.querySelector('.diario-stops-back').hidden=true;dialog.querySelector('.diario-stops-heading').textContent='Resumo por descrição';
  }
  function detail(item){
   const sorted=[...item.rows].sort((a,b)=>a.data_referencia.localeCompare(b.data_referencia)||String(a.hora_inicial).localeCompare(String(b.hora_inicial))||a.linha_origem-b.linha_origem);
   const t=makeTable(['Data','Célula','Descrição','Hora inicial','Hora final','Tempo (min)','Observação','Equipamento','Usuário'],sorted.map(r=>[date(r.data_referencia),r.celula_original||[r.celula_codigo,r.celula_descricao].filter(Boolean).join(' — '),r.descricao_original,r.hora_inicial,r.hora_final,number(r.minutos),r.observacao,r.equipamento_original,r.usuario_origem]));
+  sortable(t,sorted.map(r=>[r.data_referencia,r.celula_original||[r.celula_codigo,r.celula_descricao].filter(Boolean).join(' — '),r.descricao_original,r.hora_inicial,r.hora_final,Number(r.minutos),r.observacao,r.equipamento_original,r.usuario_origem]),{column:0,direction:1});
   dialog.querySelector('.diario-stops-table').replaceChildren(t);dialog.querySelector('.diario-stops-back').hidden=false;dialog.querySelector('.diario-stops-heading').textContent='Detalhes das ocorrências — '+item.description;
  }
  function close(){if(dialog?.open)dialog.close();}
@@ -34,7 +46,7 @@ window.DiarioParadasDetalhes=(()=>{
   dialog.addEventListener('click',event=>{if(event.target!==dialog)return;const r=dialog.getBoundingClientRect();if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)close();});
  }
  async function open(selection,source){
-  ensure();request?.abort();request=new AbortController();const current=request,id=++generation;opener=source;context={...selection,days:[...selection.days]};rows=[];
+  ensure();request?.abort();request=new AbortController();const current=request,id=++generation;opener=source;context={...selection,days:[...selection.days]};rows=[];summarySort={column:1,direction:-1};
   dialog.querySelector('.diario-stops-context').textContent='Fábrica de Ração · '+(context.label||context.days.map(date).join(', '));dialog.querySelector('.diario-stops-status').textContent='Carregando paradas…';dialog.querySelector('.diario-stops-table').replaceChildren();dialog.querySelector('.diario-stops-back').hidden=true;dialog.querySelector('.diario-stops-heading').textContent='Resumo por descrição';dialog.setAttribute('aria-busy','true');
   if(!dialog.open){locks=[document.documentElement,document.body].map(el=>[el,el.style.overflow]);locks.forEach(([el])=>el.style.overflow='hidden');dialog.showModal();}dialog.querySelector('.diario-stops-close').focus();
   const timer=setTimeout(()=>current.abort(),25000);

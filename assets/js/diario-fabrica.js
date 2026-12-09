@@ -147,7 +147,8 @@
    for(const r of [...data.linhas,...extra.linhas]){r.dailyValues={...r.valores};const grouped={};for(const day of activeDays){const key=bucket(day),value=r.valores?.[day];if(!(key in grouped))grouped[key]=null;if(value!=null&&(period==='dia'||r.regra_agregacao!=='pendente'))grouped[key]=(grouped[key]??0)+value;}r.valores=grouped;}
 
    const sections=controller.values().grupo||[];
-   const production=data.linhas;data.linhas=[];
+   const productOrder=['257','256','258','280','259','total'];
+   const production=data.linhas.filter(r=>productOrder.includes(String(r.codigo))).sort((a,b)=>productOrder.indexOf(String(a.codigo))-productOrder.indexOf(String(b.codigo)));data.linhas=[];
    if(!sections.length||sections.includes('producao_produto'))data.linhas.push({section:'Produção de Ração'},...production);
    if(!sections.length||sections.includes('transporte')){data.linhas.push({section:'Transporte de Ração'});for(const id of transportIds){let r=extra.linhas.find(x=>x.id===id);if(r&&id.endsWith(':valor_nf_remessas_transferencias_devolucoes_final_transi')){const convert=v=>v==null?null:v/1000;r={...r,unidade:'R$/Ton',media_diaria:convert(r.media_diaria),total:convert(r.total),dailyValues:Object.fromEntries(Object.entries(r.dailyValues).map(([k,v])=>[k,convert(v)])),valores:Object.fromEntries(Object.entries(r.valores).map(([k,v])=>[k,convert(v)]))};}if(r)data.linhas.push({...r,codigo:id,rotulo:r.descricao,media:r.media_diaria,highlight:['frete_racao','custo_frete_por_tonelada','movimento_racao','valor_nf_remessas_transferencias_devolucoes_final_transi'].some(k=>id.endsWith(':'+k)),separator:id.endsWith(':frete_racao')});}}
    if(!sections.length||sections.includes('estoque'))data.linhas.push({section:'Estoque de Ração'},...stockProducts.map(([codigo,descricao])=>({codigo,descricao,estoque:true,unidade:'Ton',valores:{},media:null,total:null})),{codigo:'total',descricao:'Total',estoque:true,unidade:'Ton',valores:{},media:null,total:null});
