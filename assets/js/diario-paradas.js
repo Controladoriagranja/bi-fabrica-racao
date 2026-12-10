@@ -18,12 +18,14 @@ window.DiarioParadas=(()=>{
    if(!Number.isFinite(value)||value<0||daily.has(day))throw Error('Valores de paradas invalidos ou duplicados.');
    daily.set(day,value);
   }
+  const covered=daily.size;
+  for(const day of selected)if(!daily.has(day))daily.set(day,0);
   const groups=new Map();
   for(const day of selected){const key=bucket(day,period),state=groups.get(key)||{sum:0,complete:true};if(daily.has(day))state.sum+=daily.get(day);else state.complete=false;groups.set(key,state);}
   const known=selected.filter(day=>daily.has(day)),sum=known.reduce((total,day)=>total+daily.get(day),0);
   return {values:new Map([...groups].map(([key,state])=>[key,state.complete?state.sum:null])),
    average:known.length?sum/known.length:null,total:selected.length&&known.length===selected.length?sum:null,
-   daily:Object.fromEntries(daily),covered:known.length,selected:selected.length};
+   daily:Object.fromEntries(daily),covered,selected:selected.length};
  }
  async function load(days,period,signal){
   const records=[];let pages=1,total;

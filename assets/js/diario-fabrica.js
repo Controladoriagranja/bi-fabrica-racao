@@ -55,9 +55,9 @@
    average.textContent=number(result.average);total.textContent=number(result.total);
    bindChart(row,{title:'Paradas de produção',unit:'min',days,daily:result.daily,aggregation:'complete-sum'});
    window.DiarioParadasDetalhes?.bind(row,{days,period:grouping,result});
-   const coverage=`${result.covered} de ${result.selected} dias selecionados com cobertura de paradas.`;
-   row.title=coverage;average.title='Média diária dos dias com cobertura. Zeros confirmados incluídos. '+coverage;
-   total.title='Soma dos dias selecionados; requer cobertura de todos eles. '+coverage;
+   const coverage=`${result.covered} de ${result.selected} dias com registro na view. Dias sem registro considerados zero.`;
+   row.title=coverage;average.title='Média diária de todos os dias selecionados. Dias sem registro incluídos como zero. '+coverage;
+   total.title='Soma dos dias selecionados; dias sem registro considerados zero. '+coverage;
   }catch(error){
    if(id===generation&&row.isConnected){row.title=error.name==='AbortError'?'Consulta de paradas cancelada ou expirada. Clique em Atualizar.':'Paradas indisponíveis ou ainda sem acesso pela API. Os demais indicadores foram preservados.';bindChart(row,{title:'Paradas de produção',unit:'min',aggregation:'complete-sum',status:row.title});}
   }finally{clearTimeout(timer);row.setAttribute('aria-busy','false');}
@@ -91,7 +91,7 @@
  }
  async function loadAlcance(defaults,filters,id,token,request){
   const params=defaults?{padrao:true,agrupamento:'dia',alcance:true}:{...filters,grupo:undefined,agrupamento:'dia',alcance:true};
-  const data=await apiGet('/api/portal/fabrica_racao/diario',params,{signal:request.signal});
+  const data=DiarioPeriodo.limit(await apiGet('/api/portal/fabrica_racao/diario',params,{signal:request.signal}));
   if(id!==generation||token!==getPortalToken())return;
   if(data.contrato!=='diario-alcance-v1'||!Array.isArray(data.linhas))throw Error('Resposta de Alcance incompatível.');
   const items=data.linhas.filter(r=>Object.values(r.valores||{}).some(v=>Number.isFinite(v)));
@@ -127,6 +127,7 @@
  }
  async function load(defaults=false){
   defaults=defaults||resetDefault;resetDefault=false;
+  E('diarioDataLimit').textContent='Dados até '+DiarioPeriodo.cutoff().split('-').reverse().join('/')+' (D−1)';
   window.DiarioParadasDetalhes?.close();window.DiarioGraficos?.loading();const id=++generation;pending?.abort();stockPending?.abort();stopsPending?.abort();pending=new AbortController();const request=pending,timer=setTimeout(()=>request.abort(),25000),token=getPortalToken();document.querySelector('.diario-table-card').setAttribute('aria-busy','true');
   try{
    const filters=Object.fromEntries(Object.entries(controller.values()).map(([k,v])=>[k,Array.isArray(v)?v.join(','):v]));
@@ -136,10 +137,10 @@
    const [mainResult,transportResult]=await Promise.allSettled([apiGet('/api/portal/fabrica_racao/diario',params,{signal:request.signal}),apiGet('/api/portal/fabrica_racao/diario',{...params,linhas:transportIds.join(',')},{signal:request.signal})]);
    if(id!==generation||token!==getPortalToken())return;
    if(mainResult.status!=='fulfilled')throw mainResult.reason;
-   const data=mainResult.value;
+   const data=DiarioPeriodo.limit(mainResult.value);
    let extra=transportResult.status==='fulfilled'?transportResult.value:null;
    const transportUnavailable=!extra||extra.contrato!=='diario-fabrica-series-v1'||!Array.isArray(extra.linhas)||!Array.isArray(extra.periodos);
-   if(transportUnavailable)extra={periodos:[],linhas:[]};
+   if(transportUnavailable)extra={periodos:[],linhas:[]};else DiarioPeriodo.limit(extra);
    const candidates=[...new Set([...data.periodos,...extra.periodos])].sort();
    activeDays=candidates.filter(day=>transportUnavailable||[...data.linhas,...extra.linhas].some(r=>r.valores?.[day]!=null));
    const bucket=day=>{if(period==='dia')return day;if(period==='mes')return day.slice(0,7)+'-01';const d=new Date(day+'T00:00:00Z');d.setUTCDate(d.getUTCDate()-(d.getUTCDay()+6)%7);return d.toISOString().slice(0,10);};

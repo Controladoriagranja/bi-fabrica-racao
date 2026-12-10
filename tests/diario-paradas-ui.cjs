@@ -20,7 +20,7 @@ async function scenario(mode){
   }
   return structuredClone(params.estoque?stock:params.linhas?transport:production);
  };
- for(const file of ['config','filters','diario-paradas','diario-paradas-detalhes','diario-fabrica'])vm.runInContext(fs.readFileSync(path.join(root,'assets/js/'+file+'.js'),'utf8'),ctx);
+ for(const file of ['config','filters','diario-paradas','diario-paradas-detalhes','diario-periodo','diario-fabrica'])vm.runInContext(fs.readFileSync(path.join(root,'assets/js/'+file+'.js'),'utf8'),ctx);
  await wait(()=>requests===1);await new Promise(r=>setTimeout(r,20));
  const row=()=>w.document.querySelector('.diario-paradas-row');
  assert.ok(row());assert.equal(row().previousElementSibling.className,'diario-total');
@@ -28,7 +28,7 @@ async function scenario(mode){
  assert.equal(Boolean(row().querySelector('.diario-stops-link')),(mode==='success'||mode==='empty'));assert.equal(w.document.querySelectorAll('.diario-section').length,3);
  assert.equal(w.document.querySelectorAll('.diario-emphasis').length,4);
  const numericCells=()=>[...row().children].slice(2).map(c=>c.textContent);
- if(mode==='error'||mode==='empty')assert.ok(numericCells().every(v=>v==='—'));
+ if(mode==='error')assert.ok(numericCells().every(v=>v==='—'));if(mode==='empty')assert.ok(numericCells().every(v=>v==='0'));
  if(mode==='success'){
   await wait(()=>row().getAttribute('aria-busy')==='false');
   const shown=[...row().querySelectorAll('[data-stops-period]')].map(c=>c.dataset.stopsPeriod),expected=shown.length*10-(shown.includes('2026-11-02')?10:0);

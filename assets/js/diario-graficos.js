@@ -28,7 +28,7 @@ window.DiarioGraficos=(()=>{
   const labels=result.periods.map(day=>label(day,active.period)),hasValues=result.values.some(v=>v!=null);
   find('.diario-chart-context').textContent=(data.view==='alcance'?'Alcance':'Produção')+' · '+names[active.period]+' · '+data.unit;
   find('.diario-chart-status').textContent=hasValues?days.length+' dias selecionados · Valores do mesmo recorte do Diário.':data.status||'Sem valores disponíveis para estes filtros.';
-  find('.diario-chart-note').textContent=data.aggregation==='last'?'Estoque: último saldo selecionado de cada período, em Ton; saldos não são somados.':data.aggregation==='daily-only'?'Indicador disponível por dia; a consolidação semanal/mensal segue indefinida, como na tabela.':data.aggregation==='complete-sum'?'Paradas em minutos. Períodos sem cobertura completa permanecem sem valor.':'Semana e mês somam os valores diários, conforme a tabela. Ausências não são substituídas por zero.';
+  find('.diario-chart-note').textContent=data.aggregation==='last'?'Estoque: último saldo selecionado de cada período, em Ton; saldos não são somados.':data.aggregation==='daily-only'?'Indicador disponível por dia; a consolidação semanal/mensal segue indefinida, como na tabela.':data.aggregation==='complete-sum'?'Paradas em minutos. Após consulta bem-sucedida, dias sem registro são considerados zero.':'Semana e mês somam os valores diários, conforme a tabela. Ausências não são substituídas por zero.';
   if(!chart)chart=echarts.init(find('.diario-chart-host'),null,{renderer:'svg'});
   const visible=Math.max(2,Math.floor(find('.diario-chart-host').clientWidth/115)),line=color('--primary'),font=style.fontFamily;
   chart.setOption({animation:false,textStyle:{fontFamily:font},grid:{left:85,right:60,top:35,bottom:70},

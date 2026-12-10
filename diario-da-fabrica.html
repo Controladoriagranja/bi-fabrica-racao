@@ -10,7 +10,7 @@
   <link rel="stylesheet" href="assets/css/mobile-filters.css?v=19c9fb75adce">
   <link rel="stylesheet" href="assets/css/indicator-formulas.css?v=20261106-fx">
   <link rel="stylesheet" href="assets/css/diario-fabrica.css?v=0ed37961f1f7">
-  <link rel="stylesheet" href="assets/css/diario-graficos.css?v=63b5f435cc9e">
+  <link rel="stylesheet" href="assets/css/diario-graficos.css?v=e4eefadaa0cb">
 </head>
 <body data-page="diario-fabrica" class="diario-report">
 <main class="app-shell">
@@ -28,6 +28,7 @@
     </div>
     <div class="diario-actions"><div class="diario-period" role="group" aria-label="Visão do Diário"><button type="button" data-diario-view="producao" aria-pressed="true">Produção</button><button type="button" data-diario-view="alcance" aria-pressed="false">Alcance</button></div><button class="button" id="diarioAtualizar" type="button">Atualizar</button><button class="button button-ghost-danger" id="limparDiarioFiltros" type="button">Limpar filtros</button></div>
   </section>
+  <p id="diarioDataLimit" class="diario-data-limit"></p>
   <section class="card diario-table-card" aria-labelledby="diarioTableTitle">
     <header class="diario-table-heading"><h2 id="diarioTableTitle">Indicadores por dia</h2><div><span data-formula-mount="df.producao df.transporte df.movimento df.taxas df.estoque df.valor_nf df.alcance df.paradas"></span><div class="diario-period" role="group" aria-label="Agrupar tabela por período"><button type="button" data-period="dia" aria-pressed="true">Dia</button><button type="button" data-period="semana" aria-pressed="false">Semana</button><button type="button" data-period="mes" aria-pressed="false">Mês</button></div></div></header>
     <div class="diario-table-scroll" tabindex="0" role="region" aria-label="Tabela do diário da fábrica"><table><caption class="diario-sr-only">Estrutura do diário, ainda sem indicadores ou dados vinculados</caption><thead><tr><th scope="col">Indicador</th><th scope="col">Unidade</th><th scope="col" id="diarioPeriodHeading">Dia</th><th scope="col">Média</th><th scope="col">Total</th></tr></thead><tbody><tr><th scope="row">256 — Ração Inicial</th><td>Ton</td><td></td><td></td><td></td></tr><tr><th scope="row">257 — Ração Pré-Inicial 1</th><td>Ton</td><td></td><td></td><td></td></tr><tr><th scope="row">258 — Ração Crescimento</th><td>Ton</td><td></td><td></td><td></td></tr><tr><th scope="row">259 — Ração Final</th><td>Ton</td><td></td><td></td><td></td></tr><tr><th scope="row">280 — Ração Crescimento 2</th><td>Ton</td><td></td><td></td><td></td></tr><tr class="diario-total"><th scope="row">Total</th><td>Ton</td><td></td><td></td><td></td></tr></tbody></table></div>
@@ -36,7 +37,7 @@
 </main>
 <script src="assets/js/config.js"></script><script src="assets/js/factory-access.js?v=20261207-1"></script><script src="assets/js/api.js?v=e29d8602ded4"></script><script src="assets/js/theme.js"></script>
 <script src="assets/js/mobile-filters.js?v=6912dc69ab34"></script><script src="assets/js/filters.js"></script>
-<script src="assets/js/diario-fabrica-formulas.js?v=85a104c8853d"></script><script src="assets/js/indicator-formulas.js?v=98741218c67d"></script>
-<script src="assets/vendor/echarts/echarts.min.js"></script><script src="assets/js/chart-native-scroll.js"></script><script src="assets/js/diario-graficos.js?v=4cad90353c7f"></script>
-<script src="assets/js/diario-paradas-detalhes.js?v=4023f75cb4d2"></script><script src="assets/js/diario-paradas.js?v=df42570fb612"></script><script src="assets/js/diario-fabrica.js?v=71f3809fdbd3"></script><script src="assets/js/sidebar.js?v=20261207-acesso"></script>
+<script src="assets/js/diario-fabrica-formulas.js?v=7fbadb2c0864"></script><script src="assets/js/indicator-formulas.js?v=98741218c67d"></script>
+<script src="assets/vendor/echarts/echarts.min.js"></script><script src="assets/js/chart-native-scroll.js"></script><script src="assets/js/diario-graficos.js?v=8feadc8be8ec"></script>
+<script src="assets/js/diario-periodo.js?v=177f9121f91b"></script><script src="assets/js/diario-paradas-detalhes.js?v=4023f75cb4d2"></script><script src="assets/js/diario-paradas.js?v=4dc324d9ccc8"></script><script src="assets/js/diario-fabrica.js?v=01acdb53b0df"></script><script src="assets/js/sidebar.js?v=20261207-acesso"></script>
 </body></html>
