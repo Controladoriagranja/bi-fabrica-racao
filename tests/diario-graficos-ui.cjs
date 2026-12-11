@@ -15,6 +15,7 @@ const wait=async predicate=>{for(let i=0;i<150;i++){if(predicate())return;await 
  await wait(()=>w.document.querySelector('.diario-stock-row [data-stock-summary=total]')?.textContent!=='—'&&w.document.querySelector('.diario-paradas-row')?.getAttribute('aria-busy')==='false');
  const doc=w.document,rows=()=>[...doc.querySelectorAll('.diario-table-scroll tbody tr:not(.diario-section)')],parent=()=>doc.querySelector('.diario-table-scroll').textContent;
  assert.equal(doc.querySelectorAll('.diario-chart-trigger').length,rows().length);
+ assert.deepEqual([...doc.querySelectorAll('.diario-stock-row')].slice(0,5).map(row=>row.dataset.stockProduct),['257','256','258','280','259']);
  assert.deepEqual(rows().slice(0,5).map(row=>row.firstChild.textContent.split(' — ')[0]),['257','256','258','280','259']);assert.equal(doc.querySelector('.diario-table-scroll thead .diario-stops-sort'),null);
  const count=requests,initial=parent();
  for(const row of rows()){

@@ -3,7 +3,7 @@
  'use strict';
  const E=id=>document.getElementById(id),fields=[['Grupo','grupo'],['Ano','ano'],['Mes','mes'],['Dia','dia']].map(([s,apiKey])=>({id:'diario'+s,apiKey,multi:true,search:true}));
  const transport=['distancia_ida_volta','distancia_media_ida_volta','ocupacao_carga','numero_viagens','toneladas_media_viagens','frete_racao','custo_frete_por_tonelada','movimento_racao','valor_nf_remessas_transferencias_devolucoes_final_transi'];
- const stockProducts=[['256','Ração Inicial'],['257','Ração Pré-Inicial 1'],['258','Ração Crescimento'],['259','Ração Final'],['280','Ração Crescimento 2']];
+ const stockProducts=[['257','Ração Pré-Inicial 1'],['256','Ração Inicial'],['258','Ração Crescimento'],['280','Ração Crescimento 2'],['259','Ração Final']];
  const transportIds=transport.map(k=>k==='movimento_racao'?'calculado:balanca:movimento_racao':'indicador:transporte:'+k);
  let alcanceSort={column:1,direction:1},view='producao',activeDays=[],period='dia',available={},generation=0,pending,stockPending,stopsPending,resetDefault=false;
  const labels={dia:'Dia',semana:'Semana',mes:'Mês'},number=v=>v==null?'—':new Intl.NumberFormat('pt-BR',{maximumFractionDigits:2}).format(v);

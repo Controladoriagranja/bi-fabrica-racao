@@ -13,6 +13,11 @@ assert.equal(D.aggregate([...rows,{...rows[0],empresa_codigo:'2',minutos:999}],d
 assert.throws(()=>D.aggregate([...rows,rows[0]],days,'dia'),/duplicados/);
 assert.throws(()=>D.aggregate([{...rows[0],minutos:null}],days,'dia'),/invalidos/);
 assert.throws(()=>D.aggregate([{...rows[0],minutos:-1}],days,'dia'),/invalidos/);
+// Regressao do print: dias 09 e 10 sem registro entram como zero.
+const printDays=['01','02','03','04','05','07','08','09','10'].map(day=>'2026-12-'+day);
+const printValues=[312,262,383,172,170,460,0];
+const printRows=printValues.map((minutos,i)=>({empresa_codigo:'1',unidade_codigo:'53',data_referencia:printDays[i],minutos}));
+for(const period of ['dia','semana','mes']){const r=D.aggregate(printRows,printDays,period);assert.equal(r.total,1759);assert.equal(r.average,1759/9);assert.equal(r.daily['2026-12-09'],0);assert.equal(r.daily['2026-12-10'],0);assert.equal([...r.values.values()].reduce((a,b)=>a+b,0),1759);}
 (async()=>{
  let calls=0;const records=Array.from({length:501},(_,i)=>({...rows[0],data_referencia:new Date(Date.UTC(2024,0,1+i)).toISOString().slice(0,10)}));records[500]=rows[0];
  ctx.apiGet=async(endpoint,params,options)=>{calls++;assert.equal(endpoint,'/api/portal/fabrica_racao/dados/paradas_producao_dias_atuais');assert.equal(params.tamanho,500);return {esquema:'fabrica_racao',tabela:'paradas_producao_dias_atuais',pagina:params.pagina,tamanho:500,total:501,total_paginas:2,dados:records.slice((params.pagina-1)*500,params.pagina*500)};};

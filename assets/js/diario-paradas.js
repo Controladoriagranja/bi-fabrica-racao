@@ -21,10 +21,9 @@ window.DiarioParadas=(()=>{
   const covered=daily.size;
   for(const day of selected)if(!daily.has(day))daily.set(day,0);
   const groups=new Map();
-  for(const day of selected){const key=bucket(day,period),state=groups.get(key)||{sum:0,complete:true};if(daily.has(day))state.sum+=daily.get(day);else state.complete=false;groups.set(key,state);}
-  const known=selected.filter(day=>daily.has(day)),sum=known.reduce((total,day)=>total+daily.get(day),0);
-  return {values:new Map([...groups].map(([key,state])=>[key,state.complete?state.sum:null])),
-   average:known.length?sum/known.length:null,total:selected.length&&known.length===selected.length?sum:null,
+  for(const day of selected){const key=bucket(day,period);groups.set(key,(groups.get(key)||0)+daily.get(day));}
+  const sum=selected.reduce((total,day)=>total+daily.get(day),0);
+  return {values:groups,average:selected.length?sum/selected.length:null,total:selected.length?sum:null,
    daily:Object.fromEntries(daily),covered,selected:selected.length};
  }
  async function load(days,period,signal){
