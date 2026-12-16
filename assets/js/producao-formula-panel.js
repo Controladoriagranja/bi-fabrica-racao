@@ -24,6 +24,14 @@ window.ProducaoFormulaPanel=(()=>{
       if(!Array.isArray(p.ingredient_days))throw Error('Série diária de ingredientes inválida.');const seenDays=new Set(),daySet=new Set(p.days.map(d=>d.data));
       for(const r of p.ingredient_days){const key=JSON.stringify([r.data,r.codigo_item,r.ingrediente]);if(typeof r.data!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(r.data)||!daySet.has(r.data)||typeof r.codigo_item!=='string'||!r.codigo_item||typeof r.ingrediente!=='string'||!r.ingrediente||seenDays.has(key)||!integer(r.ordens)||r.ordens>s.ordens)throw Error('Série diária de ingredientes incompatível.');seenDays.add(key);validateStats(r.stats);}
     }
+    if(p.ingredient_occurrences!==undefined){
+      const r=p.ingredient_occurrences;if(r?.contract!=='dosagem-pontos-v1'||!Array.isArray(r.orders)||!Array.isArray(r.ingredients)||!Array.isArray(r.points)||r.orders.length!==s.ordens)throw Error('Ocorrências da dispersão incompatíveis.');
+      const days=new Set(p.days.map(d=>d.data)),ids=new Set(),keys=new Set();
+      for(const o of r.orders){if(!Array.isArray(o)||o.length!==3||typeof o[0]!=='string'||!o[0]||ids.has(o[0])||typeof o[1]!=='string'||!days.has(o[2]))throw Error('Ordem da dispersão inválida.');ids.add(o[0]);}
+      for(const i of r.ingredients){const k=JSON.stringify(i);if(!Array.isArray(i)||i.length!==2||i.some(v=>typeof v!=='string'||!v)||keys.has(k))throw Error('Ingrediente da dispersão inválido.');keys.add(k);}
+      const positions=new Set();let valid=0;for(const v of r.points){if(!Array.isArray(v)||v.length!==4||!integer(v[0])||v[0]>=r.orders.length||!integer(v[1])||v[1]>=r.ingredients.length||!Number.isSafeInteger(v[2])||v[2]<1||(v[3]!==null&&!finite(v[3])))throw Error('Ponto da dispersão inválido.');const k=v[0]+':'+v[2];if(positions.has(k))throw Error('Ocorrência duplicada na dispersão.');positions.add(k);if(v[3]!==null)valid++;}
+      const expected=p.items.reduce((n,i)=>n+i.stats.valid+i.stats.invalid,0),expectedValid=p.items.reduce((n,i)=>n+i.stats.valid,0);if(r.points.length!==expected||valid!==expectedValid)throw Error('A dispersão não contém todas as ocorrências dos filtros.');
+    }
     let orders=0,approved=0;for(const d of p.days){validateEfficiency(d.eficiencia_mistura,d.ordens);validateStats(d.occurrences);orders+=d.ordens;approved+=d.eficiencia_mistura.approvedOrders;}
     if(orders!==s.ordens||approved!==s.eficiencia_mistura.approvedOrders)throw Error('Evolução temporal não confere com o total.');
     for(const field of fields){if(!Array.isArray(p.options?.[field])||p.options[field].some(o=>typeof o.value!=='string'||o.value!==o.label))throw Error('Opções de filtro incompatíveis.');p.options[field].sort((a,b)=>collator.compare(a.label,b.label));}

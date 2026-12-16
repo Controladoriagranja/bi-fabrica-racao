@@ -3,7 +3,7 @@
   const D=ProducaoFormulaData,P=ProducaoFormulaPanel,E=id=>document.getElementById(id);
   const fields=[['produto_produzido','Produto'],['codigo_item','Ingrediente'],['codigo_formula_ordem','Fórmula'],['ordem_producao','Número da ordem de produção']].map(([apiKey,label])=>({id:'pf_'+apiKey,apiKey,label,multi:true,search:true}));
   let snapshot=null,selectedCount=0,viewId=0,request=null,loadId=0,mixIngredientAxis=null,distributionAxis=null,differenceChart=null,mixEvolutionChart=null,mixIngredientsChart=null,scatterChart=null;
-  let scatterPeriod='dia',analytics={items:[],days:[],ingredientDays:null},diagnostics={};
+  let scatterPeriod='dia',analytics={items:[],days:[],occurrences:null},diagnostics={};
   window.ProducaoFormulaPerformance=Object.freeze({read:()=>JSON.parse(JSON.stringify(diagnostics))});
   const num=(value,digits=2)=>value===null||value===undefined?'—':value.toLocaleString('pt-BR',{minimumFractionDigits:0,maximumFractionDigits:digits});
   const percent=value=>value===null||value===undefined?'—':num(value)+'%';
@@ -81,7 +81,7 @@
   function enabled(value){for(const id of ['pfStart','pfEnd','pfIngredientSearch','pfIngredientSort','limparFormulaFiltros'])E(id).disabled=!value;for(const field of fields)filters.getState(field).button.disabled=!value;sortHeaders.forEach(header=>header.querySelector('button').disabled=!value);bandButtons.forEach(button=>button.disabled=!value);E('pfClearBands').disabled=!value||!activeBands.size;}
   function clear(){
     E('pfScatterStatus').textContent='';E('pfOrderDeviation').hidden=true;E('pfOrderDeviation').textContent='';
-    selectedCount=0;analytics={items:[],days:[],ingredientDays:null};updateBandSelection();for(const id of ['pfNet','pfGross','pfOrders','pfDifference','pfUpdated'])E(id).textContent='—';renderMix(null);
+    selectedCount=0;analytics={items:[],days:[],occurrences:null};updateBandSelection();for(const id of ['pfNet','pfGross','pfOrders','pfDifference','pfUpdated'])E(id).textContent='—';renderMix(null);
     message('pfIngredients','Aguardando dados válidos.',14);E('pfIngredientTotals').replaceChildren();E('pfIngredientCount').textContent='';
     for(const chart of [mixIngredientAxis,distributionAxis,differenceChart,mixEvolutionChart,mixIngredientsChart,scatterChart])chart?.clear();
   }
@@ -94,7 +94,7 @@
       if(!inicio||!fim||inicio>fim){clear();state('Informe um período válido.',true);return;}
       const result=await P.query({...filters.values(),inicio,fim,faixa:[...activeBands][0]||null},{signal:request?.signal});
       if(id!==viewId||generation!==loadId)return;result.assertSession();snapshot=result;
-      analytics={items:result.items,days:result.days,ingredientDays:result.ingredient_days??null};selectedCount=result.summary.ordens;updateBandSelection();
+      analytics={items:result.items,days:result.days,occurrences:result.ingredient_occurrences??null};selectedCount=result.summary.ordens;updateBandSelection();
       renderMix(result.summary);
       E('pfNet').textContent=num(result.summary.peso_liquido,0);E('pfGross').textContent=num(result.summary.peso_bruto,0);E('pfOrders').textContent=num(selectedCount,0);E('pfDifference').textContent=num(result.summary.desvio_calculo_kg,0);
       const orderDeviation=E('pfOrderDeviation'),stats=result.summary.occurrences;
@@ -166,18 +166,18 @@
   function scatterLabel(day){if(scatterPeriod==='dia')return date(day);if(scatterPeriod==='mes')return day.slice(0,7).split('-').reverse().join('/');const d=new Date(day+'T00:00:00Z');d.setUTCDate(d.getUTCDate()+3);const start=new Date(Date.UTC(d.getUTCFullYear(),0,1));return 'SEM '+Math.ceil(((d-start)/86400000+1)/7)+'/'+d.getUTCFullYear();}
   function drawScatter(){
     scatterChart??=chartInit('pfIngredientScatter');
-    if(analytics.ingredientDays===null){scatterChart.clear();E('pfScatterStatus').textContent='Série por ingrediente/data indisponível. Atualize a função SQL do painel para habilitar este gráfico.';return;}
-    const result=DosagemDispersao.model(analytics.ingredientDays,scatterPeriod,filters.values().codigo_item||[]),labels=result.periods.map(scatterLabel),style=getComputedStyle(document.body),color=k=>style.getPropertyValue(k).trim();
+    if(analytics.occurrences===null){scatterChart.clear();E('pfScatterStatus').textContent='Ocorrências individuais indisponíveis. Atualize a função SQL do painel para habilitar este gráfico.';return;}
+    const result=DosagemDispersao.model(analytics.occurrences,scatterPeriod,filters.values().codigo_item||[]),labels=result.periods.map(scatterLabel),style=getComputedStyle(document.body),color=k=>style.getPropertyValue(k).trim();
     const width=scatterChart.getWidth?.()||E('pfIngredientScatter').clientWidth||560,visible=Math.max(2,Math.floor((width-89)/60));
     scatterChart.setOption({animation:false,textStyle:{fontFamily:style.fontFamily},grid:{left:65,right:24,top:30,bottom:95},
-      tooltip:{trigger:'item',confine:true,renderMode:'richText',backgroundColor:color('--card'),borderColor:color('--border'),textStyle:{color:color('--foreground'),fontSize:12},formatter:p=>{const d=p.data;return d.name+'\n'+scatterLabel(d.period)+'\nDesvio médio assinado: '+percent(d.real)+(d.overflow?'\nPosição externa: '+(d.overflow==='above'?'acima de +5%':'abaixo de −5%'):'')+'\nDesvio médio absoluto: '+percent(d.absoluteMean)+'\nOcorrências válidas: '+num(d.valid,0)+'\nOrdens: '+num(d.orders,0)+'\nMaior desvio absoluto: '+percent(d.maximum)+'\nSem base: '+num(d.invalid,0)+'\nCor: '+p.seriesName;}},
+      tooltip:{trigger:'item',confine:true,renderMode:'richText',backgroundColor:color('--card'),borderColor:color('--border'),textStyle:{color:color('--foreground'),fontSize:12},formatter:p=>{const d=p.data,o=analytics.occurrences.orders[d[2]],i=analytics.occurrences.ingredients[d[3]];return i[0]+' — '+i[1]+'\nOrdem: '+o[1]+' · ID '+o[0]+'\nData: '+date(o[2])+'\n'+scatterLabel(result.periods[d[0]])+'\nPosição do ingrediente: '+d[4]+'\nDesvio real: '+percent(d[1])+'\nFaixa: '+p.seriesName;}},
       legend:{bottom:28,type:'scroll',textStyle:{color:color('--foreground'),fontSize:10},data:D.bands.map(b=>b.label)},
       xAxis:{type:'category',data:labels,boundaryGap:true,axisLabel:{color:color('--foreground'),fontSize:10,hideOverlap:true},axisLine:{show:false},axisTick:{show:false}},
-      yAxis:{type:'value',min:-8,max:8,interval:1,name:'Desvio médio (%)',nameTextStyle:{color:color('--muted-foreground'),fontSize:11},axisLabel:{color:color('--foreground'),fontSize:10,formatter:v=>[-5,-3,-1,0,1,3,5].includes(v)?(v>0?'+':'')+percent(v):''},splitLine:{show:false},axisLine:{show:false},axisTick:{show:false}},
+      yAxis:{type:'value',min:result.min,max:result.max,splitNumber:6,name:'Desvio do ingrediente (%)',nameTextStyle:{color:color('--muted-foreground'),fontSize:11},axisLabel:{color:color('--foreground'),fontSize:10,formatter:v=>(v>0?'+':'')+percent(v)},splitLine:{show:false},axisLine:{show:false},axisTick:{show:false}},
       dataZoom:[{type:'slider',show:false,startValue:Math.max(0,labels.length-visible),endValue:Math.max(0,labels.length-1),maxValueSpan:visible-1,minValueSpan:0},{type:'inside',zoomOnMouseWheel:false,moveOnMouseWheel:false,moveOnMouseMove:false}],
-      series:D.bands.map((b,i)=>({name:b.label,type:'scatter',large:false,progressive:0,clip:true,itemStyle:{color:color('--pf-band-'+b.key),opacity:.85},data:result.points.filter(p=>p.band===b.key).map(p=>({...p,value:[result.periods.indexOf(p.period),p.value[1]]})),...(i===0?{markLine:{silent:true,symbol:['none','none'],label:{show:false},data:[-5,-3,-1,0,1,3,5].map(v=>({yAxis:v,lineStyle:{color:color('--foreground'),width:v===0?1.5:.8,opacity:v===0?.8:.25,type:v===0?'solid':'dotted'}}))}}:{})}))},true);
+      series:D.bands.map((b,i)=>({name:b.label,type:'scatter',symbolSize:4,large:false,progressive:0,clip:true,itemStyle:{color:color('--pf-band-'+b.key),opacity:.6},data:result.bands[b.key],...(i===0?{markLine:{silent:true,symbol:['none','none'],label:{show:false},data:[-5,-3,-1,0,1,3,5].map(v=>({yAxis:v,lineStyle:{color:color('--foreground'),width:v===0?1.5:.8,opacity:v===0?.8:.25,type:v===0?'solid':'dotted'}}))}}:{})}))},true);
     window.ChartNativeScroll?.attach(scatterChart);
-    E('pfScatterStatus').textContent=(result.points.length?num(result.points.length,0)+' pontos':'Sem ocorrências válidas nos filtros')+' · Fora de ±5%: posição comprimida; valor real no tooltip.'+(result.invalid?' · '+num(result.invalid,0)+' ocorrências sem base':'');
+    E('pfScatterStatus').textContent=num(result.points.length,0)+' ocorrências · Uma bolinha por ingrediente da ordem, sem médias ou compressão. Pontos coincidentes podem se sobrepor.'+(result.invalid?' · '+num(result.invalid,0)+' sem base, não plotadas':'');
   }
   document.querySelectorAll('[data-scatter-period]').forEach(button=>button.onclick=()=>{scatterPeriod=button.dataset.scatterPeriod;document.querySelectorAll('[data-scatter-period]').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));drawScatter();});
   async function load(){

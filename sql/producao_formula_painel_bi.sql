@@ -80,6 +80,13 @@ WITH limites AS (
  count(*) FILTER(WHERE faixa='outside'),count(*) FILTER(WHERE faixa='alert'),
  sum(desvio),sum(abs(desvio)),max(abs(desvio))) stats
  FROM itens WHERE p_faixa IS NULL OR faixa=p_faixa GROUP BY data_producao,codigo_item,ingrediente
+), scatter_itens AS MATERIALIZED (
+ SELECT ordem_id,posicao_item,codigo_item,ingrediente,desvio FROM itens WHERE p_faixa IS NULL OR faixa=p_faixa
+), scatter_ordens AS MATERIALIZED (
+ SELECT id,ordem_producao,data_producao::text data,(row_number() OVER(ORDER BY id)-1)::integer idx FROM recorte
+), scatter_ingredientes AS MATERIALIZED (
+ SELECT codigo_item,ingrediente,(row_number() OVER(ORDER BY codigo_item,ingrediente)-1)::integer idx
+ FROM (SELECT DISTINCT codigo_item,ingrediente FROM scatter_itens) x
 ), diario_ordens AS (
  SELECT data_producao,count(*) ordens,
  jsonb_build_object('value',100.0*count(*) FILTER(WHERE status='approved')/count(*),
@@ -115,6 +122,11 @@ SELECT jsonb_build_object('contract','producao-formula-painel-v2','empresa_codig
  'padrao_inicio',greatest(l.inicio,l.fim-29),'padrao_fim',l.fim,'importado_em',(SELECT criado_em FROM carga),'versao_dados',concat(l.versao,'|',l.ordens)),
  'summary',to_jsonb(t)||to_jsonb(q)||jsonb_build_object('occurrences',s.value),
  'items',coalesce((SELECT jsonb_agg(to_jsonb(a) ORDER BY uso_kg DESC NULLS LAST,codigo_item) FROM agrupados a),'[]'),
+ 'ingredient_occurrences',jsonb_build_object('contract','dosagem-pontos-v1',
+ 'orders',coalesce((SELECT jsonb_agg(jsonb_build_array(id::text,ordem_producao,data) ORDER BY idx) FROM scatter_ordens),'[]'::jsonb),
+ 'ingredients',coalesce((SELECT jsonb_agg(jsonb_build_array(codigo_item,ingrediente) ORDER BY idx) FROM scatter_ingredientes),'[]'::jsonb),
+ 'points',coalesce((SELECT jsonb_agg(jsonb_build_array(o.idx,g.idx,i.posicao_item,i.desvio) ORDER BY o.idx,i.posicao_item)
+ FROM scatter_itens i JOIN scatter_ordens o ON o.id=i.ordem_id JOIN scatter_ingredientes g ON g.codigo_item=i.codigo_item AND g.ingrediente=i.ingrediente),'[]'::jsonb)),
  'ingredient_days',coalesce((SELECT jsonb_agg(to_jsonb(d) ORDER BY data,codigo_item,ingrediente) FROM ingredientes_diarios d),'[]'),
  'days',coalesce((SELECT jsonb_agg(jsonb_build_object('data',o.data_producao,'ordens',o.ordens,
  'eficiencia_mistura',o.eficiencia_mistura,'occurrences',coalesce(i.occurrences,fabrica_racao.producao_formula_stats_bi(0,0,0,0,0,0,NULL,NULL,NULL))) ORDER BY o.data_producao)
