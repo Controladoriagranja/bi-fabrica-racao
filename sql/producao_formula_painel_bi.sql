@@ -73,6 +73,13 @@ WITH limites AS (
  count(*) FILTER(WHERE faixa='outside'),count(*) FILTER(WHERE faixa='alert'),
  sum(desvio),sum(abs(desvio)),max(abs(desvio))) stats
  FROM itens WHERE p_faixa IS NULL OR faixa=p_faixa GROUP BY codigo_item,ingrediente
+), ingredientes_diarios AS (
+ SELECT data_producao::text data,codigo_item,ingrediente,count(DISTINCT ordem_id) ordens,
+ fabrica_racao.producao_formula_stats_bi(count(desvio),count(*) FILTER(WHERE desvio IS NULL),
+ count(*) FILTER(WHERE faixa='within'),count(*) FILTER(WHERE faixa='acceptable'),
+ count(*) FILTER(WHERE faixa='outside'),count(*) FILTER(WHERE faixa='alert'),
+ sum(desvio),sum(abs(desvio)),max(abs(desvio))) stats
+ FROM itens WHERE p_faixa IS NULL OR faixa=p_faixa GROUP BY data_producao,codigo_item,ingrediente
 ), diario_ordens AS (
  SELECT data_producao,count(*) ordens,
  jsonb_build_object('value',100.0*count(*) FILTER(WHERE status='approved')/count(*),
@@ -108,6 +115,7 @@ SELECT jsonb_build_object('contract','producao-formula-painel-v2','empresa_codig
  'padrao_inicio',greatest(l.inicio,l.fim-29),'padrao_fim',l.fim,'importado_em',(SELECT criado_em FROM carga),'versao_dados',concat(l.versao,'|',l.ordens)),
  'summary',to_jsonb(t)||to_jsonb(q)||jsonb_build_object('occurrences',s.value),
  'items',coalesce((SELECT jsonb_agg(to_jsonb(a) ORDER BY uso_kg DESC NULLS LAST,codigo_item) FROM agrupados a),'[]'),
+ 'ingredient_days',coalesce((SELECT jsonb_agg(to_jsonb(d) ORDER BY data,codigo_item,ingrediente) FROM ingredientes_diarios d),'[]'),
  'days',coalesce((SELECT jsonb_agg(jsonb_build_object('data',o.data_producao,'ordens',o.ordens,
  'eficiencia_mistura',o.eficiencia_mistura,'occurrences',coalesce(i.occurrences,fabrica_racao.producao_formula_stats_bi(0,0,0,0,0,0,NULL,NULL,NULL))) ORDER BY o.data_producao)
  FROM diario_ordens o LEFT JOIN diario_itens i USING(data_producao)),'[]'),

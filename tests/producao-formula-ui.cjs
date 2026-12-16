@@ -26,7 +26,8 @@ async function scenario(mobile){
     if(failure)throw Error('Sem permissão de leitura');assert.equal(endpoint,'/api/portal/fabrica_racao/dados/producao_formula_realizado_bi');assert.ok(options.json);requests.push(options.json);
     const D=w.ProducaoFormulaData,body=options.json,all=D.normalize(raw),inicio=body.inicio||context.relatorio_inicio,fim=body.fim||context.relatorio_fim,current={...body,inicio,fim};
     const chosen=all.filter(r=>D.matches(r,current)),items=body.faixa?chosen.map(r=>({...r,ingredientes:r.ingredientes.filter(i=>i.desvio.status===body.faixa)})):chosen;
-    return {contract:'producao-formula-painel-v2',empresa_codigo:'1',unidade_codigo:'53',context:{...context,relatorio_inicio:inicio,relatorio_fim:fim,padrao_inicio:context.relatorio_inicio,padrao_fim:context.relatorio_fim},summary:D.summary(chosen),items:D.ingredients(items),days:D.evolution(chosen),options:D.options(all,current)};
+    const ingredientDays=[...new Set(items.map(o=>o.data_producao))].flatMap(day=>D.ingredients(items.filter(o=>o.data_producao===day)).map(i=>({data:day,codigo_item:i.codigo_item,ingrediente:i.ingrediente,ordens:i.ordens,stats:i.stats})));
+    return {contract:'producao-formula-painel-v2',empresa_codigo:'1',unidade_codigo:'53',context:{...context,relatorio_inicio:inicio,relatorio_fim:fim,padrao_inicio:context.relatorio_inicio,padrao_fim:context.relatorio_fim},ingredient_days:ingredientDays,summary:D.summary(chosen),items:D.ingredients(items),days:D.evolution(chosen),options:D.options(all,current)};
   };
   vm.runInContext(fs.readFileSync(path.join(root,'assets/js/producao-formula.js'),'utf8'),ctx);
   const el=id=>w.document.getElementById(id);

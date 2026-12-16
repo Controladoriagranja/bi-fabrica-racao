@@ -1,22 +1,16 @@
-﻿/* Dispersao do desvio medio absoluto versus taxa fora da faixa por ingrediente. */
+﻿/* Um ponto por ingrediente e periodo. Valores reais sao preservados no tooltip. */
 window.DosagemDispersao=(()=>{
  'use strict';
- function model(items){
-  const eligible=items.filter(r=>r.stats?.valid>0&&Number.isFinite(r.stats.absoluteMean)&&r.stats.absoluteMean>=0&&Number.isFinite(r.stats.counts?.alert)&&r.stats.counts.alert>=0&&r.stats.counts.alert<=r.stats.valid);
-  const maximum=Math.max(1,...eligible.map(r=>r.stats.valid));
-  const points=eligible.map(r=>({name:r.codigo_item+' — '+r.ingrediente,value:[r.stats.absoluteMean,100*r.stats.counts.alert/r.stats.valid],band:ProducaoFormulaData.classify(r.stats.absoluteMean).status,deviation:r.stats.absoluteMean,occurrences:r.stats.valid,outside:r.stats.counts.alert,invalid:r.stats.invalid,orders:r.ordens,mean:r.stats.mean,maximum:r.stats.max,symbolSize:Math.max(8,30*Math.sqrt(r.stats.valid/maximum))}));
-  if(points.length<2)return {points,regression:null};
-  const n=points.length,mx=points.reduce((s,p)=>s+p.value[0],0)/n,my=points.reduce((s,p)=>s+p.value[1],0)/n;
-  let xx=0,xy=0,yy=0;for(const p of points){const dx=p.value[0]-mx,dy=p.value[1]-my;xx+=dx*dx;xy+=dx*dy;yy+=dy*dy;}
-  if(!xx)return {points,regression:null};
-  const slope=xy/xx,intercept=my-slope*mx,min=Math.min(...points.map(p=>p.value[0])),max=Math.max(...points.map(p=>p.value[0]));
-  const residual=points.reduce((s,p)=>s+(p.value[1]-(slope*p.value[0]+intercept))**2,0);
-  return {points,regression:{slope,intercept,r2:yy?Math.max(0,Math.min(1,1-residual/yy)):null,line:[[min,slope*min+intercept],[max,slope*max+intercept]]}};
+ function bucket(day,period){if(period==='dia')return day;if(period==='mes')return day.slice(0,7)+'-01';const d=new Date(day+'T00:00:00Z');d.setUTCDate(d.getUTCDate()-(d.getUTCDay()+6)%7);return d.toISOString().slice(0,10);}
+ function model(rows,period='dia',codes=[]){
+  const selected=new Set(codes),groups=new Map(),periods=new Set();
+  for(const r of rows){if(selected.size&&!selected.has(r.codigo_item))continue;const key=bucket(r.data,period);periods.add(key);const identity=JSON.stringify([key,r.codigo_item,r.ingrediente]);
+   const g=groups.get(identity)||{period:key,code:r.codigo_item,name:r.codigo_item+' — '+r.ingrediente,valid:0,invalid:0,sum:0,absoluteSum:0,maximum:null,orders:0};
+   g.valid+=r.stats.valid;g.invalid+=r.stats.invalid;g.sum+=r.stats.sum;g.absoluteSum+=r.stats.absoluteSum;g.orders+=r.ordens;if(r.stats.max!=null)g.maximum=Math.max(g.maximum??0,r.stats.max);groups.set(identity,g);
+  }
+  const eligible=[...groups.values()].filter(g=>g.valid>0),maximum=Math.max(1,...eligible.map(g=>g.valid));
+  const points=eligible.map(g=>{const real=g.sum/g.valid,overflow=real>5?'above':real<-5?'below':null;return {...g,real,overflow,absoluteMean:g.absoluteSum/g.valid,value:[g.period,overflow?(real>0?6:-6):real],band:ProducaoFormulaData.classify(real).status,symbolSize:Math.max(8,26*Math.sqrt(g.valid/maximum))};});
+  return {periods:[...periods].sort(),points,invalid:[...groups.values()].reduce((n,g)=>n+g.invalid,0)};
  }
- function bounds(points,width=560,height=340){
-  const margin=Math.max(4,...points.map(p=>p.symbolSize/2+3)),xMax=Math.max(1,...points.map(p=>p.value[0]*1.15));
-  const xPad=xMax*margin/Math.max(1,(width||560)-89-2*margin),yPad=100*margin/Math.max(1,(height||340)-103-2*margin);
-  return {xMin:-xPad,xMax:xMax+xPad,yMin:-yPad,yMax:100+yPad};
- }
- return Object.freeze({model,bounds});
+ return Object.freeze({model,bucket});
 })();

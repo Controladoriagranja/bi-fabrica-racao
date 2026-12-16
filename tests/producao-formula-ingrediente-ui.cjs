@@ -27,7 +27,8 @@ async function scenario(mobile){
     if(failure)throw Error('Sem permissão de leitura');assert.equal(endpoint,'/api/portal/fabrica_racao/dados/producao_formula_realizado_bi');assert.ok(options.json);requests.push(options.json);
     const D=w.ProducaoFormulaData,body=options.json,all=D.normalize(raw),inicio=body.inicio||context.relatorio_inicio,fim=body.fim||context.relatorio_fim,current={...body,inicio,fim};
     const chosen=all.filter(r=>D.matches(r,current)),items=body.faixa?chosen.map(r=>({...r,ingredientes:r.ingredientes.filter(i=>i.desvio.status===body.faixa)})):chosen;
-    return {contract:'producao-formula-painel-v2',empresa_codigo:'1',unidade_codigo:'53',context:{...context,relatorio_inicio:inicio,relatorio_fim:fim,padrao_inicio:context.relatorio_inicio,padrao_fim:context.relatorio_fim},summary:D.summary(chosen),items:D.ingredients(items),days:D.evolution(chosen),options:D.options(all,current)};
+    const ingredientDays=[...new Set(items.map(o=>o.data_producao))].flatMap(day=>D.ingredients(items.filter(o=>o.data_producao===day)).map(i=>({data:day,codigo_item:i.codigo_item,ingrediente:i.ingrediente,ordens:i.ordens,stats:i.stats})));
+    return {contract:'producao-formula-painel-v2',empresa_codigo:'1',unidade_codigo:'53',context:{...context,relatorio_inicio:inicio,relatorio_fim:fim,padrao_inicio:context.relatorio_inicio,padrao_fim:context.relatorio_fim},ingredient_days:ingredientDays,summary:D.summary(chosen),items:D.ingredients(items),days:D.evolution(chosen),options:D.options(all,current)};
   };
   vm.runInContext(fs.readFileSync(path.join(root,'assets/js/producao-formula.js'),'utf8'),ctx);
   const el=id=>w.document.getElementById(id);
@@ -38,7 +39,7 @@ async function scenario(mobile){
   if(mobile){await new Promise(r=>setTimeout(r,100));w.document.querySelector('.mobile-filter-apply').click();}
   await wait(()=>el('pfIngredients').querySelectorAll('tr').length===1&&el('pfIngredients').textContent.includes('MP2'));
   assert.equal(el('pfOrders').textContent,'51');assert.equal(el('pfNet').textContent,'4.998');assert.equal(el('pfMixValue').textContent,'100%');assert.equal(requests.length,before);assert.ok(requests.every(body=>!('codigo_item' in body)));
-  assert.equal(charts[1].option.yAxis.data.length,1);assert.equal(charts[3].option.yAxis.data.length,1);assert.equal(charts[5].option.series.filter(s=>s.type==='scatter').reduce((n,s)=>n+s.data.length,0),1);assert.equal(charts[5].option.series.filter(s=>s.type==='line').length,0);
+  assert.equal(charts[1].option.yAxis.data.length,1);assert.equal(charts[3].option.yAxis.data.length,1);assert.equal(charts[5].option.series.filter(s=>s.type==='scatter').reduce((n,s)=>n+s.data.length,0),1);assert.equal(charts[5].option.series.filter(s=>s.type==='line').length,0);for(const period of ['semana','mes','dia']){w.document.querySelector('[data-scatter-period='+period+']').click();assert.equal(requests.length,before);assert.equal(w.document.querySelector('[data-scatter-period='+period+']').getAttribute('aria-pressed'),'true');assert.equal(charts[5].option.series.filter(s=>s.type==='scatter').reduce((n,s)=>n+s.data.length,0),1);}assert.equal(charts[5].option.series[0].markLine.data.length,7);
   host.querySelector('input[value="MP1"]').click();
   if(mobile){await new Promise(r=>setTimeout(r,100));w.document.querySelector('.mobile-filter-apply').click();}
   await wait(()=>el('pfIngredients').querySelectorAll('tr').length===2);

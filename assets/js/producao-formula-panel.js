@@ -20,6 +20,10 @@ window.ProducaoFormulaPanel=(()=>{
     if(s.ingredientes!==s.occurrences.valid+s.occurrences.invalid)throw Error('Contagem de ingredientes incompatível.');
     for(const key of ['inicio','fim','relatorio_inicio','relatorio_fim','padrao_inicio','padrao_fim'])if(p.context[key]!==null&&!/^\d{4}-\d{2}-\d{2}$/.test(p.context[key]))throw Error('Período incompatível.');
     const seen=new Set();for(const item of p.items){const key=JSON.stringify([item.codigo_item,item.ingrediente]);if(typeof item.codigo_item!=='string'||!item.codigo_item||typeof item.ingrediente!=='string'||!item.ingrediente||seen.has(key)||!integer(item.ordens)||item.ordens>s.ordens||quantities.slice(3).some(k=>item[k]!==null&&!finite(item[k])))throw Error('Ingrediente agrupado inválido.');seen.add(key);validateStats(item.stats);if(item.linhas!==item.stats.valid+item.stats.invalid)throw Error('Ocorrências agrupadas incompatíveis.');}
+    if(p.ingredient_days!==undefined){
+      if(!Array.isArray(p.ingredient_days))throw Error('Série diária de ingredientes inválida.');const seenDays=new Set(),daySet=new Set(p.days.map(d=>d.data));
+      for(const r of p.ingredient_days){const key=JSON.stringify([r.data,r.codigo_item,r.ingrediente]);if(typeof r.data!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(r.data)||!daySet.has(r.data)||typeof r.codigo_item!=='string'||!r.codigo_item||typeof r.ingrediente!=='string'||!r.ingrediente||seenDays.has(key)||!integer(r.ordens)||r.ordens>s.ordens)throw Error('Série diária de ingredientes incompatível.');seenDays.add(key);validateStats(r.stats);}
+    }
     let orders=0,approved=0;for(const d of p.days){validateEfficiency(d.eficiencia_mistura,d.ordens);validateStats(d.occurrences);orders+=d.ordens;approved+=d.eficiencia_mistura.approvedOrders;}
     if(orders!==s.ordens||approved!==s.eficiencia_mistura.approvedOrders)throw Error('Evolução temporal não confere com o total.');
     for(const field of fields){if(!Array.isArray(p.options?.[field])||p.options[field].some(o=>typeof o.value!=='string'||o.value!==o.label))throw Error('Opções de filtro incompatíveis.');p.options[field].sort((a,b)=>collator.compare(a.label,b.label));}

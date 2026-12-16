@@ -3,7 +3,7 @@
   const D=ProducaoFormulaData,P=ProducaoFormulaPanel,E=id=>document.getElementById(id);
   const fields=[['produto_produzido','Produto'],['codigo_item','Ingrediente'],['codigo_formula_ordem','Fórmula'],['ordem_producao','Número da ordem de produção']].map(([apiKey,label])=>({id:'pf_'+apiKey,apiKey,label,multi:true,search:true}));
   let snapshot=null,selectedCount=0,viewId=0,request=null,loadId=0,mixIngredientAxis=null,distributionAxis=null,differenceChart=null,mixEvolutionChart=null,mixIngredientsChart=null,scatterChart=null;
-  let analytics={items:[],days:[]},diagnostics={};
+  let scatterPeriod='dia',analytics={items:[],days:[],ingredientDays:null},diagnostics={};
   window.ProducaoFormulaPerformance=Object.freeze({read:()=>JSON.parse(JSON.stringify(diagnostics))});
   const num=(value,digits=2)=>value===null||value===undefined?'—':value.toLocaleString('pt-BR',{minimumFractionDigits:0,maximumFractionDigits:digits});
   const percent=value=>value===null||value===undefined?'—':num(value)+'%';
@@ -81,7 +81,7 @@
   function enabled(value){for(const id of ['pfStart','pfEnd','pfIngredientSearch','pfIngredientSort','limparFormulaFiltros'])E(id).disabled=!value;for(const field of fields)filters.getState(field).button.disabled=!value;sortHeaders.forEach(header=>header.querySelector('button').disabled=!value);bandButtons.forEach(button=>button.disabled=!value);E('pfClearBands').disabled=!value||!activeBands.size;}
   function clear(){
     E('pfScatterStatus').textContent='';E('pfOrderDeviation').hidden=true;E('pfOrderDeviation').textContent='';
-    selectedCount=0;analytics={items:[],days:[]};updateBandSelection();for(const id of ['pfNet','pfGross','pfOrders','pfDifference','pfUpdated'])E(id).textContent='—';renderMix(null);
+    selectedCount=0;analytics={items:[],days:[],ingredientDays:null};updateBandSelection();for(const id of ['pfNet','pfGross','pfOrders','pfDifference','pfUpdated'])E(id).textContent='—';renderMix(null);
     message('pfIngredients','Aguardando dados válidos.',14);E('pfIngredientTotals').replaceChildren();E('pfIngredientCount').textContent='';
     for(const chart of [mixIngredientAxis,distributionAxis,differenceChart,mixEvolutionChart,mixIngredientsChart,scatterChart])chart?.clear();
   }
@@ -94,7 +94,7 @@
       if(!inicio||!fim||inicio>fim){clear();state('Informe um período válido.',true);return;}
       const result=await P.query({...filters.values(),inicio,fim,faixa:[...activeBands][0]||null},{signal:request?.signal});
       if(id!==viewId||generation!==loadId)return;result.assertSession();snapshot=result;
-      analytics={items:result.items,days:result.days};selectedCount=result.summary.ordens;updateBandSelection();
+      analytics={items:result.items,days:result.days,ingredientDays:result.ingredient_days??null};selectedCount=result.summary.ordens;updateBandSelection();
       renderMix(result.summary);
       E('pfNet').textContent=num(result.summary.peso_liquido,0);E('pfGross').textContent=num(result.summary.peso_bruto,0);E('pfOrders').textContent=num(selectedCount,0);E('pfDifference').textContent=num(result.summary.desvio_calculo_kg,0);
       const orderDeviation=E('pfOrderDeviation'),stats=result.summary.occurrences;
@@ -160,18 +160,26 @@
       data:ranked.map(i=>({value:i.stats.absoluteMean,itemStyle:{color:intensity(i.stats.absoluteMean)}}))}],row=>`${row.codigo_item} · ${row.ingrediente}\nDif % médio absoluto: ${percent(row.stats.absoluteMean)}\nDif % médio assinado: ${percent(row.stats.mean)}\nMaior desvio: ${percent(row.stats.max)}\nOrdens: ${row.ordens}\n${occurrenceText(row.stats)}\nSem base: ${row.stats.invalid}`);
     bars('pfDifferences','pfDistributionAxis',differenceChart,distributionAxis,distribution,100,D.bands.map(band=>({name:band.label,type:'bar',stack:'distribution',barMaxWidth:20,itemStyle:{color:bandColor(band.key)},
       label:{show:true,position:'inside',color:['acceptable','outside'].includes(band.key)?'#101015':'#ffffff',fontSize:10,formatter:p=>{const width=E('pfDifferences').clientWidth,plot=width-Math.min(170,Math.max(105,width*.30))-65,label=percent(p.value);return plot*p.value/100>=label.length*6+8?label:'';}},labelLayout:{hideOverlap:true},data:distribution.map(i=>i.stats.percentages[band.key])})),row=>`${row.codigo_item} · ${row.ingrediente}\nOcorrências válidas: ${row.stats.valid} · Ordens: ${row.ordens}\n${occurrenceText(row.stats)}\nDiferença acumulada (origem): ${num(row.diferenca_kg)} kg\nRealizado − cálculo: ${num(row.desvio_calculo_kg)} kg\nDesvio médio absoluto: ${percent(row.stats.absoluteMean)}\nSem base: ${row.stats.invalid}`);
-    const scatter=DosagemDispersao.model(visibleIngredients),regression=scatter.regression;
-    scatterChart??=chartInit('pfIngredientScatter');
-    const limits=DosagemDispersao.bounds(scatter.points,scatterChart.getWidth?.()||E('pfIngredientScatter').clientWidth,scatterChart.getHeight?.()||E('pfIngredientScatter').clientHeight);
-    scatterChart.setOption({animation:false,textStyle:{fontFamily:font},grid:{left:65,right:24,top:28,bottom:75},
-      tooltip:{...tooltip,trigger:'item',formatter:p=>p.seriesType==='scatter'?p.data.name+'\nMédia de desvio dos ingredientes: '+percent(p.value[0])+'\nFora da faixa (> 5%): '+percent(p.value[1])+' · '+num(p.data.outside,0)+' ocorrências\nOcorrências válidas: '+num(p.data.occurrences,0)+'\nOrdens: '+num(p.data.orders,0)+'\nDesvio médio assinado: '+percent(p.data.mean)+'\nMaior desvio absoluto: '+percent(p.data.maximum)+'\nSem base: '+num(p.data.invalid,0)+'\nCor: '+p.seriesName:'Regressão linear'},
-      legend:{bottom:0,type:'scroll',textStyle:{color:color('--foreground'),fontSize:10},data:D.bands.map(b=>b.label)},
-      xAxis:{...axis,type:'value',min:limits.xMin,max:limits.xMax,name:'Média de desvio (%)',nameTextStyle:{color:color('--muted-foreground'),fontSize:11},nameLocation:'middle',nameGap:28,axisLine:{...axis.axisLine,onZero:false},axisLabel:{...axis.axisLabel,showMaxLabel:false,formatter:v=>v<0?'':percent(v)}},
-      yAxis:{...axis,type:'value',min:limits.yMin,max:limits.yMax,name:'% fora da faixa',nameTextStyle:{color:color('--muted-foreground'),fontSize:11},axisLine:{...axis.axisLine,onZero:false},axisLabel:{...axis.axisLabel,formatter:v=>v<0||v>100?'':percent(v)}},
-      series:[...D.bands.map(b=>({name:b.label,type:'scatter',clip:true,large:false,progressive:0,itemStyle:{color:bandColor(b.key),opacity:.85},data:scatter.points.filter(p=>p.band===b.key)})),...(regression?[{name:'Regressão linear',type:'line',data:regression.line,symbol:'none',silent:true,lineStyle:{color:neutral,width:2,type:'dashed'}}]:[])]},true);
-    E('pfScatterStatus').textContent='Tamanho: ocorrências válidas · '+(regression?'y = '+num(regression.slope,4)+'x '+(regression.intercept<0?'− ':'+ ')+num(Math.abs(regression.intercept))+' · R²: '+(regression.r2==null?'—':num(regression.r2,4)):'Regressão indisponível: são necessários dois ingredientes com médias de desvio distintas.');
+    drawScatter();
 
   }
+  function scatterLabel(day){if(scatterPeriod==='dia')return date(day);if(scatterPeriod==='mes')return day.slice(0,7).split('-').reverse().join('/');const d=new Date(day+'T00:00:00Z');d.setUTCDate(d.getUTCDate()+3);const start=new Date(Date.UTC(d.getUTCFullYear(),0,1));return 'SEM '+Math.ceil(((d-start)/86400000+1)/7)+'/'+d.getUTCFullYear();}
+  function drawScatter(){
+    scatterChart??=chartInit('pfIngredientScatter');
+    if(analytics.ingredientDays===null){scatterChart.clear();E('pfScatterStatus').textContent='Série por ingrediente/data indisponível. Atualize a função SQL do painel para habilitar este gráfico.';return;}
+    const result=DosagemDispersao.model(analytics.ingredientDays,scatterPeriod,filters.values().codigo_item||[]),labels=result.periods.map(scatterLabel),style=getComputedStyle(document.body),color=k=>style.getPropertyValue(k).trim();
+    const width=scatterChart.getWidth?.()||E('pfIngredientScatter').clientWidth||560,visible=Math.max(2,Math.floor((width-89)/60));
+    scatterChart.setOption({animation:false,textStyle:{fontFamily:style.fontFamily},grid:{left:65,right:24,top:30,bottom:95},
+      tooltip:{trigger:'item',confine:true,renderMode:'richText',backgroundColor:color('--card'),borderColor:color('--border'),textStyle:{color:color('--foreground'),fontSize:12},formatter:p=>{const d=p.data;return d.name+'\n'+scatterLabel(d.period)+'\nDesvio médio assinado: '+percent(d.real)+(d.overflow?'\nPosição externa: '+(d.overflow==='above'?'acima de +5%':'abaixo de −5%'):'')+'\nDesvio médio absoluto: '+percent(d.absoluteMean)+'\nOcorrências válidas: '+num(d.valid,0)+'\nOrdens: '+num(d.orders,0)+'\nMaior desvio absoluto: '+percent(d.maximum)+'\nSem base: '+num(d.invalid,0)+'\nCor: '+p.seriesName;}},
+      legend:{bottom:28,type:'scroll',textStyle:{color:color('--foreground'),fontSize:10},data:D.bands.map(b=>b.label)},
+      xAxis:{type:'category',data:labels,boundaryGap:true,axisLabel:{color:color('--foreground'),fontSize:10,hideOverlap:true},axisLine:{show:false},axisTick:{show:false}},
+      yAxis:{type:'value',min:-8,max:8,interval:1,name:'Desvio médio (%)',nameTextStyle:{color:color('--muted-foreground'),fontSize:11},axisLabel:{color:color('--foreground'),fontSize:10,formatter:v=>[-5,-3,-1,0,1,3,5].includes(v)?(v>0?'+':'')+percent(v):''},splitLine:{show:false},axisLine:{show:false},axisTick:{show:false}},
+      dataZoom:[{type:'slider',show:false,startValue:Math.max(0,labels.length-visible),endValue:Math.max(0,labels.length-1),maxValueSpan:visible-1,minValueSpan:0},{type:'inside',zoomOnMouseWheel:false,moveOnMouseWheel:false,moveOnMouseMove:false}],
+      series:D.bands.map((b,i)=>({name:b.label,type:'scatter',large:false,progressive:0,clip:true,itemStyle:{color:color('--pf-band-'+b.key),opacity:.85},data:result.points.filter(p=>p.band===b.key).map(p=>({...p,value:[result.periods.indexOf(p.period),p.value[1]]})),...(i===0?{markLine:{silent:true,symbol:['none','none'],label:{show:false},data:[-5,-3,-1,0,1,3,5].map(v=>({yAxis:v,lineStyle:{color:color('--foreground'),width:v===0?1.5:.8,opacity:v===0?.8:.25,type:v===0?'solid':'dotted'}}))}}:{})}))},true);
+    window.ChartNativeScroll?.attach(scatterChart);
+    E('pfScatterStatus').textContent=(result.points.length?num(result.points.length,0)+' pontos':'Sem ocorrências válidas nos filtros')+' · Fora de ±5%: posição comprimida; valor real no tooltip.'+(result.invalid?' · '+num(result.invalid,0)+' ocorrências sem base':'');
+  }
+  document.querySelectorAll('[data-scatter-period]').forEach(button=>button.onclick=()=>{scatterPeriod=button.dataset.scatterPeriod;document.querySelectorAll('[data-scatter-period]').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));drawScatter();});
   async function load(){
     const previous=snapshot?{...filters.values(),inicio:E('pfStart').value,fim:E('pfEnd').value}:null;
     const id=++loadId;++viewId;request?.abort();request=new AbortController();snapshot=null;P.clear();enabled(false);clear();state('Consultando resumo de produção…');E('pfReload').disabled=true;
@@ -201,7 +209,7 @@
       const host=E(hostId),scroll=host.parentElement,left=Math.min(170,Math.max(105,host.clientWidth*.30));E(axisId).style.marginRight=`${scroll.offsetWidth-scroll.clientWidth}px`;
       for(const instance of [chart,fixed]){instance?.resize();if(instance?.getOption?.()?.xAxis)instance.setOption({grid:{left,right:65}});}
     }
-    mixEvolutionChart?.resize();scatterChart?.resize();if(scatterChart){const limits=DosagemDispersao.bounds(DosagemDispersao.model(visibleIngredients).points,scatterChart.getWidth?.()||E('pfIngredientScatter').clientWidth,scatterChart.getHeight?.()||E('pfIngredientScatter').clientHeight);scatterChart.setOption({xAxis:{min:limits.xMin,max:limits.xMax},yAxis:{min:limits.yMin,max:limits.yMax}});}
+    mixEvolutionChart?.resize();if(scatterChart){scatterChart.resize();drawScatter();}
   }
   const chartResize=new ResizeObserver(resizeCharts);
   document.querySelectorAll('.pf-chart,.pf-ingredient-axis').forEach(host=>chartResize.observe(host));

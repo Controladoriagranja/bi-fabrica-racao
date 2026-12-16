@@ -128,3 +128,7 @@
 .pf-expanded-body .pf-ingredient-scroll{flex:1;min-height:0;height:auto}.pf-expanded-body .pf-ingredient-axis{flex:0 0 45px}
 .pf-expanded-body .pf-scatter-chart{flex:1;min-height:0;height:auto}
 @media(max-width:767px){.pf-chart-expanded{width:calc(100vw - 12px);height:calc(100dvh - 12px)}.pf-expanded-body{padding:5px}.pf-expanded-body .pf-section>header{padding:10px}}
+
+.pf-scatter-tools{display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end}.pf-scatter-period{display:inline-flex;padding:2px;border:1px solid var(--border);border-radius:7px;background:var(--secondary)}
+.pf-scatter-period button{font:inherit;font-size:10px;height:24px;min-height:24px;border:0;border-radius:4px;background:transparent;color:var(--muted-foreground);padding:0 6px;cursor:pointer}.pf-scatter-period button[aria-pressed=true]{background:var(--card);color:var(--foreground);font-weight:650}
+.pf-scatter-period button:focus-visible{outline:2px solid var(--primary);outline-offset:2px}.pf-scatter-section>header{flex-wrap:wrap;gap:8px}.pf-scatter-section>header>h2{flex:1;min-width:140px}
