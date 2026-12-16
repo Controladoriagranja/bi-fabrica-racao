@@ -14,7 +14,7 @@ async function scenario(mobile){
   w.HTMLDialogElement.prototype.showModal=function(){this.setAttribute('open','');};
   w.HTMLDialogElement.prototype.close=function(){this.removeAttribute('open');this.dispatchEvent(new w.Event('close'));};
   const charts=[];w.echarts={init(host,theme,options){assert.equal(options.renderer,'svg');const chart={setOption(value){this.option=value;},clear(){this.option=null;},resize(){}};charts.push(chart);return chart;}};
-  const files=['config.js','api.js','date-time.js','theme.js','consumo-racao-activity.js','mobile-filters.js','filters.js','producao-formula-data.js','producao-formula-panel.js','producao-formula-formulas.js','indicator-formulas.js'];
+  const files=['config.js','api.js','date-time.js','theme.js','consumo-racao-activity.js','mobile-filters.js','filters.js','producao-formula-data.js','dosagem-dispersao.js','producao-formula-panel.js','producao-formula-formulas.js','indicator-formulas.js'];
   for(const file of files)vm.runInContext(fs.readFileSync(path.join(root,'assets/js',file),'utf8'),ctx);
   const raw=Array.from({length:51},(_,i)=>({ordem_id:String(i+1),empresa_codigo:'1',unidade_codigo:'53',data_producao:'2026-11-02',ordem_producao:'000'+(i+1),codigo_formula_ordem:i===0?'F2':'F1',sequencia_ordem:'1',produto_produzido:i===0?'Produto B':'Produto A',batches:1,peso_bruto:100,peso_liquido:98,percentual_quebra:100,percentual_quebra_real:.07,diferenca_ordem:-3,
     ingredientes:[{id:String(i+1),posicao_item:1,codigo_formula_item:'F1',sequencia_item:'1',codigo_item:'MP1',ingrediente:'Teste <sem HTML>',quantidade_formula:45.25,quantidade_calculo:46.5,uso_kg:49,percentual_uso:28.38,diferenca_kg:-7.25,diferenca_percentual:-2.15}]}));
@@ -32,7 +32,7 @@ async function scenario(mobile){
   const el=id=>w.document.getElementById(id);
   await wait(()=>el('pfNet').textContent==='4.998');
   if(mobile)await wait(()=>!w.document.querySelector('.mobile-filter-apply').disabled);
-  assert.equal(requests.length,1);assert.equal(el('pfNet').textContent,'4.998');assert.equal(el('pfOrderRows'),null);assert.ok(el('pf_ordem_producao'));assert.equal(el('pfOrderSearch'),null);assert.equal(el('pfBatches'),null);assert.equal(el('pfOrderDialog'),null);assert.equal(el('pfEvolution'),null);assert.equal(charts.length,5);
+  assert.equal(requests.length,1);assert.equal(el('pfNet').textContent,'4.998');assert.equal(el('pfOrderRows'),null);assert.ok(el('pf_ordem_producao'));assert.equal(el('pfOrderSearch'),null);assert.equal(el('pfBatches'),null);assert.equal(el('pfOrderDialog'),null);assert.equal(el('pfEvolution'),null);assert.equal(charts.length,6);
   assert.equal(el('pfMixValue').textContent,'100%');assert.equal(el('pfMixStatus'),null);assert.equal(el('pfMixHero').dataset.band,'alert');assert.equal(el('pfOrderDeviation').hidden,true);
   assert.equal(el('pfIngredients').querySelector('.pf-mix-chip').dataset.band,'acceptable');
   assert.equal(el('pfIngredients').querySelector('tr').children.length,14);

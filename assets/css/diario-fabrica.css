@@ -72,3 +72,7 @@
 .diario-table-heading .diario-period{height:30px;padding:2px}
 .diario-table-heading .diario-period button{height:24px;min-height:24px;padding:0 10px;line-height:16px}
 .diario-table-heading .if-button{height:30px;min-height:30px;width:30px;padding:3px}
+
+/* Usa toda a altura util; a rolagem vertical aparece somente se o conteudo nao couber. */
+.diario-table-scroll{height:auto;max-height:var(--diario-available-height,none)}
+.diario-table-card thead th{top:0}
