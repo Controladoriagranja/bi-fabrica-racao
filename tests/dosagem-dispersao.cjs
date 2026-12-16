@@ -5,3 +5,5 @@ assert.equal(D.model([item(1,2)]).regression,null);assert.equal(D.model([item(1,
 r=D.model([item(0,0,1),item(2,0,100)]);assert.equal(r.points[0].symbolSize,8);assert.equal(r.points[1].symbolSize,30);assert.equal(r.points[0].value[1],0);
 r=D.model([item(1e9,20),item(1e9+1,40)]);assert.equal(r.regression.slope,20);assert.equal(r.regression.intercept,20-20e9);
 console.log('PASS: absolute mean/tail rate coordinates, size scale, correct bands/labels, least squares/R², zero, invalid counts, insufficient/constant samples.');
+
+for(const [width,height] of [[300,260],[560,340],[1800,900]]){const m=D.model([item(0,0),item(5,100)]),b=D.bounds(m.points,width,height);for(const p of m.points){const x=(p.value[0]-b.xMin)/(b.xMax-b.xMin)*(width-89),y=(p.value[1]-b.yMin)/(b.yMax-b.yMin)*(height-103),r=p.symbolSize/2;assert.ok(x>=r&&x+r<=width-89&&y>=r&&y+r<=height-103);}}

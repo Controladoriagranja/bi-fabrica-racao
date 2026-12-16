@@ -13,5 +13,10 @@ window.DosagemDispersao=(()=>{
   const residual=points.reduce((s,p)=>s+(p.value[1]-(slope*p.value[0]+intercept))**2,0);
   return {points,regression:{slope,intercept,r2:yy?Math.max(0,Math.min(1,1-residual/yy)):null,line:[[min,slope*min+intercept],[max,slope*max+intercept]]}};
  }
- return Object.freeze({model});
+ function bounds(points,width=560,height=340){
+  const margin=Math.max(4,...points.map(p=>p.symbolSize/2+3)),xMax=Math.max(1,...points.map(p=>p.value[0]*1.15));
+  const xPad=xMax*margin/Math.max(1,(width||560)-89-2*margin),yPad=100*margin/Math.max(1,(height||340)-103-2*margin);
+  return {xMin:-xPad,xMax:xMax+xPad,yMin:-yPad,yMax:100+yPad};
+ }
+ return Object.freeze({model,bounds});
 })();

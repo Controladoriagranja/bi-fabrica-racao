@@ -162,12 +162,13 @@
       label:{show:true,position:'inside',color:['acceptable','outside'].includes(band.key)?'#101015':'#ffffff',fontSize:10,formatter:p=>{const width=E('pfDifferences').clientWidth,plot=width-Math.min(170,Math.max(105,width*.30))-65,label=percent(p.value);return plot*p.value/100>=label.length*6+8?label:'';}},labelLayout:{hideOverlap:true},data:distribution.map(i=>i.stats.percentages[band.key])})),row=>`${row.codigo_item} · ${row.ingrediente}\nOcorrências válidas: ${row.stats.valid} · Ordens: ${row.ordens}\n${occurrenceText(row.stats)}\nDiferença acumulada (origem): ${num(row.diferenca_kg)} kg\nRealizado − cálculo: ${num(row.desvio_calculo_kg)} kg\nDesvio médio absoluto: ${percent(row.stats.absoluteMean)}\nSem base: ${row.stats.invalid}`);
     const scatter=DosagemDispersao.model(visibleIngredients),regression=scatter.regression;
     scatterChart??=chartInit('pfIngredientScatter');
+    const limits=DosagemDispersao.bounds(scatter.points,scatterChart.getWidth?.()||E('pfIngredientScatter').clientWidth,scatterChart.getHeight?.()||E('pfIngredientScatter').clientHeight);
     scatterChart.setOption({animation:false,textStyle:{fontFamily:font},grid:{left:65,right:24,top:28,bottom:75},
       tooltip:{...tooltip,trigger:'item',formatter:p=>p.seriesType==='scatter'?p.data.name+'\nMédia de desvio dos ingredientes: '+percent(p.value[0])+'\nFora da faixa (> 5%): '+percent(p.value[1])+' · '+num(p.data.outside,0)+' ocorrências\nOcorrências válidas: '+num(p.data.occurrences,0)+'\nOrdens: '+num(p.data.orders,0)+'\nDesvio médio assinado: '+percent(p.data.mean)+'\nMaior desvio absoluto: '+percent(p.data.maximum)+'\nSem base: '+num(p.data.invalid,0)+'\nCor: '+p.seriesName:'Regressão linear'},
       legend:{bottom:0,type:'scroll',textStyle:{color:color('--foreground'),fontSize:10},data:D.bands.map(b=>b.label)},
-      xAxis:{...axis,type:'value',min:0,max:v=>v.max?Math.max(v.max*1.15,1):1,name:'Média de desvio (%)',nameTextStyle:{color:color('--muted-foreground'),fontSize:11},nameLocation:'middle',nameGap:28,axisLabel:{...axis.axisLabel,formatter:v=>percent(v)}},
-      yAxis:{...axis,type:'value',min:0,max:100,name:'% fora da faixa',nameTextStyle:{color:color('--muted-foreground'),fontSize:11},axisLabel:{...axis.axisLabel,formatter:v=>percent(v)}},
-      series:[...D.bands.map(b=>({name:b.label,type:'scatter',large:false,progressive:0,itemStyle:{color:bandColor(b.key),opacity:.85},data:scatter.points.filter(p=>p.band===b.key)})),...(regression?[{name:'Regressão linear',type:'line',data:regression.line,symbol:'none',silent:true,lineStyle:{color:neutral,width:2,type:'dashed'}}]:[])]},true);
+      xAxis:{...axis,type:'value',min:limits.xMin,max:limits.xMax,name:'Média de desvio (%)',nameTextStyle:{color:color('--muted-foreground'),fontSize:11},nameLocation:'middle',nameGap:28,axisLine:{...axis.axisLine,onZero:false},axisLabel:{...axis.axisLabel,showMaxLabel:false,formatter:v=>v<0?'':percent(v)}},
+      yAxis:{...axis,type:'value',min:limits.yMin,max:limits.yMax,name:'% fora da faixa',nameTextStyle:{color:color('--muted-foreground'),fontSize:11},axisLine:{...axis.axisLine,onZero:false},axisLabel:{...axis.axisLabel,formatter:v=>v<0||v>100?'':percent(v)}},
+      series:[...D.bands.map(b=>({name:b.label,type:'scatter',clip:true,large:false,progressive:0,itemStyle:{color:bandColor(b.key),opacity:.85},data:scatter.points.filter(p=>p.band===b.key)})),...(regression?[{name:'Regressão linear',type:'line',data:regression.line,symbol:'none',silent:true,lineStyle:{color:neutral,width:2,type:'dashed'}}]:[])]},true);
     E('pfScatterStatus').textContent='Tamanho: ocorrências válidas · '+(regression?'y = '+num(regression.slope,4)+'x '+(regression.intercept<0?'− ':'+ ')+num(Math.abs(regression.intercept))+' · R²: '+(regression.r2==null?'—':num(regression.r2,4)):'Regressão indisponível: são necessários dois ingredientes com médias de desvio distintas.');
 
   }
@@ -200,7 +201,7 @@
       const host=E(hostId),scroll=host.parentElement,left=Math.min(170,Math.max(105,host.clientWidth*.30));E(axisId).style.marginRight=`${scroll.offsetWidth-scroll.clientWidth}px`;
       for(const instance of [chart,fixed]){instance?.resize();if(instance?.getOption?.()?.xAxis)instance.setOption({grid:{left,right:65}});}
     }
-    mixEvolutionChart?.resize();scatterChart?.resize();
+    mixEvolutionChart?.resize();scatterChart?.resize();if(scatterChart){const limits=DosagemDispersao.bounds(DosagemDispersao.model(visibleIngredients).points,scatterChart.getWidth?.()||E('pfIngredientScatter').clientWidth,scatterChart.getHeight?.()||E('pfIngredientScatter').clientHeight);scatterChart.setOption({xAxis:{min:limits.xMin,max:limits.xMax},yAxis:{min:limits.yMin,max:limits.yMax}});}
   }
   const chartResize=new ResizeObserver(resizeCharts);
   document.querySelectorAll('.pf-chart,.pf-ingredient-axis').forEach(host=>chartResize.observe(host));
