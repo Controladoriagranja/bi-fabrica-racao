@@ -1,0 +1,36 @@
+﻿FILTRO DE INGREDIENTE POR CLIQUE - PREPARACAO PARA A API
+
+Estado atual:
+- Clique na barra ou no rotulo de ingrediente em qualquer um dos dois graficos sincroniza o seletor Ingrediente.
+- Clique repetido, area vazia do grafico ou area externa nao interativa remove a selecao por clique. Limpar filtros usa o comportamento existente.
+- A API atual nao recebe parametros novos. Graficos de ingredientes e tabela sao filtrados localmente; os cards/eficiencia continuam no recorte atual e a interface informa essa limitacao.
+- Selecao manual multipla continua disponivel no filtro superior.
+
+Contrato preparado no cliente compartilhado assets/js/producao-formula-panel.js:
+1. A resposta do painel devera declarar:
+   "capabilities": {"ingredient_order_filter": true}
+   Somente declarar true quando o filtro estiver implementado e validado no backend.
+2. Depois dessa confirmacao, o mesmo POST existente passara a receber tambem:
+   "codigo_item": ["127400", "400310"]
+   Lista vazia = sem filtro de ingrediente. Multiplos codigos = ordens que contem QUALQUER codigo selecionado (OR), respeitando todos os outros filtros.
+3. Aplicar EXISTS na tabela de ingredientes para selecionar ordens por ordem_id. Evitar JOIN multiplicando os pesos da ordem. Preservar codigos como texto.
+4. Todos os cards, pesos, contagens, evolucao e eficiencia devem corresponder a essas ordens. A eficiencia deve continuar verificando TODOS os ingredientes de cada ordem, sem alterar a regra ABS(Dif %) >= 3 de reprovacao nem a meta vigente.
+5. Manter resposta completa de todos os ingredientes dessas ordens; o cliente ja restringe os graficos de ingredientes/tabela/dispersao aos codigos selecionados. Preservar consistencia entre items e ingredient_occurrences e o contrato existente.
+6. Filtros de produto/formula/data/ordem e faixa continuam independentes. Opcao de ingredientes nao deve ficar limitada ao proprio codigo selecionado, para permitir trocar/adicionar ingredientes.
+7. O cliente inclui codigo_item na chave do cache apenas quando a API sinaliza suporte. Sem a capability, nao envia o campo para evitar HTTP 422 na API antiga. Cache separado por sessao.
+8. Se a API receber selecao global mas nao confirmar a capability na resposta, o cliente exibe erro em vez de apresentar totais possivelmente incorretos.
+
+Pendencia deliberada: implementar validacao do novo campo e consulta SQL na versao mais recente da API que o usuario enviar. Nenhuma API, tabela, dado ou SQL foi alterado nesta etapa.
+
+Backup:
+C:\Users\vchaves\Documents\GitHub\_backups\backup_clique_ingredientes_2026-12-16_150753
+
+Arquivos alterados:
+assets/js/producao-formula.js
+assets/js/producao-formula-panel.js
+producao-formula-realizado.html
+tests/producao-formula-ingrediente-ui.cjs
+tests/producao-formula-panel.cjs
+
+Validacao local: clique nas barras e rotulos dos dois graficos, repeticao, vazio/fora, sincronizacao com o seletor, controles preservados, desktop/mobile, API antiga sem novo parametro/chamadas extras, negociacao futura de suporte, cache por selecao, rejeicao de resposta sem confirmacao e maximizacao preservada.
+Sem commit, push ou publicacao.

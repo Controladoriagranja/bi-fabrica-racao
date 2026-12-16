@@ -48,7 +48,7 @@ try{
   INSERT INTO fabrica_racao.producao_formula_ingredientes(ordem_id,posicao_item,codigo_formula_item,sequencia_item,codigo_item,ingrediente,quantidade_formula,quantidade_calculo,uso_kg,percentual_uso,diferenca_kg,diferenca_percentual,linha_ordem_origem,linha_item_origem)
   SELECT n,k,'F1','1','MP'||k,'Ingrediente '||k,100,100,100,0,0,CASE WHEN n%10=0 AND k=1 THEN 3 ELSE 0 END,1,k+1 FROM generate_series(1,55875)n CROSS JOIN generate_series(1,12)k;`);
   let start=performance.now();const recentStress=await panel(),recentMs=Math.round(performance.now()-start);start=performance.now();const full=await panel('2026-01-01','2026-11-30'),fullMs=Math.round(performance.now()-start);
-  assert.equal(full.summary.ordens,55875);assert.equal(full.summary.ingredientes,670500);assert.equal(full.summary.eficiencia_mistura.rejectedOrders,5587);assert.ok(recentStress.summary.ordens<6000);
+  assert.equal(full.ingredient_occurrences.points.length,670500);assert.equal(recentStress.ingredient_occurrences.points.length,recentStress.summary.ingredientes);assert.equal(full.ingredient_occurrences.orders.length,55875);assert.equal(full.summary.ordens,55875);assert.equal(full.summary.ingredientes,670500);assert.equal(full.summary.eficiencia_mistura.rejectedOrders,5587);assert.ok(recentStress.summary.ordens<6000);
   console.log('STRESS LOCAL WASM',JSON.stringify({totalOrders:55875,totalIngredients:670500,initialOrders:recentStress.summary.ordens,recentMs,fullMs,fullResponseBytes:Buffer.byteLength(JSON.stringify(full))}));
  }
  console.log('PASS: SQL aggregation, complete 30-day default, historical range, exact 3% rejection, no duplicate weights, filters, card scope, unknown/empty orders and parity with JS model.');

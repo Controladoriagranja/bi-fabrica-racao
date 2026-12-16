@@ -30,12 +30,12 @@ WITH limites AS (
  WHERE ltrim(o.empresa_codigo,'0')='1' AND ltrim(o.unidade_codigo,'0')='53'
    AND o.data_producao BETWEEN p.inicio AND p.fim
 ), recorte AS MATERIALIZED (
- SELECT * FROM base WHERE
+ SELECT base.*,(row_number() OVER(ORDER BY id)-1)::integer scatter_order_idx FROM base WHERE
  (coalesce(cardinality(p_produtos),0)=0 OR produto_produzido=ANY(p_produtos)) AND
  (coalesce(cardinality(p_formulas),0)=0 OR codigo_formula_ordem=ANY(p_formulas)) AND
  (coalesce(cardinality(p_ordens),0)=0 OR ordem_producao=ANY(p_ordens))
 ), desvios AS MATERIALIZED (
- SELECT i.*,o.data_producao,
+ SELECT i.*,o.data_producao,o.scatter_order_idx,
    CASE WHEN i.quantidade_calculo IS NULL OR i.quantidade_calculo=0 OR i.quantidade_calculo='NaN'::numeric OR i.uso_kg IS NULL OR i.uso_kg='NaN'::numeric
         THEN NULL ELSE coalesce(nullif(i.diferenca_percentual,'NaN'::numeric),(i.uso_kg-i.quantidade_calculo)/i.quantidade_calculo*100) END AS desvio
  FROM fabrica_racao.producao_formula_ingredientes i JOIN recorte o ON o.id=i.ordem_id
@@ -81,12 +81,14 @@ WITH limites AS (
  sum(desvio),sum(abs(desvio)),max(abs(desvio))) stats
  FROM itens WHERE p_faixa IS NULL OR faixa=p_faixa GROUP BY data_producao,codigo_item,ingrediente
 ), scatter_itens AS MATERIALIZED (
- SELECT ordem_id,posicao_item,codigo_item,ingrediente,desvio FROM itens WHERE p_faixa IS NULL OR faixa=p_faixa
+ -- Indices calculados em uma passagem; evita dois JOINs adicionais sobre CTEs sem indice.
+ SELECT scatter_order_idx,posicao_item,codigo_item,ingrediente,desvio,
+ (dense_rank() OVER(ORDER BY codigo_item,ingrediente)-1)::integer ingredient_idx
+ FROM itens WHERE p_faixa IS NULL OR faixa=p_faixa
 ), scatter_ordens AS MATERIALIZED (
- SELECT id,ordem_producao,data_producao::text data,(row_number() OVER(ORDER BY id)-1)::integer idx FROM recorte
+ SELECT id,ordem_producao,data_producao::text data,scatter_order_idx idx FROM recorte
 ), scatter_ingredientes AS MATERIALIZED (
- SELECT codigo_item,ingrediente,(row_number() OVER(ORDER BY codigo_item,ingrediente)-1)::integer idx
- FROM (SELECT DISTINCT codigo_item,ingrediente FROM scatter_itens) x
+ SELECT DISTINCT codigo_item,ingrediente,ingredient_idx idx FROM scatter_itens
 ), diario_ordens AS (
  SELECT data_producao,count(*) ordens,
  jsonb_build_object('value',100.0*count(*) FILTER(WHERE status='approved')/count(*),
@@ -125,8 +127,8 @@ SELECT jsonb_build_object('contract','producao-formula-painel-v2','empresa_codig
  'ingredient_occurrences',jsonb_build_object('contract','dosagem-pontos-v1',
  'orders',coalesce((SELECT jsonb_agg(jsonb_build_array(id::text,ordem_producao,data) ORDER BY idx) FROM scatter_ordens),'[]'::jsonb),
  'ingredients',coalesce((SELECT jsonb_agg(jsonb_build_array(codigo_item,ingrediente) ORDER BY idx) FROM scatter_ingredientes),'[]'::jsonb),
- 'points',coalesce((SELECT jsonb_agg(jsonb_build_array(o.idx,g.idx,i.posicao_item,i.desvio) ORDER BY o.idx,i.posicao_item)
- FROM scatter_itens i JOIN scatter_ordens o ON o.id=i.ordem_id JOIN scatter_ingredientes g ON g.codigo_item=i.codigo_item AND g.ingrediente=i.ingrediente),'[]'::jsonb)),
+ 'points',coalesce((SELECT jsonb_agg(jsonb_build_array(i.scatter_order_idx,i.ingredient_idx,i.posicao_item,i.desvio) ORDER BY i.scatter_order_idx,i.posicao_item)
+ FROM scatter_itens i),'[]'::jsonb)),
  'ingredient_days',coalesce((SELECT jsonb_agg(to_jsonb(d) ORDER BY data,codigo_item,ingrediente) FROM ingredientes_diarios d),'[]'),
  'days',coalesce((SELECT jsonb_agg(jsonb_build_object('data',o.data_producao,'ordens',o.ordens,
  'eficiencia_mistura',o.eficiencia_mistura,'occurrences',coalesce(i.occurrences,fabrica_racao.producao_formula_stats_bi(0,0,0,0,0,0,NULL,NULL,NULL))) ORDER BY o.data_producao)

@@ -1,7 +1,7 @@
 /* Um snapshot agregado por consulta; sem linhas brutas, tokens persistidos ou credenciais. */
 window.ProducaoFormulaPanel=(()=>{
   const endpoint='/api/portal/fabrica_racao/dados/producao_formula_realizado_bi',fields=['produto_produzido','codigo_formula_ordem','ordem_producao'];
-  const cache=new Map(),collator=new Intl.Collator('pt-BR',{numeric:true});let session='',generation=0;
+  const cache=new Map(),collator=new Intl.Collator('pt-BR',{numeric:true});let session='',generation=0,ingredientOrderFilter=false;
   const integer=n=>Number.isSafeInteger(n)&&n>=0,finite=n=>typeof n==='number'&&Number.isFinite(n);
   function validateStats(s){
     if(!s||!integer(s.valid)||!integer(s.invalid))throw Error('Estatísticas incompletas.');
@@ -37,8 +37,8 @@ window.ProducaoFormulaPanel=(()=>{
     for(const field of fields){if(!Array.isArray(p.options?.[field])||p.options[field].some(o=>typeof o.value!=='string'||o.value!==o.label))throw Error('Opções de filtro incompatíveis.');p.options[field].sort((a,b)=>collator.compare(a.label,b.label));}
     return p;
   }
-  function params(input){return {inicio:input.inicio||null,fim:input.fim||null,...Object.fromEntries(fields.map(k=>[k,[...new Set(input[k]||[])].sort()])),faixa:input.faixa||null};}
-  function clear(){cache.clear();generation++;}
+  function params(input){return {...(ingredientOrderFilter?{codigo_item:[...new Set(input.codigo_item||[])].sort()}:{}),inicio:input.inicio||null,fim:input.fim||null,...Object.fromEntries(fields.map(k=>[k,[...new Set(input[k]||[])].sort()])),faixa:input.faixa||null};}
+  function clear(){cache.clear();generation++;ingredientOrderFilter=false;}
   async function query(input={}, {signal,get=apiGet,token=getPortalToken}={}){
     const current=token();if(!current)throw Error('Abra a tela pela Central.');if(current!==session){clear();session=current;}
     const epoch=generation,body=params(input),key=JSON.stringify(body),hit=cache.get(key);
@@ -50,7 +50,7 @@ window.ProducaoFormulaPanel=(()=>{
         const start=performance.now(),result=await get(endpoint,{}, {signal:controller.signal,json:body});
         if(epoch!==generation){const error=Error('Consulta substituída.');error.name='AbortError';throw error;}
         if(token()!==current)throw Error('A sessão mudou. Abra novamente pela Central.');
-        const p=validate(result),assertSession=()=>{if(token()!==current)throw Error('A sessão mudou. Abra novamente pela Central.');};
+        const p=validate(result);if(body.codigo_item?.length&&p.capabilities?.ingredient_order_filter!==true)throw Error('A API não confirmou o filtro global de ingrediente.');ingredientOrderFilter=p.capabilities?.ingredient_order_filter===true;const assertSession=()=>{if(token()!==current)throw Error('A sessão mudou. Abra novamente pela Central.');};
         const snapshot={...p,assertSession,timings:{apiMs:Math.round(performance.now()-start)}};
         const resolved=Promise.resolve(snapshot),entry={time:Date.now(),promise:resolved};
         cache.set(key,entry);cache.set(JSON.stringify({...body,inicio:p.context.relatorio_inicio,fim:p.context.relatorio_fim}),entry);
@@ -59,5 +59,5 @@ window.ProducaoFormulaPanel=(()=>{
       finally{clearTimeout(timer);signal?.removeEventListener('abort',abort);}
     })();cache.set(key,{time:Date.now(),promise});return promise;
   }
-  return Object.freeze({query,clear,validate});
+  return Object.freeze({query,clear,validate,supportsIngredientFilter:()=>ingredientOrderFilter});
 })();

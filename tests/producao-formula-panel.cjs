@@ -14,6 +14,13 @@ async function test(){
  P.clear();let resolve;const pending=P.query({}, {token,get:()=>new Promise(r=>resolve=r)});P.clear();await P.query({}, {get,token});resolve(fixture());await assert.rejects(pending,e=>e.name==='AbortError');await P.query({}, {get,token});assert.equal(calls,4);
  P.clear();await assert.rejects(P.query({}, {token,get:async()=>{throw Object.assign(Error('Missing'),{status:405});}}),/atualizada/);
  P.clear();await assert.rejects(P.query({}, {token,get:async()=>{session='third';return fixture();}}),/sessão/);
+ P.clear();const sent=[];const supported=async(_,__,opts)=>{sent.push(opts.json);return {...fixture(),capabilities:{ingredient_order_filter:true}};};
+ await P.query({}, {token,get:supported});assert.equal(P.supportsIngredientFilter(),true);
+ await P.query({codigo_item:['MP1','MP1']}, {token,get:supported});assert.deepEqual(Array.from(sent[1].codigo_item),['MP1']);
+ await P.query({codigo_item:['MP2']}, {token,get:supported});assert.deepEqual(Array.from(sent[2].codigo_item),['MP2']);
+ await assert.rejects(P.query({codigo_item:['MP3']}, {token,get:async()=>fixture()}),/não confirmou/);
+ P.clear();assert.equal(P.supportsIngredientFilter(),false);let oldBody;
+ await P.query({codigo_item:['MP1']},{token,get:async(_,__,opts)=>{oldBody=opts.json;return fixture();}});assert.ok(!('codigo_item' in oldBody));
  console.log('PASS: aggregate contract, exact totals, one initial request, date alias, memory cache, refresh generation, session isolation, invalid response and missing optimized API.');
 }
 test().catch(e=>{console.error(e);process.exitCode=1;});

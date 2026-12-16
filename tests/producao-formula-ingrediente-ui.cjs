@@ -1,4 +1,4 @@
-// DOM integration tests; no browser, network, robot or PostgreSQL server is used.
+﻿// DOM integration tests; no browser, network, robot or PostgreSQL server is used.
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),assert=require('node:assert/strict');
 if(!process.argv[2])throw Error('Informe o caminho do pacote jsdom usado nos testes.');
 const {JSDOM}=require(path.resolve(process.argv[2]));
@@ -13,7 +13,7 @@ async function scenario(mobile){
   for(const [key,value] of Object.entries({'--pf-mix-green':'#00843d','--pf-mix-red':'#d12838','--pf-frequency-amber':'#B36B00'}))w.document.body.style.setProperty(key,value);w.HTMLElement.prototype.scrollIntoView=function(){};
   w.HTMLDialogElement.prototype.showModal=function(){this.setAttribute('open','');};
   w.HTMLDialogElement.prototype.close=function(){this.removeAttribute('open');this.dispatchEvent(new w.Event('close'));};
-  const charts=[];w.echarts={init(host,theme,options){assert.equal(options.renderer,'svg');const chart={setOption(value){this.option=value;},clear(){this.option=null;},resize(){}};charts.push(chart);return chart;}};
+  const charts=[];w.echarts={init(host,theme,options){assert.equal(options.renderer,'svg');const handlers={},zrHandlers={};const chart={handlers,zrHandlers,on(k,f){handlers[k]=f;},off(k){delete handlers[k];},getZr(){return {on(k,f){zrHandlers[k]=f;},off(k){delete zrHandlers[k];}};},setOption(value){this.option=value;},clear(){this.option=null;},resize(){}};charts.push(chart);return chart;}};
   const files=['config.js','api.js','date-time.js','theme.js','consumo-racao-activity.js','mobile-filters.js','filters.js','producao-formula-data.js','dosagem-dispersao.js','producao-formula-panel.js','producao-formula-formulas.js','indicator-formulas.js'];
   for(const file of files)vm.runInContext(fs.readFileSync(path.join(root,'assets/js',file),'utf8'),ctx);
   const raw=Array.from({length:51},(_,i)=>({ordem_id:String(i+1),empresa_codigo:'1',unidade_codigo:'53',data_producao:'2026-11-02',ordem_producao:'000'+(i+1),codigo_formula_ordem:i===0?'F2':'F1',sequencia_ordem:'1',produto_produzido:i===0?'Produto B':'Produto A',batches:1,peso_bruto:100,peso_liquido:98,percentual_quebra:100,percentual_quebra_real:.07,diferenca_ordem:-3,
@@ -49,6 +49,25 @@ async function scenario(mobile){
   el('limparFormulaFiltros').click();if(mobile){await new Promise(r=>setTimeout(r,100));w.document.querySelector('.mobile-filter-apply').click();}
   await wait(()=>!host.querySelector('input[value="MP2"]').checked);assert.equal(el('pfOrders').textContent,'51');
 
+  await wait(()=>el('pfIngredients').querySelectorAll('tr').length===2);
+  const callCount=requests.length;
+  // Os dois graficos usam a mesma selecao, inclusive no mobile sem exigir Aplicar.
+  for(const index of [1,3]){
+    const chart=charts[index],row=chart.option.yAxis.data.findIndex(v=>v.startsWith('MP2'));
+    chart.handlers.click({componentType:'series',dataIndex:row});
+    await wait(()=>el('pfIngredients').querySelectorAll('tr').length===1&&el('pfIngredients').textContent.includes('MP2'));
+    assert.ok(host.querySelector('input[value="MP2"]').checked);assert.equal(el('pfOrders').textContent,'51');
+    assert.match(el('pfState').textContent,/aguarda atualização da API/);
+    el('pfStart').dispatchEvent(new w.MouseEvent('click',{bubbles:true}));assert.ok(host.querySelector('input[value="MP2"]').checked);
+    chart.handlers.click({componentType:'series',dataIndex:0});
+    await wait(()=>el('pfIngredients').querySelectorAll('tr').length===2);
+  }
+  charts[1].handlers.click({componentType:'series',dataIndex:1});await wait(()=>el('pfIngredients').querySelectorAll('tr').length===1);
+  charts[1].zrHandlers.click({target:null});await wait(()=>el('pfIngredients').querySelectorAll('tr').length===2);
+  charts[3].handlers.click({componentType:'yAxis',value:charts[3].option.yAxis.data[1]});await wait(()=>el('pfIngredients').querySelectorAll('tr').length===1);
+  w.document.body.dispatchEvent(new w.MouseEvent('click',{bubbles:true}));await wait(()=>el('pfIngredients').querySelectorAll('tr').length===2);
+  assert.equal(requests.length,callCount);
   dom.window.close();
 }
-(async()=>{await scenario(false);await scenario(true);console.log('PASS: ingredient filter after product, search, multiselect, charts/table scope, unchanged order indicators and API calls, clear and mobile Apply.');})().catch(error=>{console.error(error);process.exitCode=1;});
+(async()=>{await scenario(false);await scenario(true);console.log('PASS: ingredient filter after product, search, multiselect, charts/table scope, unchanged order indicators and API calls before API upgrade, both chart clicks and labels, repeat/blank/outside clearing, controls preserved and mobile Apply.');})().catch(error=>{console.error(error);process.exitCode=1;});
+
