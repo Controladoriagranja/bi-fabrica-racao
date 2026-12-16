@@ -148,7 +148,7 @@
     const distribution=[...ranked].sort((a,b)=>b.stats.percentages.alert-a.stats.percentages.alert||b.stats.percentages.outside-a.stats.percentages.outside||a.codigo_item.localeCompare(b.codigo_item));
     mixIngredientsChart??=chartInit('pfMixIngredients');mixIngredientAxis??=chartInit('pfMixIngredientAxis');differenceChart??=chartInit('pfDifferences');distributionAxis??=chartInit('pfDistributionAxis');
     function bars(hostId,axisId,chart,fixed,rows,max,series,formatter){
-      const host=E(hostId),scroll=host.parentElement;host.style.height=`${Math.max(295,rows.length*32+24)}px`;E(axisId).style.marginRight=`${scroll.offsetWidth-scroll.clientWidth}px`;
+      const host=E(hostId),scroll=host.parentElement;host.style.height=`${Math.max(295,rows.length*32+24,scroll.clientHeight)}px`;E(axisId).style.marginRight=`${scroll.offsetWidth-scroll.clientWidth}px`;
       const left=Math.min(170,Math.max(105,host.clientWidth*.30)),right=65,range={min:0,max};chart.resize();fixed.resize();
       fixed.setOption({animation:false,textStyle:{fontFamily:font},grid:{left,right,top:1,bottom:30},xAxis:{...axis,...range,type:'value',axisLabel:{...axis.axisLabel,formatter:v=>percent(v)},splitLine:{show:false}},yAxis:{type:'value',show:false},series:[]},true);
       if(!rows.length){chart.clear();return;}
@@ -206,11 +206,20 @@
   document.addEventListener('dashboard:theme-changed',drawCharts);
   function resizeCharts(){
     for(const [hostId,axisId,chart,fixed] of [['pfMixIngredients','pfMixIngredientAxis',mixIngredientsChart,mixIngredientAxis],['pfDifferences','pfDistributionAxis',differenceChart,distributionAxis]]){
-      const host=E(hostId),scroll=host.parentElement,left=Math.min(170,Math.max(105,host.clientWidth*.30));E(axisId).style.marginRight=`${scroll.offsetWidth-scroll.clientWidth}px`;
+      const host=E(hostId),scroll=host.parentElement,left=Math.min(170,Math.max(105,host.clientWidth*.30));const count=chart?.getOption?.()?.yAxis?.[0]?.data?.length;if(count)host.style.height=Math.max(295,count*32+24,scroll.clientHeight)+'px';E(axisId).style.marginRight=`${scroll.offsetWidth-scroll.clientWidth}px`;
       for(const instance of [chart,fixed]){instance?.resize();if(instance?.getOption?.()?.xAxis)instance.setOption({grid:{left,right:65}});}
     }
     mixEvolutionChart?.resize();if(scatterChart){scatterChart.resize();drawScatter();}
   }
+  const chartRow=document.querySelector('.pf-charts:not(.pf-temporal-row)');
+  function fitChartRow(){
+    if(window.innerWidth<=1100){chartRow.style.removeProperty('--pf-chart-row-height');return;}
+    const top=chartRow.getBoundingClientRect().top+window.scrollY,height=Math.max(360,window.innerHeight-top-16);
+    chartRow.style.setProperty('--pf-chart-row-height',height+'px');
+  }
+  const rowResize=new ResizeObserver(fitChartRow);
+  document.querySelectorAll('.page-header,.filter-card,.pf-mix-hero,.pf-kpis,#pfState').forEach(el=>rowResize.observe(el));
+  window.addEventListener('resize',fitChartRow);document.fonts?.ready.then(fitChartRow);fitChartRow();
   const chartResize=new ResizeObserver(resizeCharts);
   document.querySelectorAll('.pf-chart,.pf-ingredient-axis').forEach(host=>chartResize.observe(host));
   window.addEventListener('resize',resizeCharts);

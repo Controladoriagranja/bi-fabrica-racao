@@ -132,3 +132,34 @@
 .pf-scatter-tools{display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end}.pf-scatter-period{display:inline-flex;padding:2px;border:1px solid var(--border);border-radius:7px;background:var(--secondary)}
 .pf-scatter-period button{font:inherit;font-size:10px;height:24px;min-height:24px;border:0;border-radius:4px;background:transparent;color:var(--muted-foreground);padding:0 6px;cursor:pointer}.pf-scatter-period button[aria-pressed=true]{background:var(--card);color:var(--foreground);font-weight:650}
 .pf-scatter-period button:focus-visible{outline:2px solid var(--primary);outline-offset:2px}.pf-scatter-section>header{flex-wrap:wrap;gap:8px}.pf-scatter-section>header>h2{flex:1;min-width:140px}
+
+/* Libera espaco nos indicadores e amplia em 20% a area dos tres graficos. */
+.formula-report .pf-kpis{gap:8px;margin:8px 0}
+.formula-report .pf-kpis article{padding:6px 10px}
+.formula-report .pf-kpis h2{font-size:12px;line-height:1.3}
+.formula-report .pf-kpis strong{font-size:21px;line-height:1.2}
+.formula-report .pf-kpis p{font-size:10px;margin:2px 0;line-height:1.3}
+.formula-report .pf-kpis small{font-size:10px;line-height:1.3}
+.formula-report .pf-band-toggle{font-size:10px;margin-top:3px}
+.formula-report .if-button{width:28px;min-width:28px;height:28px;min-height:28px;padding:4px;font-size:11px}
+.formula-report .pf-chart-maximize{width:28px;height:28px;min-height:28px}
+.formula-report .pf-charts>.pf-section>header{padding:10px 12px}
+.formula-report .pf-charts>.pf-section h2{font-size:14px}
+.formula-report .pf-charts:not(.pf-temporal-row) .pf-ingredient-viewport{height:408px}
+.formula-report .pf-charts:not(.pf-temporal-row) .pf-ingredient-scroll{height:363px}
+.formula-report .pf-charts:not(.pf-temporal-row) .pf-scatter-chart{height:408px}
+@media(min-width:1400px) and (min-height:800px){
+ .formula-report .pf-charts:not(.pf-temporal-row) .pf-ingredient-viewport{height:336px}
+ .formula-report .pf-charts:not(.pf-temporal-row) .pf-ingredient-scroll{height:291px}
+ .formula-report .pf-charts:not(.pf-temporal-row) .pf-scatter-chart{height:312px}
+}
+
+/* A primeira linha de graficos preenche a altura util em desktops e TVs. */
+@media(min-width:1101px){
+ .formula-report .pf-charts:not(.pf-temporal-row){height:var(--pf-chart-row-height,auto);min-height:360px;align-items:stretch}
+ .formula-report .pf-charts:not(.pf-temporal-row)>.pf-section{display:flex;flex-direction:column;min-height:0}
+ .formula-report .pf-charts:not(.pf-temporal-row) .pf-ingredient-viewport{display:flex;flex-direction:column;flex:1;min-height:0;height:auto}
+ .formula-report .pf-charts:not(.pf-temporal-row) .pf-ingredient-scroll{flex:1;min-height:0;height:auto}
+ .formula-report .pf-charts:not(.pf-temporal-row) .pf-ingredient-axis{flex:0 0 45px}
+ .formula-report .pf-charts:not(.pf-temporal-row) .pf-scatter-chart{flex:1;min-height:0;height:auto}
+}
