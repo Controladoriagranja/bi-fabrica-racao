@@ -5,7 +5,8 @@ const fixture=name=>JSON.parse(fs.readFileSync(path.join(root,'../_tmp/'+name),'
 const production=fixture('diario-painel-fixture.json'),transport=fixture('diario-transporte-fixture.json'),stock=fixture('estoque-painel-fixture.json');
 const wait=async predicate=>{for(let i=0;i<100;i++){if(predicate())return;await new Promise(r=>setTimeout(r,5));}throw Error('UI timeout');};
 async function scenario(mode){
- const dom=new JSDOM(fs.readFileSync(path.join(root,'diario-da-fabrica.html'),'utf8'),{runScripts:'outside-only',url:'http://localhost/diario-da-fabrica.html',pretendToBeVisual:true}),w=dom.window,ctx=dom.getInternalVMContext();
+ const inherited=mode==='inherited',url='http://localhost/diario-da-fabrica.html'+(inherited?'?origem=visao-geral&data_inicio=2026-11-02&data_fim=2026-11-03&periodo=dia':'');
+ const dom=new JSDOM(fs.readFileSync(path.join(root,'diario-da-fabrica.html'),'utf8'),{runScripts:'outside-only',url,pretendToBeVisual:true}),w=dom.window,ctx=dom.getInternalVMContext();
  w.matchMedia=()=>({matches:false,addEventListener(){},removeEventListener(){}});w.getPortalToken=()=> 'test';
  let requests=0,release,firstSignal;
  const data=production.periodos.map(data_referencia=>({empresa_codigo:'1',unidade_codigo:'53',data_referencia,minutos:10}));data.find(r=>r.data_referencia==='2026-11-02').minutos=0;
@@ -25,7 +26,7 @@ async function scenario(mode){
  const row=()=>w.document.querySelector('.diario-paradas-row');
  assert.ok(row());assert.equal(row().previousElementSibling.className,'diario-total');
  assert.ok(row().nextElementSibling.textContent.includes('Transporte de Ração'));assert.equal(row().children[1].textContent,'min');
- assert.equal(Boolean(row().querySelector('.diario-stops-link')),(mode==='success'||mode==='empty'));assert.equal(w.document.querySelectorAll('.diario-section').length,3);
+ assert.equal(Boolean(row().querySelector('.diario-stops-link')),(mode==='success'||mode==='empty'||inherited));assert.equal(w.document.querySelectorAll('.diario-section').length,3);
  assert.equal(w.document.querySelectorAll('.diario-emphasis').length,4);
  const numericCells=()=>[...row().children].slice(2).map(c=>c.textContent);
  if(mode==='error')assert.ok(numericCells().every(v=>v==='—'));if(mode==='empty')assert.ok(numericCells().every(v=>v==='0'));
@@ -43,7 +44,14 @@ async function scenario(mode){
   w.document.querySelector('[data-period=mes]').click();await wait(()=>requests===2&&row()?.getAttribute('aria-busy')==='false');
   assert.equal(firstSignal.aborted,true);const current=row().textContent;release();await new Promise(r=>setTimeout(r,20));assert.equal(row().textContent,current);
  }
+ if(inherited){
+  await wait(()=>row().getAttribute('aria-busy')==='false');
+  assert.deepEqual([...row().querySelectorAll('[data-stops-period]')].map(c=>c.dataset.stopsPeriod),['2026-11-02','2026-11-03']);
+  assert.equal(row().lastChild.textContent,'10');
+  w.document.getElementById('limparDiarioFiltros').click();await wait(()=>requests>=2&&row()?.getAttribute('aria-busy')==='false');
+  assert.ok(row().querySelectorAll('[data-stops-period]').length>2,'Clearing filters removes the inherited date range');
+ }
  assert.ok(w.document.querySelector('.diario-stock-row'));
  dom.window.close();
 }
-(async()=>{for(const mode of ['success','empty','error','stale'])await scenario(mode);console.log('PASS: exact row position, min unit, day/week/month, lazy detail links, zero/missing, isolated failure, stale-request cancellation and existing sections preserved.');})().catch(error=>{console.error(error);process.exitCode=1;});
+(async()=>{for(const mode of ['success','empty','error','stale','inherited'])await scenario(mode);console.log('PASS: row position, day/week/month, zero/missing, isolated failure, stale cancellation, inherited overview dates and filter reset.');})().catch(error=>{console.error(error);process.exitCode=1;});

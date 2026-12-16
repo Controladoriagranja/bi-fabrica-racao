@@ -12,14 +12,19 @@
  const scroll=document.querySelector('.diario-table-scroll');
  const sizeSections=()=>scroll.style.setProperty('--diario-visible-width',scroll.clientWidth+'px');
  if(window.ResizeObserver)new ResizeObserver(sizeSections).observe(scroll);else window.addEventListener('resize',sizeSections);sizeSections();
- const controller=new DiarioFilters({fields,includeDependentRefresh:false,optionsProvider:async()=>available,onChange:()=>load()});controller.register();
+ const overviewQuery=new URLSearchParams(location.search),overviewStart=overviewQuery.get('data_inicio'),overviewEnd=overviewQuery.get('data_fim');
+ let inheritedRange=overviewQuery.get('origem')==='visao-geral'&&/^\d{4}-\d{2}-\d{2}$/.test(overviewStart||'')&&/^\d{4}-\d{2}-\d{2}$/.test(overviewEnd||'')&&overviewStart<=overviewEnd?{inicio:overviewStart,fim:overviewEnd}:null;
+ function limitPeriod(data){return DiarioPeriodo.limit(data,inheritedRange&&inheritedRange.fim<DiarioPeriodo.cutoff()?inheritedRange.fim:DiarioPeriodo.cutoff(),inheritedRange?.inicio);}
+ const controller=new DiarioFilters({fields,includeDependentRefresh:false,optionsProvider:async()=>available,onChange:()=>{inheritedRange=null;load();}});controller.register();
+ if(inheritedRange){const dates=[];for(let d=new Date(inheritedRange.inicio+'T12:00:00Z');d.toISOString().slice(0,10)<=inheritedRange.fim;d.setUTCDate(d.getUTCDate()+1)){dates.push(d.toISOString().slice(0,10));if(dates.length>3660){inheritedRange=null;break;}}if(inheritedRange){for(const [key,index]of [['ano',0],['mes',1],['dia',2]])controller.getState(fields.find(f=>f.apiKey===key)).selected=new Set(dates.map(d=>String(Number(d.split('-')[index]))));if(['mes','semana','dia'].includes(overviewQuery.get('periodo')))period=overviewQuery.get('periodo');document.querySelectorAll('[data-period]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.period===period)));}}
+
  window.DiarioGraficos?.configure({
   snapshot:()=>({filters:controller.values(),period,options:Object.fromEntries(fields.map(f=>[f.apiKey,controller.getState(f).options]))}),
   change:(values,grouping)=>{
    for(const field of fields){const state=controller.getState(field);controller.renderMultiOptions(field,state.options,values[field.apiKey]||[]);}
    period=grouping;document.querySelectorAll('[data-period]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.period===period)));void load();
   },
-  clear:()=>{controller.clear();void load(true);}
+  clear:()=>{inheritedRange=null;controller.clear();void load(true);}
  });
  function bindChart(row,{title,unit,days=activeDays,daily={},aggregation='sum',status=''}){
   const values=controller.values(),selected=Object.fromEntries(fields.map(f=>[f.apiKey,[...(values[f.apiKey]||[])].map(String)]));
@@ -91,7 +96,7 @@
  }
  async function loadAlcance(defaults,filters,id,token,request){
   const params=defaults?{padrao:true,agrupamento:'dia',alcance:true}:{...filters,grupo:undefined,agrupamento:'dia',alcance:true};
-  const data=DiarioPeriodo.limit(await apiGet('/api/portal/fabrica_racao/diario',params,{signal:request.signal}));
+  const data=limitPeriod(await apiGet('/api/portal/fabrica_racao/diario',params,{signal:request.signal}));
   if(id!==generation||token!==getPortalToken())return;
   if(data.contrato!=='diario-alcance-v1'||!Array.isArray(data.linhas))throw Error('Resposta de Alcance incompatível.');
   const items=data.linhas.filter(r=>Object.values(r.valores||{}).some(v=>Number.isFinite(v)));
@@ -137,10 +142,10 @@
    const [mainResult,transportResult]=await Promise.allSettled([apiGet('/api/portal/fabrica_racao/diario',params,{signal:request.signal}),apiGet('/api/portal/fabrica_racao/diario',{...params,linhas:transportIds.join(',')},{signal:request.signal})]);
    if(id!==generation||token!==getPortalToken())return;
    if(mainResult.status!=='fulfilled')throw mainResult.reason;
-   const data=DiarioPeriodo.limit(mainResult.value);
+   const data=limitPeriod(mainResult.value);
    let extra=transportResult.status==='fulfilled'?transportResult.value:null;
    const transportUnavailable=!extra||extra.contrato!=='diario-fabrica-series-v1'||!Array.isArray(extra.linhas)||!Array.isArray(extra.periodos);
-   if(transportUnavailable)extra={periodos:[],linhas:[]};else DiarioPeriodo.limit(extra);
+   if(transportUnavailable)extra={periodos:[],linhas:[]};else limitPeriod(extra);
    const candidates=[...new Set([...data.periodos,...extra.periodos])].sort();
    activeDays=candidates.filter(day=>transportUnavailable||[...data.linhas,...extra.linhas].some(r=>r.valores?.[day]!=null));
    const bucket=day=>{if(period==='dia')return day;if(period==='mes')return day.slice(0,7)+'-01';const d=new Date(day+'T00:00:00Z');d.setUTCDate(d.getUTCDate()-(d.getUTCDay()+6)%7);return d.toISOString().slice(0,10);};
@@ -167,7 +172,7 @@
   }catch(error){if(id===generation){document.querySelector('.diario-table-card tbody').replaceChildren();E('diarioUpdated').textContent='—';status(error.name==='AbortError'?'A consulta demorou demais. Clique em Atualizar.':error.message||'Não foi possível consultar o Diário.',true);}}
   finally{clearTimeout(timer);if(id===generation){document.querySelector('.diario-table-card').setAttribute('aria-busy','false');window.DiarioGraficos?.finish();}}
  }
- E('limparDiarioFiltros').onclick=()=>{controller.clear();void load(true);};E('diarioAtualizar').onclick=()=>load();
+ E('limparDiarioFiltros').onclick=()=>{inheritedRange=null;controller.clear();void load(true);};E('diarioAtualizar').onclick=()=>load();
  document.querySelectorAll('[data-period]').forEach(button=>button.onclick=()=>{period=button.dataset.period;document.querySelectorAll('[data-period]').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));void load();});
- document.querySelectorAll('[data-diario-view]').forEach(button=>button.onclick=()=>{if(button.dataset.diarioView===view)return;view=button.dataset.diarioView;if(view==='alcance')alcanceSort={column:1,direction:1};document.querySelectorAll('[data-diario-view]').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));controller.getState(fields.find(f=>f.apiKey==='grupo')).selected.clear();scroll.querySelector('tbody').replaceChildren();void load();});void load(true);
+ document.querySelectorAll('[data-diario-view]').forEach(button=>button.onclick=()=>{if(button.dataset.diarioView===view)return;view=button.dataset.diarioView;if(view==='alcance')alcanceSort={column:1,direction:1};document.querySelectorAll('[data-diario-view]').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));controller.getState(fields.find(f=>f.apiKey==='grupo')).selected.clear();scroll.querySelector('tbody').replaceChildren();void load();});void load(!inheritedRange);
 })();

@@ -1,7 +1,7 @@
 (() => {
   'use strict';
   const D=ProducaoFormulaData,P=ProducaoFormulaPanel,E=id=>document.getElementById(id);
-  const fields=[['produto_produzido','Produto'],['codigo_formula_ordem','Fórmula'],['ordem_producao','Número da ordem de produção']].map(([apiKey,label])=>({id:'pf_'+apiKey,apiKey,label,multi:true,search:true}));
+  const fields=[['produto_produzido','Produto'],['codigo_item','Ingrediente'],['codigo_formula_ordem','Fórmula'],['ordem_producao','Número da ordem de produção']].map(([apiKey,label])=>({id:'pf_'+apiKey,apiKey,label,multi:true,search:true}));
   let snapshot=null,selectedCount=0,viewId=0,request=null,loadId=0,mixIngredientAxis=null,distributionAxis=null,differenceChart=null,mixEvolutionChart=null,mixIngredientsChart=null;
   let analytics={items:[],days:[]},diagnostics={};
   window.ProducaoFormulaPerformance=Object.freeze({read:()=>JSON.parse(JSON.stringify(diagnostics))});
@@ -18,7 +18,7 @@
     return button;
   });
   function updateBandSelection(){
-    visibleIngredients=analytics.items;
+    const ingredients=filters.values().codigo_item||[];visibleIngredients=analytics.items.filter(item=>!ingredients.length||ingredients.includes(item.codigo_item));
     for(const button of bandButtons){const pressed=activeBands.has(button.dataset.band);button.setAttribute('aria-pressed',String(pressed));button.textContent=pressed?'✓ Selecionado · clique para remover':'Filtrar ingredientes';button.closest('article').classList.toggle('is-selected',pressed);}
     E('pfClearBands').disabled=!snapshot||!activeBands.size;E('pfClearBands').hidden=!activeBands.size;
     E('pfBandHint').textContent=activeBands.size?`Filtrando ocorrências: ${bandButtons.filter(b=>activeBands.has(b.dataset.band)).map(b=>b.closest('article').querySelector('h2').textContent).join(' + ')}. Clique novamente para desmarcar. A eficiência usa todas as ordens dos filtros superiores.`:'Clique nos cards para filtrar os gráficos de ingredientes e a tabela. Selecione uma faixa por vez. A eficiência usa todas as ordens dos filtros superiores.';
@@ -50,7 +50,7 @@
     FormulaRegistry.updateMixingContext({example,filterContext,importContext:`Última importação: ${snapshot?.context.importado_em?formatarDataHoraBR(snapshot.context.importado_em):'—'}.`});
   }
   const message=(id,value,colspan)=>{const row=document.createElement('tr'),cell=text('td',value);cell.colSpan=colspan;row.append(cell);E(id).replaceChildren(row);};
-  for(const field of fields){const host=document.createElement('div');host.className='filter-field';const control=document.createElement('div');control.id=field.id;control.className='checkbox-multiselect';host.append(text('span',field.label),control);E('pfFilters').append(host);}
+  for(const field of fields){const host=document.createElement('div');host.className='filter-field';const control=document.createElement('div');control.id=field.id;control.className='checkbox-multiselect';host.append(text('span',field.label),control);if(field.apiKey==='codigo_item')host.title='Filtra os gráficos por ingrediente e a tabela. Eficiência, pesos e cards continuam no recorte das ordens.';E('pfFilters').append(host);}
   class FormulaFilters extends FilterController {
     buildMulti(field){const state=super.buildMulti(field);state?.search?.setAttribute('aria-label','Buscar em '+field.label);return state;}
     renderMultiOptions(field,options,selected){
@@ -71,8 +71,12 @@
     loadOptions(options){return FeedActivity.run(()=>super.loadOptions(options));}
     clearMobileFilters(){this.clear();activeBands.clear();resetDates();E('pfIngredientSearch').value='';}
   }
+  function ingredientOptions(result){
+    const unique=new Map();for(const item of result.items)unique.set(item.codigo_item,{value:item.codigo_item,label:item.codigo_item+' — '+item.ingrediente});
+    return {...result.options,codigo_item:[...unique.values()].sort((a,b)=>sortCollator.compare(a.label,b.label))};
+  }
   const filters=new FormulaFilters({fields,contextProvider:()=>({inicio:E('pfStart').value,fim:E('pfEnd').value,faixa:[...activeBands][0]||null}),
-    optionsProvider:async current=>!snapshot?{}:(!current.inicio||!current.fim||current.inicio>current.fim)?snapshot.options:(await P.query(current,{signal:request?.signal})).options,onChange:()=>FeedActivity.run(render)});
+    optionsProvider:async current=>!snapshot?{}:(!current.inicio||!current.fim||current.inicio>current.fim)?ingredientOptions(snapshot):ingredientOptions(await P.query(current,{signal:request?.signal})),onChange:()=>FeedActivity.run(render)});
   function state(value,error=false){E('pfState').hidden=!value;E('pfState').textContent=value||'';E('pfState').dataset.state=error?'error':'info';E('pfState').setAttribute('role',error?'alert':'status');}
   function enabled(value){for(const id of ['pfStart','pfEnd','pfIngredientSearch','pfIngredientSort','limparFormulaFiltros'])E(id).disabled=!value;for(const field of fields)filters.getState(field).button.disabled=!value;sortHeaders.forEach(header=>header.querySelector('button').disabled=!value);bandButtons.forEach(button=>button.disabled=!value);E('pfClearBands').disabled=!value||!activeBands.size;}
   function clear(){
