@@ -23,7 +23,7 @@ window.DiarioParadas=(()=>{
   const groups=new Map();
   for(const day of selected){const key=bucket(day,period);groups.set(key,(groups.get(key)||0)+daily.get(day));}
   const sum=selected.reduce((total,day)=>total+daily.get(day),0);
-  return {values:groups,average:selected.length?sum/selected.length:null,total:selected.length?sum:null,
+  return {values:groups,average:groups.size?sum/groups.size:null,total:selected.length?sum:null,
    daily:Object.fromEntries(daily),covered,selected:selected.length};
  }
  async function load(days,period,signal){
