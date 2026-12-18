@@ -1,4 +1,4 @@
-﻿/* Detalhamento sob demanda; fontes e descricoes originais da Fabrica. */
+/* Detalhamento sob demanda; fontes e descricoes originais da Fabrica. */
 window.DiarioParadasDetalhes=(()=>{
  'use strict';
  const table='paradas_producao_ocorrencias_atuais',number=v=>v==null?'—':Number(v).toLocaleString('pt-BR',{maximumFractionDigits:2}),date=v=>String(v).slice(0,10).split('-').reverse().join('/');
@@ -66,8 +66,8 @@ window.DiarioParadasDetalhes=(()=>{
   const heading=row.querySelector('th[scope=row]'),label=node('button','Paradas de produção');label.type='button';label.className='diario-stops-link';
   const range=days.length?date(days[0])+' a '+date(days.at(-1)):'Sem dias selecionados';
   label.onclick=()=>open({days,label:range,expected:result.total},label);for(const child of [...heading.childNodes])if(child.nodeType===3||child.classList?.contains('diario-stops-link'))child.remove();heading.append(label);
-  if(result.total!=null){const total=node('button',number(result.total));total.type='button';total.className='diario-stops-link';total.onclick=()=>open({days,label:range,expected:result.total},total);row.lastElementChild.replaceChildren(total);}
-  for(const cell of row.querySelectorAll('[data-stops-period]')){const key=cell.dataset.stopsPeriod,selected=days.filter(day=>DiarioParadas.bucket(day,period)===key),value=result.values.get(key);if(!selected.length||value==null)continue;const button=node('button',number(value));button.className='diario-stops-link';button.type='button';button.onclick=()=>open({days:selected,label:period==='dia'?date(key):period==='mes'?key.slice(0,7).split('-').reverse().join('/'):'Semana de '+date(key),expected:value},button);cell.replaceChildren(button);}
+  if(result.total!=null){const total=node('button',DiarioPresentation.number(result.total));total.type='button';total.className='diario-stops-link';total.onclick=()=>open({days,label:range,expected:result.total},total);row.lastElementChild.replaceChildren(total);}
+  for(const cell of row.querySelectorAll('[data-stops-period]')){const key=cell.dataset.stopsPeriod,selected=days.filter(day=>DiarioParadas.bucket(day,period)===key),value=result.values.get(key);if(!selected.length||value==null)continue;const button=node('button',DiarioPresentation.number(value));button.className='diario-stops-link';button.type='button';button.onclick=()=>open({days:selected,label:period==='dia'?date(key):period==='mes'?key.slice(0,7).split('-').reverse().join('/'):'Semana de '+date(key),expected:value},button);cell.replaceChildren(button);}
  }
  return Object.freeze({bind,close,group});
 })();

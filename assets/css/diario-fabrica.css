@@ -76,3 +76,9 @@
 /* Usa toda a altura util; a rolagem vertical aparece somente se o conteudo nao couber. */
 .diario-table-scroll{height:auto;max-height:var(--diario-available-height,none)}
 .diario-table-card thead th{top:0}
+
+/* Media/Total mesclados: divisoria externa e largura das duas colunas preservadas. */
+.diary-summary-merged{position:sticky!important;right:0!important;width:calc(2 * var(--summary-width,110px))!important;text-align:center!important;border-left:1px solid var(--primary)!important;z-index:2}
+.diary-indicator-bold>*,.diary-indicator-bold button{font-weight:700!important}
+
+.diario-table-card tr.diary-merged-row>:nth-last-child(2){position:static;right:auto;box-shadow:none;width:auto;border-left:1px solid var(--border)}

@@ -6,7 +6,7 @@
  const stockProducts=[['257','Ração Pré-Inicial 1'],['256','Ração Inicial'],['258','Ração Crescimento'],['280','Ração Crescimento 2'],['259','Ração Final']];
  const transportIds=transport.map(k=>k==='movimento_racao'?'calculado:balanca:movimento_racao':'indicador:transporte:'+k);
  let alcanceSort={column:1,direction:1},view='producao',activeDays=[],period='dia',available={},generation=0,pending,stockPending,stopsPending,resetDefault=false;
- const labels={dia:'Dia',semana:'Semana',mes:'Mês'},number=v=>v==null?'—':new Intl.NumberFormat('pt-BR',{maximumFractionDigits:2}).format(v);
+ const labels={dia:'Dia',semana:'Semana',mes:'Mês'},number=DiarioPresentation.number;
  const node=(tag,value)=>{const n=document.createElement(tag);n.textContent=value;return n;};
  class DiarioFilters extends FilterController {normalizeOptions(_field,items){return items;}clearMobileFilters(){this.clear();resetDefault=true;}}
  const scroll=document.querySelector('.diario-table-scroll');
@@ -38,7 +38,7 @@
   const table=document.querySelector('.diario-table-card table'),head=document.createElement('tr');
   for(const title of ['Indicador','Unidade',...(data.periodos.length?data.periodos.map(label):[labels[period]]),'Média','Total']){const th=node('th',title);th.scope='col';head.append(th);}table.tHead.replaceChildren(head);const body=table.tBodies[0];body.replaceChildren();
   for(const item of data.linhas){if(item.section){const section=document.createElement('tr');section.className='diario-section';const heading=document.createElement('th');heading.colSpan=head.children.length;heading.scope='rowgroup';heading.append(node('span',item.section));section.append(heading);body.append(section);continue;}const row=document.createElement('tr');if(item.codigo==='total')row.className='diario-total';if(item.highlight)row.classList.add('diario-emphasis');if(item.separator)row.classList.add('diario-separator');const th=node('th',item.codigo==='total'?'Total':item.rotulo||`${item.codigo} — ${item.descricao}`);th.scope='row';row.append(th,node('td',item.unidade));for(const p of data.periodos.length?data.periodos:[null]){const cell=node('td',item.estoque?'':p?number(item.valores[p]):'—');if(item.estoque){row.classList.add('diario-stock-row');row.dataset.stockProduct=item.codigo;cell.dataset.period=p||'';cell.textContent='—';cell.title='Estoque em Ton. Aguardando consulta.';}row.append(cell);}const avg=node('td',number(item.media));avg.title=item.estoque?'Média dos saldos finais dos períodos exibidos, em Ton; zeros incluídos e ausências excluídas.':`Média por ${labels[period]}: ${item.dias_com_valor} períodos com valor. Vazios excluídos; zeros incluídos.`;const totalCell=node('td',number(item.total));if(item.estoque){avg.dataset.stockSummary='media';totalCell.dataset.stockSummary='total';totalCell.title='Último saldo do período selecionado, em Ton; não é soma dos saldos diários.';}row.append(avg,totalCell);body.append(row);bindChart(row,{title:item.codigo==='total'?(item.estoque?'Estoque de Ração — Total':'Produção de Ração — Total'):item.rotulo||`${item.codigo} — ${item.descricao}`,unit:item.unidade,daily:item.dailyValues||{},aggregation:item.estoque?'last':item.regra_agregacao==='pendente'?'daily-only':'sum',status:item.estoque?'Carregando estoque.':''});}
-  table.style.minWidth=`calc(var(--indicator-width) + var(--unit-width) + 2 * var(--summary-width) + ${Math.max(160,data.periodos.length*120)}px)`;
+  DiarioPresentation.merge(table);table.style.minWidth=`calc(var(--indicator-width) + var(--unit-width) + 2 * var(--summary-width) + ${Math.max(160,data.periodos.length*120)}px)`;
   E('diarioTableTitle').textContent='Diário da Fábrica · '+labels[period].toLowerCase();E('diarioUpdated').textContent=data.ultima_importacao?new Date(data.ultima_importacao).toLocaleString('pt-BR'):'—';requestAnimationFrame(sizeSections);status(data.periodos.length?'Dados atualizados. Unidades indicadas por linha.':'Nenhum dado no período selecionado.',!data.periodos.length);
  }
  async function loadStops(data,id,token){
@@ -57,7 +57,7 @@
    const result=await DiarioParadas.load(days,grouping,request.signal);
    if(id!==generation||token!==getPortalToken()||!row.isConnected)return;
    for(const cell of row.querySelectorAll('[data-stops-period]'))cell.textContent=number(result.values.get(cell.dataset.stopsPeriod)??null);
-   average.textContent=number(result.average);total.textContent=number(result.total);
+   average.textContent=number(result.average);total.textContent=number(result.total);DiarioPresentation.merge(row.closest('table'));
    bindChart(row,{title:'Paradas de produção',unit:'min',days,daily:result.daily,aggregation:'complete-sum'});
    window.DiarioParadasDetalhes?.bind(row,{days,period:grouping,result});
    const coverage=`${result.covered} de ${result.selected} dias com registro na view. Dias sem registro considerados zero.`;
@@ -90,7 +90,7 @@
     row.querySelector('[data-stock-summary=total]').textContent=number(last==null?null:last/1000);
     bindChart(row,{title:code==='total'?'Estoque de Ração — Total':stockProducts.find(p=>p[0]===code)?.[1]+' — Estoque',unit:'Ton',daily:Object.fromEntries(daily.map(([day,value])=>[day,value==null?null:value/1000])),aggregation:'last'});
    }
-   stockStatus(found?'':'sem dados no período');
+   DiarioPresentation.merge(scroll.querySelector('table'));stockStatus(found?'':'sem dados no período');
   }catch(error){if(id===generation){for(const cell of document.querySelectorAll('.diario-stock-row [data-period],.diario-stock-row [data-stock-summary]'))cell.textContent='—';for(const row of document.querySelectorAll('.diario-stock-row'))bindChart(row,{title:row.dataset.stockProduct==='total'?'Estoque de Ração — Total':row.firstChild.textContent+' — Estoque',unit:'Ton',aggregation:'last',status:'Estoque indisponível; tente Atualizar.'});stockStatus('consulta indisponível; tente Atualizar');}}
   finally{clearTimeout(timer);}
  }
@@ -125,7 +125,7 @@
    summaryHeaders.forEach((th,i)=>{const active=i===alcanceSort.column;th.setAttribute('aria-sort',active?(alcanceSort.direction===1?'ascending':'descending'):'none');th.querySelector('.diario-sort-arrow').textContent=active?(alcanceSort.direction===1?'↑':'↓'):'↕';});
   }
   summaryHeaders.forEach((th,i)=>{const text=th.textContent,button=node('button',text),arrow=node('span','↕');button.type='button';button.className='diario-sort-button';button.title='Ordenar por '+text;arrow.className='diario-sort-arrow';arrow.setAttribute('aria-hidden','true');button.append(arrow);th.replaceChildren(button);button.onclick=()=>{alcanceSort={column:i,direction:alcanceSort.column===i?-alcanceSort.direction:1};sortRows();};});sortRows();
-  table.style.minWidth=`calc(var(--indicator-width) + var(--unit-width) + 4 * var(--summary-width) + ${Math.max(160,periods.length*120)}px)`;
+  DiarioPresentation.merge(table);table.style.minWidth=`calc(var(--indicator-width) + var(--unit-width) + 4 * var(--summary-width) + ${Math.max(160,periods.length*120)}px)`;
   E('diarioTableTitle').textContent='Alcance · '+labels[period].toLowerCase();E('diarioUpdated').textContent=data.ultima_importacao?new Date(data.ultima_importacao).toLocaleString('pt-BR'):'—';
   requestAnimationFrame(sizeSections);status(periods.length?'Consumo de matérias-primas atualizado.':'Nenhuma matéria-prima com consumo no período.',!periods.length);
   scroll.scrollLeft=scroll.scrollWidth;requestAnimationFrame(()=>{if(id===generation)scroll.scrollLeft=scroll.scrollWidth;});document.fonts?.ready.then(()=>{if(id===generation)scroll.scrollLeft=scroll.scrollWidth;});
