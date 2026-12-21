@@ -87,3 +87,6 @@
 .diario-table-card .diario-alcance thead th{position:sticky;top:0;z-index:4;background:var(--secondary)}
 .diario-table-card .diario-alcance thead th:nth-child(-n+2),
 .diario-table-card .diario-alcance thead th:nth-last-child(-n+4){z-index:5}
+
+/* A mesclagem nao deve criar uma divisoria de resumo dentro das datas. */
+.diario-table-card table:not(.diario-alcance) tbody tr.diary-merged-row>:nth-last-child(2){border-left:1px solid var(--border)!important;border-right:1px solid var(--border)!important}
