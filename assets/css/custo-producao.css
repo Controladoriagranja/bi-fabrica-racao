@@ -26,3 +26,73 @@ body[data-page="custo-producao"] .update-meta strong{font-size:13px}
 .cost-table thead tr:first-child th:last-child{white-space:normal}
 .cost-empty{padding:32px;text-align:center;color:var(--muted-foreground)}.cost-rules{padding:9px 14px;font-size:11px;line-height:1.6}.cost-rules summary{cursor:pointer;font-weight:650}
 @media(max-width:767px){body[data-page="custo-producao"] .page-header h1{font-size:21px}.cost-section{padding:10px}.cost-table th,.cost-table td{padding:5px 8px}.cost-table tbody th,.cost-table thead tr:first-child th:first-child{min-width:200px;max-width:230px;white-space:normal}.cost-table thead tr:nth-child(2) th{top:27px}.cost-filters .button{flex:1}}
+
+/* Same cost report component; compact yearly overview. */
+body[data-page="custo-producao"]{height:auto;overflow:auto}
+.cost-filters>label{display:grid;gap:5px;flex:1;min-width:140px;font-size:11px;color:var(--muted-foreground)}
+.cost-filters select{width:100%;height:36px;min-height:36px;padding:7px 12px;border:1px solid var(--border);border-radius:8px;background:var(--secondary);color:var(--foreground);font:inherit;font-size:12px}
+.cost-table button.number{min-height:0!important;height:auto!important;display:inline;padding:0 8px!important;margin:0;border:0;background:none;box-shadow:none;font:inherit;line-height:16px;text-decoration:underline;color:var(--primary);cursor:pointer}
+.cost-overview .cost-scroll{max-width:460px;max-height:none;margin:0 auto}
+.cost-overview{padding-top:10px;padding-bottom:10px}
+.cost-overview .cost-table{table-layout:auto}
+.cost-overview .cost-table th,.cost-overview .cost-table td{padding:3px 12px;height:23px;line-height:16px;font-size:12px}
+.cost-overview .cost-table tbody th{min-width:0;position:static;font-weight:400}
+.cost-overview .cost-table tfoot th,.cost-overview .cost-table tfoot td{font-weight:700;border-top:2px solid var(--primary);background:var(--secondary)}
+.heading{display:flex;justify-content:center;align-items:center;position:relative;min-height:30px}
+.heading .button{position:absolute;right:0;min-height:28px;height:28px;font-size:11px;padding:4px 10px}
+#detailTable .cost-table{table-layout:fixed}
+#detailTable .cost-table tbody th{white-space:normal;line-height:16px}
+#detailTable .cost-table td{height:23px}
+.cost-table th.selected{box-shadow:none}
+.positive{color:#07814f}.negative{color:#c51f32}#status.error{color:#b42332}
+[hidden]{display:none!important}
+@media(max-width:700px){.heading{justify-content:flex-start;padding-right:95px}.heading h2{font-size:12px}.cost-overview .cost-scroll{max-width:100%}}
+
+/* Wider annual overview and more readable monthly detail. */
+.cost-overview .cost-scroll{width:100%;max-width:900px}
+.cost-overview .cost-table th,.cost-overview .cost-table td{height:27px;padding:5px 18px;font-size:13px;line-height:17px}
+.cost-overview{padding:14px 18px}
+#detail.cost-section{padding:14px}
+#detail .heading{min-height:34px}
+#detail .cost-table th,#detail .cost-table td{padding:8px 10px;height:34px;font-size:13px;line-height:17px}
+#detail .cost-table thead tr:nth-child(2) th{top:34px;font-size:12px}
+#detail .cost-scroll{max-height:none;scrollbar-width:auto}
+#detail .cost-scroll::-webkit-scrollbar{height:12px}
+#detail .cost-scroll::-webkit-scrollbar-thumb{background:#999;border-radius:8px;border:2px solid var(--secondary)}
+@media(max-height:720px){.cost-overview .cost-table th,.cost-overview .cost-table td{height:23px;padding:3px 16px;font-size:12px}}
+
+.formula-open{display:block;width:100%;text-align:left;cursor:pointer;font:inherit;font-size:11px;font-weight:600;background:var(--card);color:var(--foreground);border:1px solid var(--border);padding:11px 14px;margin-top:8px}
+.formula-dialog{width:min(1100px,95vw);max-height:90vh;overflow:auto;border:1px solid var(--border);border-radius:14px;padding:0;background:var(--card);color:var(--foreground)}
+.formula-dialog::backdrop{background:rgba(0,0,0,.48)}
+.formula-header{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:0 14px;padding:14px 0 0;border-bottom:1px solid var(--border)}
+.formula-header h2{font-size:14px;color:var(--primary);font-weight:700;margin:0 0 14px}
+.formula-header .button{height:36px;min-height:36px;margin-bottom:0;font-size:12px;padding:8px 13px;background:var(--card);border:1px solid var(--border)}
+.formula-body{padding:20px 14px 22px}.formula-body p{font-size:12px;color:var(--muted-foreground);line-height:1.7;margin:12px 0 0}
+.equation{display:flex;justify-content:center;align-items:center;gap:16px;flex-wrap:wrap;font-size:21px;margin:14px 0 28px;text-align:center}
+.fraction{display:inline-flex;flex-direction:column;text-align:center;max-width:100%;line-height:1.45}
+.fraction strong{padding:6px 12px;overflow-wrap:anywhere}.fraction strong:first-child{border-bottom:2px solid var(--primary)}
+.secondary-equation{font-size:17px;margin-top:0;margin-bottom:28px}
+@media(max-width:600px){.equation{font-size:16px;gap:8px}.secondary-equation{font-size:14px}.formula-body{padding:15px 12px}.formula-header h2{font-size:12px}}
+
+.cost-mode{display:flex;align-items:center;gap:3px;padding:3px;border:1px solid var(--border);border-radius:9px;background:var(--secondary);height:36px;flex-shrink:0}.cost-mode button{min-height:28px;height:28px;padding:4px 11px;border:0;border-radius:6px;background:transparent;color:var(--muted-foreground);font-size:11px;white-space:nowrap;cursor:pointer}.cost-mode button[aria-pressed="true"]{background:var(--card);color:var(--primary);box-shadow:0 1px 3px #0002;font-weight:600}.cost-filters select:disabled{opacity:.55;cursor:default}.cost-overview .cost-table th,.cost-overview .cost-table td{white-space:nowrap}
+
+.cost-chart{width:100%;height:420px;min-height:300px}.cost-overview:has(.cost-chart:not([hidden])){padding-bottom:18px}@media(max-width:600px){.cost-chart{height:350px}}
+
+/* Period separators: quantity/value and unit cost form one monthly group. */
+#detailTable .cost-table thead tr:first-child th[colspan="2"]{border-right:1px solid #ffffff70}
+#detailTable .cost-table thead tr:nth-child(2) th:nth-child(even){border-right:1px solid #ffffff70}
+#detailTable .cost-table tbody td:nth-child(2n+3){border-right:1px solid var(--border)}
+#detailTable .cost-table tbody th,#detailTable .cost-table thead tr:first-child th:first-child{border-right:1px solid var(--border)}
+
+#detailTable .cost-table tbody td.month-value{text-align:center;border-right:1px solid var(--border)}
+
+.cost-filters>label{display:flex;flex-direction:column;gap:5px;flex:1 1 150px;min-width:140px;font-size:11px;color:var(--muted-foreground)}
+.cost-filters .checkbox-multiselect{width:100%;min-width:0;color:var(--foreground)}
+.cost-filters .button,.cost-filters .cost-mode{flex-shrink:0;white-space:nowrap}
+
+.cost-comparison thead tr:nth-child(3) th{top:46px;font-size:11px}.cost-comparison thead tr:first-child th:first-child{z-index:5}.cost-comparison thead tr:nth-child(2) th{top:23px}
+
+/* Divisões contínuas, inclusive nas células de quantidade que abrangem duas colunas. */
+.cost-comparison tbody td{border-right:1px solid var(--border)}
+
+.material-link{color:inherit;text-decoration:underline;text-underline-offset:3px}.material-link:hover{color:var(--primary)}

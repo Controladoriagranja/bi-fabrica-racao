@@ -1,73 +1,59 @@
-/* Os indicadores mensais são calculados na view SQL; aqui apenas apresentação e diferença entre meses. */
-(() => {
- 'use strict';
- const E=id=>document.getElementById(id), endpoint='/api/portal/fabrica_racao/dados/custo_producao_mensal';
- const fields=[['ano','Ano'],['mes','Mês'],['planta_codigo','Fábrica']].map(([apiKey,label])=>({id:'cost_'+apiKey,apiKey,label,multi:true,search:true}));
- const months=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
- let rows=[],request,version=0;
- const initialQuery=new URLSearchParams(location.search);
- const text=(tag,value,cls)=>{const e=document.createElement(tag);e.textContent=value;if(cls)e.className=cls;return e;};
- const num=(v,d=2)=>v==null?'—':Number(v).toLocaleString('pt-BR',{minimumFractionDigits:(d===3?2:d),maximumFractionDigits:(d===3?2:d)});
- for(const field of fields){const host=text('div','','filter-field');host.append(text('span',field.label));const control=text('div','','checkbox-multiselect');control.id=field.id;host.append(control);E('costFilters').append(host);}
- class CostFilters extends FilterController{
-  normalizeOptions(field,items){return items;}
-  summary(state){if(state.options.length&&state.selected.size===state.options.length)return 'Todos';if(!state.selected.size)return 'Nenhum';return super.summary(state);}
-  values(){const result=super.values();for(const field of fields){const state=this.getState(field);if(state.options.length&&!state.selected.size)result[field.apiKey]=['__nenhum__'];}return result;}
- }
- const filters=new CostFilters({fields,includeDependentRefresh:false,onChange:()=>render()});
- function options(preserve=false){for(const field of fields){const state=filters.getState(field),all=state.selected.size===state.options.length,old=[...state.selected];const found=new Map();for(const row of rows){const v=String(row[field.apiKey]);found.set(v,field.apiKey==='mes'?months[Number(v)-1]:field.apiKey==='planta_codigo'?row.planta:v);}
- const list=[...found].map(([value,label])=>({value,label})).sort((a,b)=>a.label.localeCompare(b.label,'pt-BR',{numeric:true}));
- filters.renderMultiOptions(field,list,preserve&&!all?old:initialQuery.has(field.apiKey)?[initialQuery.get(field.apiKey)]:list.map(x=>x.value));}}
- function render(){
-  const selected=filters.values(),data=rows.filter(row=>fields.every(f=>!selected[f.apiKey]?.length||selected[f.apiKey].includes(String(row[f.apiKey]))));
-  const out=E('costTables');out.replaceChildren();
-  const plants=[...new Set(data.map(r=>r.planta_codigo))].sort((a,b)=>String(a).localeCompare(String(b)));
-  for(const plant of plants){
-   const records=data.filter(r=>r.planta_codigo===plant).sort((a,b)=>a.ano-b.ano||a.mes-b.mes);
-   const section=text('section','','card cost-section');section.append(text('h2',records[0].planta));section.append(text('p','Gerencial · Base contábil · Produção em kg · Custos em R$'));
-   const scroll=text('div','','cost-scroll');scroll.tabIndex=0;scroll.setAttribute('role','region');scroll.setAttribute('aria-label','Comparativo mensal de '+records[0].planta);
-   const table=text('table','','cost-table'),head=document.createElement('thead'),top=document.createElement('tr'),bottom=document.createElement('tr');
-   const cols=document.createElement('colgroup');
-   for(const width of [320,...records.flatMap(()=>[160,110]),140]){const col=document.createElement('col');col.style.width=width+'px';cols.append(col);}
-   table.style.minWidth=(460+records.length*270)+'px';table.append(cols);
-   const title=text('th','Descrição');title.rowSpan=2;title.scope='col';top.append(title);
-   for(const row of records){const th=text('th',String(row.mes).padStart(2,'0')+'/'+String(row.ano).slice(-2));th.colSpan=2;th.scope='colgroup';top.append(th);for(const label of ['Qtde / Valor','Custo / kg']){const th=text('th',label);th.scope='col';bottom.append(th);}}
-   const body=document.createElement('tbody'),last=records.at(-1),previous=rows.find(r=>r.planta_codigo===plant&&r.ano*12+Number(r.mes)===last.ano*12+Number(last.mes)-1);
-   const period=r=>String(r.mes).padStart(2,'0')+'/'+String(r.ano).slice(-2);
-   const variation=text('th','Variação'+(previous?' · '+period(last)+' − '+period(previous):''));variation.rowSpan=2;variation.scope='col';top.append(variation);head.append(top,bottom);table.append(head);
-   const metrics=[['producao_kg','Produção Ração',null,0],['dias_producao','Dias de Produção',null,0],['producao_diaria','Produção Diária',null,0],['materia_prima','Custo Direto (Matéria Prima) 302','materia_prima_kg',2],['gastos_operacionais','Alocado Rateio (Gastos Operacionais) 301','gastos_operacionais_kg',2],['frete','Frete Rateio (Frete) 304 - RAÇÃO MT','frete_kg',2],['custo_total','Custo Total','custo_total_kg',2]];
-   for(const [key,label,perKg,digits] of metrics){const tr=text('tr','',key==='custo_total'?'total':perKg?'':'quantity');tr.append(text('th',label));tr.firstChild.scope='row';
-    for(const row of records){
-     const value=text('td',num(row[key],digits));
-     const materialLink=(cell,amount)=>{if(amount==null)return;const link=text('a',cell.textContent,'material-link');link.href='movimentacao-materiais.html?'+new URLSearchParams({ano:row.ano,mes:row.mes,planta_codigo:row.planta_codigo});link.title='Ver matéria-prima utilizada neste mês';cell.replaceChildren(link);};
-     const freightLink=(cell,amount)=>{if(amount==null)return;const link=text('a',cell.textContent,'material-link');link.href='frete-detalhamento.html?'+new URLSearchParams({ano:row.ano,mes:row.mes,planta_codigo:row.planta_codigo});link.title='Ver composição e conferência do frete neste mês';cell.replaceChildren(link);};
-     const expenseLink=(cell,amount)=>{if(amount==null)return;const link=text('a',cell.textContent,'material-link');link.href='gastos-detalhamento.html?'+new URLSearchParams({ano:row.ano,mes:row.mes,planta_codigo:row.planta_codigo});link.title='Ver composição e conferência dos gastos operacionais neste mês';cell.replaceChildren(link);};
-     if(key==='gastos_operacionais')expenseLink(value,row[key]);
-     if(key==='frete')freightLink(value,row[key]);
-     if(key==='materia_prima')materialLink(value,row[key]);
-     if(!perKg){value.colSpan=2;value.className='month-end';tr.append(value);}
-     else{const unit=text('td',num(row[perKg]),'month-end');if(key==='materia_prima')materialLink(unit,row[perKg]);if(key==='frete')freightLink(unit,row[perKg]);if(key==='gastos_operacionais')expenseLink(unit,row[perKg]);tr.append(value,unit);}
-    }
-    const field=perKg||key,delta=previous&&last[field]!=null&&previous[field]!=null?Number(last[field])-Number(previous[field]):null;
-    const td=text('td',num(delta,perKg?2:digits),'variance');td.title=previous?period(last)+' menos '+period(previous)+(perKg?' · R$/kg':''):'Aguardando importação do mês anterior';
-    if(delta)td.classList.add((perKg?delta>0:delta<0)?'adverse':'favorable');tr.append(td);body.append(tr);
-   }
-   table.append(body);scroll.append(table);section.append(scroll);out.append(section);
-   requestAnimationFrame(()=>{if(scroll.isConnected)scroll.scrollLeft=scroll.scrollWidth-scroll.clientWidth;});
+(()=>{'use strict';
+const $=id=>document.getElementById(id),months=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'],names={};
+let request,version=0;const endpoint='/api/portal/fabrica_racao/dados/custo_producao_mensal';let rows=[],accounts=[],selected=null,annual=false,chartMode=false,chart,previousChart=false;
+const fmt=(v,d=2)=>v==null?'—':Number(v).toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d}),ratio=(v,q)=>v!=null&&q>0?v/q:null;
+months.forEach((m,i)=>$('month').append(new Option(m,String(i+1))));PcpMulti.enhance(document.querySelector('.cost-filters'),{emptyMeansAll:true});
+const match=(field,value)=>PcpMulti.includes($(field).value,value),filtered=()=>rows.filter(r=>match('year',r.ano)&&match('unit',r.unidade)&&(annual||match('month',r.mes)));
+const right=()=>document.querySelectorAll('.cost-scroll').forEach(el=>el.scrollLeft=el.scrollWidth);
+function sync(){const detail=selected||annual;$('overviewModes').hidden=!!detail;$('detailModes').hidden=!detail;$('overview').hidden=!!detail;$('detail').hidden=!detail;$('summary').hidden=chartMode;$('costChart').hidden=!chartMode;$('monthlyDetail').setAttribute('aria-pressed',String(!annual));$('annualDetail').setAttribute('aria-pressed',String(annual));$('tableMode').setAttribute('aria-pressed',String(!chartMode));$('chartMode').setAttribute('aria-pressed',String(chartMode));$('month').disabled=annual;const m=$('month').pcpMulti?.controller.getState($('month').pcpMulti.field);if(m)m.button.disabled=annual;}
+function aggregate(data){return [...new Set(data.map(r=>r.ano))].sort().map(ano=>{const set=data.filter(r=>r.ano===ano),sum=k=>set.every(r=>r[k]!=null)?set.reduce((s,r)=>s+r[k],0):null;const r={ano,mes:0,producao_kg:sum('producao_kg'),dias_abate:sum('dias_abate'),custo_total:sum('custo_total'),custos:{}};for(const [code]of accounts)r.custos[code]=set.every(r=>r.custos[code]!=null)?set.reduce((s,r)=>s+r.custos[code],0):null;r.producao_diaria=ratio(r.producao_kg,r.dias_abate);return r;});}
+function open(unit,year,month){previousChart=chartMode;selected={unit,year:Number(year),month:Number(month)};$('year').value=String(year);annual=false;chartMode=false;render();}
+function render(){sync();const data=filtered(),years=[...new Set(data.map(r=>r.ano))].sort();
+if(selected||annual){renderDetail(data);requestAnimationFrame(right);return;}
+const units=Object.keys(names).filter(u=>match('unit',u)),columns=years.flatMap(y=>units.map(u=>({y,u}))),totals=Object.fromEntries(units.map(u=>[u,aggregate(data.filter(r=>r.unidade===u))]));
+$('summary').innerHTML='<table class="cost-table"><thead><tr><th rowspan="2">Mês</th>'+years.map(y=>'<th colspan="'+units.length+'">'+y+' · R$/kg</th>').join('')+'</tr><tr>'+columns.map(c=>'<th>'+names[c.u]+'</th>').join('')+'</tr></thead><tbody>'+months.map((m,i)=>'<tr><th>'+m+'</th>'+columns.map(c=>{const r=data.find(r=>r.unidade===c.u&&r.ano===c.y&&r.mes===i+1);return '<td>'+(r?'<button class="number" data-unit="'+c.u+'" data-year="'+c.y+'" data-month="'+(i+1)+'">'+fmt(ratio(r.custo_total,r.producao_kg))+'</button>':'—')+'</td>';}).join('')+'</tr>').join('')+'</tbody><tfoot><tr><th>Custo médio ponderado</th>'+columns.map(c=>{const r=totals[c.u].find(r=>r.ano===c.y);return '<td>'+fmt(r?ratio(r.custo_total,r.producao_kg):null)+'</td>';}).join('')+'</tr></tfoot></table>';
+if(chartMode)requestAnimationFrame(draw);requestAnimationFrame(right);}
+function renderDetail(data){$('selection').textContent=(annual?'Acumulado anual':'Detalhamento mensal')+' · Fábricas lado a lado · Custos em R$ e R$/kg · Dias com produção';
+const units=Object.keys(names).filter(u=>match('unit',u)),sets=Object.fromEntries(units.map(u=>[u,annual?aggregate(data.filter(r=>r.unidade===u)):data.filter(r=>r.unidade===u)])),periods=[...new Set(data.map(r=>annual?String(r.ano):r.ano+'-'+String(r.mes).padStart(2,'0')))].sort(),columns=periods.flatMap(p=>units.map(u=>({p,u,r:sets[u].find(r=>(annual?String(r.ano):r.ano+'-'+String(r.mes).padStart(2,'0'))===p)}))),label=p=>annual?p:p.slice(5)+'/'+p.slice(2,4),defs=[['Produção Ração','producao_kg',0],['Dias de Produção','dias_abate',0],['Produção Diária','producao_diaria',0],...accounts.map(([code,name])=>[name+(accounts.find(a=>a[0]===code)?.[2]?' ('+accounts.find(a=>a[0]===code)[2]+')':''),code,2]),['Custo Total','custo_total',2]];
+const componentCell=(r,k,v)=>{const routes={materia_prima:'movimentacao-materiais.html',gastos_operacionais:'gastos-detalhamento.html',frete:'frete-detalhamento.html'};return r&&routes[k]&&v!=null&&r.mes?'<a class="material-link" href="'+routes[k]+'?'+new URLSearchParams({ano:r.ano,mes:r.mes,planta_codigo:r.unidade})+'">'+fmt(v)+'</a>':fmt(v);};
+const val=(r,k)=>r?(r[k]??r.custos[k]):null,value=(r,k,d)=>!r?null:d===0?val(r,k):ratio(val(r,k),r.producao_kg);
+$('detailTable').innerHTML='<table class="cost-table cost-comparison" style="min-width:'+(320+columns.length*220+units.length*140)+'px"><colgroup><col style="width:320px">'+columns.map(()=>'<col style="width:130px"><col style="width:90px">').join('')+units.map(()=>'<col style="width:140px">').join('')+'</colgroup><thead><tr><th rowspan="3">Descrição</th>'+periods.map(p=>'<th colspan="'+units.length*2+'">'+label(p)+'</th>').join('')+'<th colspan="'+units.length+'">Variação'+(periods.length?' · '+label(periods.at(-1))+' − '+label(annual?String(Number(periods.at(-1))-1):(()=>{const [y,m]=periods.at(-1).split('-').map(Number),d=new Date(Date.UTC(y,m-2,1));return d.getUTCFullYear()+'-'+String(d.getUTCMonth()+1).padStart(2,'0');})()):'')+'</th></tr><tr>'+columns.map(c=>'<th colspan="2">'+names[c.u]+'</th>').join('')+units.map(u=>'<th rowspan="2">'+names[u]+'</th>').join('')+'</tr><tr>'+columns.map(()=>'<th>Qtde / Valor</th><th>Custo / kg</th>').join('')+'</tr></thead><tbody>'+defs.map(([name,key,d],i)=>'<tr class="'+(i===defs.length-1?'total':d===0?'quantity':'')+'"><th>'+name+'</th>'+columns.map(c=>d===0?'<td colspan="2">'+fmt(val(c.r,key),d)+'</td>':'<td>'+componentCell(c.r,key,val(c.r,key))+'</td><td>'+componentCell(c.r,key,value(c.r,key,d))+'</td>').join('')+units.map(u=>{const last=columns.find(c=>c.p===periods.at(-1)&&c.u===u)?.r,prior=annual?aggregate(rows.filter(r=>r.unidade===u&&r.ano===Number(periods.at(-1))-1))[0]:rows.find(r=>last&&r.unidade===u&&r.ano*12+r.mes===last.ano*12+last.mes-1),a=value(prior,key,d),b=value(last,key,d),delta=a!=null&&b!=null?b-a:null;return '<td class="'+(delta==null||delta===0?'':(d===0?delta<0:delta>0)?'negative':'positive')+'">'+fmt(delta,d)+'</td>';}).join('')+'</tr>').join('')+'</tbody></table>';}
+
+const seriesPalette=['#801427','#287f86','#3159a7','#b66b12','#7354a1','#337747','#b34873','#526675'];
+function seriesColor(unit,year){const allYears=[...new Set(rows.map(r=>r.ano))].sort();return seriesPalette[(allYears.indexOf(year)*2+Object.keys(names).indexOf(unit))%seriesPalette.length];}
+function costLabelLayout(data,years,positions){
+ const cache=new Map();let size="";
+ return params=>{
+  const nextSize=chart.getWidth()+":"+chart.getHeight();if(nextSize!==size){cache.clear();size=nextSize;}
+  const index=params.dataIndex,month=positions[index];
+  if(!cache.has(index)){
+   const points=data.filter(r=>r.mes===month).map(r=>{const value=ratio(r.custo_total,r.producao_kg);if(value==null)return null;const pixel=chart.convertToPixel({xAxisIndex:0,yAxisIndex:0},[index,value]);return {key:r.unidade+':'+r.ano,x:pixel[0],ideal:pixel[1]-18};}).filter(Boolean).sort((a,b)=>a.ideal-b.ideal||a.key.localeCompare(b.key));
+   const gap=26,top=86,bottom=chart.getHeight()-90;
+   points.forEach((point,i)=>point.y=Math.max(point.ideal,i?points[i-1].y+gap:top));
+   if(points.length&&points.at(-1).y>bottom){points.at(-1).y=bottom;for(let i=points.length-2;i>=0;i--)points[i].y=Math.min(points[i].y,points[i+1].y-gap);}
+   cache.set(index,new Map(points.map(point=>[point.key,point])));
   }
-  if(!data.length)out.append(text('div','Nenhum mês disponível para os filtros selecionados.','card cost-empty'));
-  E('costStatus').textContent=rows.length?data.length+' registro(s) de fábrica/mês · somente meses importados · valores sem base aparecem como —.':'Ainda não há dados importados.';
- }
- async function load({preserve=false}={}){const id=++version;request?.abort();request=new AbortController();E('costReload').disabled=true;E('costStatus').textContent='Consultando produção e custos…';
-  try{const result=[],ids=new Set();let count,pages=1;
-   for(let page=1;page<=pages;page++){const p=await apiGet(endpoint,{pagina:page,tamanho:500},{signal:request.signal});
-    if(p.esquema!=='fabrica_racao'||p.tabela!=='custo_producao_mensal'||!Array.isArray(p.dados)||p.pagina!==page||!Number.isSafeInteger(p.total)||p.total>10000||p.tamanho!==500||p.total_paginas!==Math.ceil(p.total/500))throw Error('Resposta incompatível da consulta de custos.');
-    if(page===1){count=p.total;pages=p.total_paginas;}if(p.total!==count||p.total_paginas!==pages)throw Error('Os dados mudaram durante a consulta. Atualize novamente.');
-    for(const row of p.dados){if(!row.chave_hash||ids.has(row.chave_hash))throw Error('Mês duplicado na consulta.');ids.add(row.chave_hash);result.push(row);}}
-   if(result.length!==count)throw Error('Consulta incompleta. Atualize novamente.');if(id!==version)return;rows=result;options(preserve);for(const f of fields)initialQuery.delete(f.apiKey);render();
-   const updated=rows.map(r=>r.importado_em).filter(Boolean).sort().at(-1);E('costUpdated').textContent=updated?formatarDataHoraBR(updated):'—';
-  }catch(e){if(e.name!=='AbortError'&&id===version){rows=[];E('costTables').replaceChildren();E('costUpdated').textContent='—';E('costStatus').textContent=e.message;}}
-  finally{if(id===version)E('costReload').disabled=false;}}
- E('costReload').onclick=()=>load({preserve:true});E('costClear').onclick=()=>{for(const f of fields)initialQuery.delete(f.apiKey);options();render();};load();
- setInterval(()=>{if(!document.hidden&&rows.length&&!E('costReload').disabled)load({preserve:true});},120000);
+  const unit=Object.keys(names).filter(u=>match('unit',u))[Math.floor(params.seriesIndex/years.length)],year=years[params.seriesIndex%years.length],point=cache.get(index).get(unit+':'+year);
+  return point?{x:point.x,y:point.y,align:'center',verticalAlign:'middle',hideOverlap:false}:{};
+ };
+}
+function draw(){if(!chart){chart=echarts.init($('costChart'));chart.on('click',p=>{if(p.data?.unit)open(p.data.unit,p.data.year,p.data.month);});}const data=filtered(),years=[...new Set(data.map(r=>r.ano))].sort(),positions=months.map((_,i)=>i+1).filter(m=>match('month',m));$('costChart').style.height=Math.max(440,years.length*2*85+130)+'px';chart.resize();const layout=costLabelLayout(data,years,positions);chart.setOption({animation:false,legend:{top:8},tooltip:{trigger:'axis',valueFormatter:v=>fmt(v,2)+' R$/kg'},grid:{top:75,right:85,bottom:75,left:75},xAxis:{type:'category',data:positions.map(m=>months[m-1].slice(0,3)),axisLabel:{interval:0,margin:20},axisLine:{onZero:false}},yAxis:{type:'value',name:'R$/kg',axisLabel:{formatter:v=>fmt(v)},min:b=>Math.floor((b.min-Math.max(.2,(b.max-b.min)*.18))*10)/10,max:b=>Math.ceil((b.max+Math.max(.2,(b.max-b.min)*.14))*10)/10},series:Object.keys(names).filter(u=>match('unit',u)).flatMap(u=>years.map(y=>({name:names[u]+' '+y,type:'line',symbol:u===Object.keys(names)[0]?'circle':'diamond',symbolSize:9,itemStyle:{color:seriesColor(u,y)},lineStyle:{color:seriesColor(u,y)},connectNulls:false,label:{show:true,position:u===Object.keys(names)[0]?'top':'bottom',distance:14,fontWeight:700,color:seriesColor(u,y),backgroundColor:'#fff',padding:[3,5],borderRadius:3,formatter:p=>p.value==null?'':fmt(p.value,2)},labelLayout:layout,labelLine:{show:true,length2:4,lineStyle:{width:1,opacity:.45}},data:positions.map(m=>{const r=data.find(r=>r.unidade===u&&r.ano===y&&r.mes===m);const v=r?ratio(r.custo_total,r.producao_kg):null,other=data.find(r=>r.unidade!==u&&r.ano===y&&r.mes===m),ov=other?ratio(other.custo_total,other.producao_kg):null;return {value:v,unit:u,year:y,month:m,label:{position:ov==null||v>ov||(v===ov&&u===Object.keys(names)[0])?'top':'bottom'}};})})))},true);chart.resize();}
+async function load(){const id=++version;request?.abort();request=new AbortController();$('reload').disabled=true;$('status').textContent='Consultando produção e custos…';
+ try{const result=[],ids=new Set();let count,pages=1;
+ for(let page=1;page<=pages;page++){const p=await apiGet(endpoint,{pagina:page,tamanho:500},{signal:request.signal});
+ if(p.esquema!=='fabrica_racao'||p.tabela!=='custo_producao_mensal'||!Array.isArray(p.dados)||p.pagina!==page||!Number.isSafeInteger(p.total)||p.total>10000||p.tamanho!==500||p.total_paginas!==Math.ceil(p.total/500))throw Error('Resposta incompatível da consulta de custos.');
+ if(page===1){count=p.total;pages=p.total_paginas;}if(p.total!==count||p.total_paginas!==pages)throw Error('Os dados mudaram durante a consulta. Atualize novamente.');
+ for(const row of p.dados){if(!row.chave_hash||ids.has(row.chave_hash))throw Error('Mês duplicado na consulta.');ids.add(row.chave_hash);result.push(row);}}
+ if(result.length!==count)throw Error('Consulta incompleta. Atualize novamente.');if(id!==version)return;
+ rows=result.map(r=>({...r,unidade:String(r.planta_codigo),ano:Number(r.ano),mes:Number(r.mes),dias_abate:r.dias_producao,custos:{materia_prima:r.materia_prima,gastos_operacionais:r.gastos_operacionais,frete:r.frete},carregado_em:r.importado_em}));
+ accounts=[['materia_prima','Custo Direto (Matéria Prima)','302'],['gastos_operacionais','Alocado Rateio (Gastos Operacionais)','301'],['frete','Frete Rateio (Frete)','304']];
+ const savedYear=$('year').value,savedUnit=$('unit').value;
+ for(const row of rows)names[row.unidade]=row.planta.replace(/^Fabrica Racao\s*/i,'');
+ $('year').innerHTML='<option value="">Todos</option>'+[...new Set(rows.map(r=>r.ano))].sort().map(y=>'<option>'+y+'</option>').join('');$('year').value=savedYear;
+ $('unit').innerHTML='<option value="">Todos</option>'+Object.keys(names).map(u=>'<option value="'+u+'">'+names[u]+'</option>').join('');$('unit').value=savedUnit;
+ const query=new URLSearchParams(location.search);if(!load.queryApplied){load.queryApplied=true;for(const [param,field]of [['ano','year'],['mes','month'],['planta_codigo','unit']])if(query.has(param))$(field).value=query.get(param);if(query.has('ano')||query.has('mes'))selected={year:query.get('ano'),month:query.get('mes')};}
+ const updated=rows.map(r=>r.importado_em).filter(Boolean).sort().at(-1);$('updated').textContent=updated?formatarDataHoraBR(updated):'—';$('status').textContent=rows.length+' registros de fábrica/mês · Gerencial · Somente períodos importados';$('status').classList.remove('error');render();
+ }catch(e){if(e.name!=='AbortError'&&id===version){$('status').textContent=e.message;$('status').classList.add('error');}}
+ finally{if(id===version)$('reload').disabled=false;}}
+$('summary').onclick=e=>{const b=e.target.closest('[data-unit]');if(b)open(b.dataset.unit,b.dataset.year,b.dataset.month);};$('back').onclick=()=>{selected=null;annual=false;$('year').value='';$('month').value='';$('unit').value='';chartMode=previousChart;render();};['year','month','unit'].forEach(id=>$(id).onchange=render);$('monthlyDetail').onclick=()=>{annual=false;render();};$('annualDetail').onclick=()=>{annual=true;$('month').value='';render();};$('tableMode').onclick=()=>{chartMode=false;render();};$('chartMode').onclick=()=>{chartMode=true;render();};$('clear').onclick=()=>{['year','month','unit'].forEach(id=>$(id).value='');selected=null;annual=false;render();};$('reload').onclick=load;$('openFormula').onclick=()=>$('formulaDialog').showModal();$('closeFormula').onclick=()=>$('formulaDialog').close();new ResizeObserver(()=>{if(chart)chart.resize();right();}).observe($('detailTable'));load();setInterval(()=>{if(!document.hidden&&rows.length&&!$('reload').disabled)load();},120000);
 })();
